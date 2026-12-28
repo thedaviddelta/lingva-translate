@@ -7,12 +7,12 @@ export type DocumentPlan = {
 };
 
 const letters = /\p{L}/u;
-const invalid = () => new Error("Document endommagé ou format non pris en charge.");
+const invalid = () => new Error("Damaged document or unsupported format.");
 
 export function textPlan(text: string, format = "txt", bom = false): DocumentPlan {
     if (!["txt", "srt", "vtt"].includes(format)) throw invalid();
     if (!text.trim() || text.includes("\0") || text.length > 500000)
-        throw new Error("Texte vide, binaire ou supérieur à 500 000 caractères.");
+        throw new Error("The text is empty, contains binary data or exceeds 500,000 characters.");
     const segments: string[] = [];
     const tokens: (number | string)[] = [];
     const subtitle = format === "srt" || format === "vtt";
