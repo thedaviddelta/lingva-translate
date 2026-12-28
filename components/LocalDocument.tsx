@@ -1,3 +1,5 @@
+import CharacterCount from "./CharacterCount";
+import { FILE_TEXT_LIMIT } from "@utils/limits";
 import { useState } from "react";
 import { download, post, useFileJob } from "@hooks/useFileJob";
 import { Button, Input, Progress, Stack, Text, Textarea, VStack } from "@chakra-ui/react";
@@ -68,7 +70,7 @@ export default function LocalDocument({ source, target }: Props) {
     }
 
     return <VStack w="full" align="stretch" spacing={4}>
-        <Text fontSize="sm">UTF-8 TXT, SRT or VTT, or DOCX · Up to 16 MiB</Text>
+        <Text fontSize="sm">Up to 16 MiB · UTF-8 TXT, SRT or VTT (500,000 characters) or DOCX (40 MB uncompressed, 1,500 entries)</Text>
         <Input aria-label="Text file" type="file" p={1}
             accept={documents.join(",")} isDisabled={!!busy}
             onChange={event => {
@@ -77,15 +79,21 @@ export default function LocalDocument({ source, target }: Props) {
             }} />
         {word && <Text fontSize="sm">Text preview. The exported DOCX retains its layout.</Text>}
         <Stack direction={["column", null, "row"]}>
-            <Textarea aria-label="Original" placeholder="File contents"
-                minH="14rem" value={text} readOnly={!!word} isDisabled={!!busy} onChange={event => {
-                    setText(event.target.value);
-                    setResult(undefined);
-                }} />
-            <Textarea aria-label="Translated text" placeholder="Translation" minH="14rem" value={translation?.preview || ""} readOnly />
+            <Stack flex="1" minW={0} spacing={1}>
+                <Textarea aria-label="Original" placeholder="File contents"
+                    minH="14rem" value={text} readOnly={!!word} isDisabled={!!busy} onChange={event => {
+                        setText(event.target.value);
+                        setResult(undefined);
+                    }} />
+                <CharacterCount count={text.length} limit={word ? undefined : FILE_TEXT_LIMIT} />
+            </Stack>
+            <Stack flex="1" minW={0} spacing={1}>
+                <Textarea aria-label="Translated text" placeholder="Translation" minH="14rem" value={translation?.preview || ""} readOnly />
+                <CharacterCount count={translation?.preview.length ?? 0} />
+            </Stack>
         </Stack>
         <Stack direction={["column", null, "row"]}>
-            <Button colorScheme="lingva" isDisabled={!!busy || !text.trim()}
+            <Button colorScheme="lingva" isDisabled={!!busy || !text.trim() || (!word && text.length > FILE_TEXT_LIMIT)}
                 onClick={() => run("Translation", signal => translate(text, signal))}>Translate</Button>
             {busy && <Button onClick={() => active.current?.abort()}>Cancel</Button>}
             {translation && <Button onClick={() => download(name + "." + target + "." + format, translation.data)}>Export translation</Button>}

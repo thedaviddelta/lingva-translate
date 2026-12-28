@@ -80,3 +80,11 @@ it("never processes a book or an unknown extension as plain text", () => {
     expect(() => textPlan("some text", "epub")).toThrow();
     expect(() => textPlan("some text", "pdf")).toThrow();
 });
+
+it.each(["txt", "srt", "vtt"])("checks the decoded %s character limit before translation", format => {
+    const header = format === "txt" ? "" : format === "srt"
+        ? "1\n00:00:01,000 --> 00:00:02,000\n" : "WEBVTT\n\n00:01.000 --> 00:02.000\n";
+    const value = (header + "Hello").padEnd(500000, "a");
+    expect(() => textPlan(value, format)).not.toThrow();
+    expect(() => textPlan(value + "a", format)).toThrow(/500,000/);
+});
