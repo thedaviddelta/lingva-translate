@@ -1,5 +1,6 @@
+import BookTranslation from "@components/BookTranslation";
 import { Button, Wrap, Text } from "@chakra-ui/react";
-import { FaRegFileAlt } from "react-icons/fa";
+import { FaRegFileAlt, FaBookOpen } from "react-icons/fa";
 import LocalDocument from "@components/LocalDocument";
 import { useRef, useState, useCallback, useEffect, useReducer } from "react";
 import { GetStaticPaths, GetStaticProps, NextPage } from "next";
@@ -68,7 +69,18 @@ const Page: NextPage<Props> = (props) => {
         dispatch
     ] = useReducer(langReducer, initialState);
 
+    const engine = "libretranslate";
     const [mode, setMode] = useState(0);
+    const [bookEngine, setBookEngine] = useState<string>();
+    const [bookLanguages, bookDispatch] = useReducer(langReducer, initialState);
+    const reading = mode === 2;
+    function openMode(index: number) {
+        if (index === 2 && bookEngine === undefined) {
+            setBookEngine(engine);
+            bookDispatch({ type: Actions.SET_ALL, payload: { state: { ...initialState, source, target, isLoading: false } } });
+        }
+        setMode(index);
+    }
     const lastRequest = useRef("");
     const [localInfo, setLocalInfo] = useState<TranslationInfo | null>(null);
     const [message, setMessage] = useState("");
@@ -213,8 +225,9 @@ const Page: NextPage<Props> = (props) => {
     const canSwitch = !isLoading && (source !== "auto" || !!detectedSource);
 
     useHotkeys("ctrl+shift+s, command+shift+s, ctrl+shift+f, command+shift+f", () => (
-        canSwitch && switchLanguages(detectedSource)
-    ), [canSwitch, detectedSource, switchLanguages]);
+        reading ? bookLanguages.source !== "auto" && bookDispatch({ type: Actions.SWITCH_LANGS, payload: {} }) :
+            canSwitch && switchLanguages(detectedSource)
+    ), [reading, bookLanguages.source, canSwitch, detectedSource, switchLanguages]);
 
     // parse existing code with opposite exceptions in order to flatten to the standards
     const queryLang = source === "auto" && !!detectedSource
@@ -228,19 +241,20 @@ const Page: NextPage<Props> = (props) => {
 
             <VStack px={[8, null, 24, 40]} w="full">
                 {props.type === ResponseType.HOME && props.local && <Wrap justify="center" spacing={3}>
-                    {["Traduire le texte", "Traduire des fichiers"].map((label, index) =>
+                    {["Traduire le texte", "Traduire des fichiers", "Traduire un livre"].map((label, index) =>
                         <Button key={label} aria-pressed={mode === index} variant="outline"
                             colorScheme={mode === index ? "lingva" : "gray"}
-                            leftIcon={[<HiTranslate key="text" />, <FaRegFileAlt key="file" />][index]}
-                            onClick={() => setMode(index)}>{label}</Button>)}
+                            leftIcon={[<HiTranslate key="text" />, <FaRegFileAlt key="file" />, <FaBookOpen key="book" />][index]}
+                            onClick={() => openMode(index)}>{label}</Button>)}
                 </Wrap>}
                 <HStack px={[1, null, 3, 4]} w="full">
                     <LangSelect
                         id="source" isDisabled={isLoading}
                         aria-label="Source language"
-                        value={source}
-                        detectedSource={detectedSource}
-                        onChange={e => setLanguage(LanguageType.SOURCE, e.target.value)}
+                        value={reading ? bookLanguages.source : source}
+                        detectedSource={reading ? undefined : detectedSource}
+                        onChange={e => reading ? bookDispatch({ type: Actions.SET_SOURCE, payload: { code: e.target.value } }) :
+                            setLanguage(LanguageType.SOURCE, e.target.value)}
                         langs={availableLanguages.source}
                     />
                     <IconButton
@@ -248,14 +262,15 @@ const Page: NextPage<Props> = (props) => {
                         icon={<FaExchangeAlt />}
                         colorScheme="lingva"
                         variant="ghost"
-                        onClick={() => switchLanguages(detectedSource)}
-                        isDisabled={!canSwitch}
+                        onClick={() => reading ? bookDispatch({ type: Actions.SWITCH_LANGS, payload: {} }) : switchLanguages(detectedSource)}
+                        isDisabled={reading ? bookLanguages.source === "auto" : !canSwitch}
                     />
                     <LangSelect
                         id="target" isDisabled={isLoading}
                         aria-label="Target language"
-                        value={target}
-                        onChange={e => setLanguage(LanguageType.TARGET, e.target.value)}
+                        value={reading ? bookLanguages.target : target}
+                        onChange={e => reading ? bookDispatch({ type: Actions.SET_TARGET, payload: { code: e.target.value } }) :
+                            setLanguage(LanguageType.TARGET, e.target.value)}
                         langs={availableLanguages.target}
                     />
                 </HStack>
@@ -304,6 +319,10 @@ const Page: NextPage<Props> = (props) => {
                 <div hidden={mode !== 1} style={{ width: "100%" }}>
                     <LocalDocument source={source} target={target} />
                 </div>
+                {bookEngine !== undefined && <div hidden={!reading} style={{ width: "100%" }}>
+                    <BookTranslation engine={bookEngine}
+                        source={bookLanguages.source} target={bookLanguages.target} />
+                </div>}
                 {mode === 0 && message && <Text role="alert">{message}</Text>}
                 {mode === 0 && details && <DictionaryDetails info={details} />}
             </VStack>
