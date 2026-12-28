@@ -49,6 +49,10 @@ case "$LINGVA_TRANSLATION_PROVIDER" in
             # Existing volumes can contain only some models. The upstream boot
             # skips installation when any two packages are already installed.
             /app/venv/bin/python /opt/lingva/scripts/prepare-libretranslate.py
+            if [[ "${NEXT_PUBLIC_LINGVA_MANAGER:-}" == 1 && -n "${LINGVA_ADMIN_TOKEN:-}" && -n "${LT_LOAD_ONLY:-}" && "$LT_LOAD_ONLY" != all ]]; then
+                export GUNICORN_CMD_ARGS="--pid /tmp/lingva-engine.pid"
+                export LT_LOAD_ONLY=""
+            fi
             /app/scripts/entrypoint.sh &
             engine_pid=$!
             echo "Waiting for local LibreTranslate (initial model downloads can take time)..."

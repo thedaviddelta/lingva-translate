@@ -1,0 +1,94 @@
+"""Manage optional local resources. Never accept a path or URL from a client."""
+import contextlib
+import fcntl
+import json
+import os
+from pathlib import Path
+import runpy
+import signal
+import sys
+
+root = Path.home() / ".local/share/argos-translate"
+directory = Path(os.environ["LINGVA_DICTIONARY_DIR"])
+dictionary = runpy.run_path("node_modules/lingva-local/scripts/dictionary.py")
+core = set(os.environ.get("LT_LOAD_ONLY", "").split(",")) | {"en", "fr"}
+required = set(os.environ.get("LINGVA_DICTIONARY_LANGUAGES", "en,fr").split(","))
+online = os.getenv("LINGVA_OFFLINE") != "1" or os.getenv("LINGVA_MANUAL_DOWNLOADS") == "1"
+
+
+def inventory():
+    files = {}
+    if os.getenv("LINGVA_DICTIONARY_MODE") == "local":
+        for code in dictionary["EDITIONS"]:
+            files["dict:" + code] = (directory / (code + ".sqlite3"), code in required)
+    index = root / "index.json"
+    if index.exists() and Path("/tmp/lingva-engine.pid").exists():
+        for entry in json.loads(index.read_text()):
+            a, b = entry.get("from_code"), entry.get("to_code")
+            if a and b and "en" in (a, b):
+                files["model:" + a + ":" + b] = (None, {a, b} <= core)
+        for meta in (root / "packages").glob("*/metadata.json"):
+            data = json.loads(meta.read_text())
+            key = "model:{}:{}".format(data.get("from_code"), data.get("to_code"))
+            if key in files:
+                files[key] = (meta.parent, files[key][1])
+    return files
+
+
+def describe():
+    for key, (path, protected) in inventory().items():
+        installed = bool(path and path.exists())
+        size = 0
+        if installed:
+            size = path.stat().st_size if path.is_file() else sum(
+                f.stat().st_size for f in path.rglob("*") if f.is_file())
+        yield dict(id=key, installed=installed, size=size, protected=protected)
+
+
+def change(action, key):
+    path, protected = inventory()[key]
+    if action not in ("install", "remove"):
+        raise ValueError()
+    install = action == "install"
+    if install and (not online or (path and path.exists())):
+        raise ValueError()
+    if not install and (protected or not path or not path.exists()):
+        raise ValueError()
+    if key.startswith("dict:"):
+        if install:
+            dictionary["install"](directory, key.split(":")[1])
+        else:
+            path.unlink()
+        return
+    from argostranslate import package
+    from minisbd import models
+    models.cache_dir = str(root / 'minisbd')
+    _, source, target = key.split(":")
+    candidates = package.get_available_packages() if install else package.get_installed_packages()
+    model = next(m for m in candidates if (m.from_code, m.to_code) == (source, target))
+    if install:
+        for code in (source, target):
+            if code in models.list_models():
+                models.get_model_file(code)
+        model.install()
+    else:
+        if model.package_path.resolve() != path.resolve():
+            raise ValueError()
+        package.uninstall(model)
+    # The upstream Gunicorn config rewrites sys.argv, so HUP loses the app module.
+    # Retire workers gracefully and let the existing master replace them.
+    master = int(Path("/tmp/lingva-engine.pid").read_text())
+    children = Path(f"/proc/{master}/task/{master}/children").read_text().split()
+    if not children:
+        raise RuntimeError("No engine workers")
+    for child in children:
+        os.kill(int(child), signal.SIGTERM)
+
+
+if __name__ == "__main__":
+    if sys.argv[1] == "list":
+        print(json.dumps(dict(items=list(describe()), downloads=online)))
+    else:
+        with open("/tmp/lingva-manager.lock", "a") as lock, contextlib.redirect_stdout(sys.stderr):
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            change(*sys.argv[1:])
