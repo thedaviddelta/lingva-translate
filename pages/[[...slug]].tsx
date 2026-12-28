@@ -127,7 +127,7 @@ const Page: NextPage<Props> = (props) => {
                 setField("audio", data.audio);
                 setField("pronunciation", data.info?.pronunciation || {});
             } catch (error) {
-                setMessage(error instanceof Error ? error.message : "Traduction impossible.");
+                setMessage(error instanceof Error ? error.message : "Translation failed.");
             } finally {
                 setField("isLoading", false);
             }

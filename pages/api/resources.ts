@@ -18,7 +18,7 @@ export default async function resources(req: NextApiRequest, res: NextApiRespons
             const { stdout } = await run(python, [script, "list"], { timeout: 15000 });
             return res.json({ ...JSON.parse(stdout), busy, error, enabled: token.length >= 24 });
         } catch {
-            return res.status(503).json({ error: "Inventaire indisponible sur ce serveur." });
+            return res.status(503).json({ error: "The language list is unavailable on this server." });
         }
     }
     if (req.method !== "POST") return res.status(405).end();
@@ -26,14 +26,14 @@ export default async function resources(req: NextApiRequest, res: NextApiRespons
     if (!req.headers["content-type"]?.startsWith("application/json") || token.length < 24 ||
         typeof password !== "string" || Buffer.byteLength(password) !== Buffer.byteLength(token) ||
         !timingSafeEqual(Buffer.from(password), Buffer.from(token)))
-        return res.status(403).json({ error: "Clé d’administration incorrecte." });
+        return res.status(403).json({ error: "Invalid admin key." });
     if (typeof id !== "string" || !/^(dict:[a-z]+|model:[a-zA-Z_-]+:[a-zA-Z_-]+)$/.test(id) ||
-        !["install", "remove"].includes(action)) return res.status(400).json({ error: "Commande invalide." });
-    if (busy) return res.status(409).json({ error: "Une opération est déjà en cours." });
+        !["install", "remove"].includes(action)) return res.status(400).json({ error: "Invalid command." });
+    if (busy) return res.status(409).json({ error: "Another operation is already in progress." });
     busy = id;
     error = "";
     void run(python, [script, action, id], { timeout: 7200000, maxBuffer: 8 * 1024 * 1024 })
-        .catch(() => { error = "Échec de l’opération sur " + id + ". Vérifiez le réseau, le disque et les langues requises."; })
+        .catch(() => { error = "Operation failed for " + id + ". Check the network connection, disk space and required languages."; })
         .finally(() => { busy = ""; });
     return res.status(202).json({ busy });
 }

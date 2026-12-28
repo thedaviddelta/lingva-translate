@@ -6,7 +6,7 @@ type Resource = { id: string, size: number, installed: boolean, protected: boole
 type Inventory = { items: Resource[], busy: string, error: string, enabled: boolean, downloads: boolean };
 
 function label(id: string) {
-    const names = new Intl.DisplayNames(["fr"], { type: "language" });
+    const names = new Intl.DisplayNames(["en"], { type: "language" });
     return id.split(":").slice(1).map(code => {
         try { return names.of(code.replace("_", "-")) || code; } catch { return code; }
     }).join(" → ");
@@ -34,7 +34,7 @@ export default function LanguageManager() {
                 setData(state);
                 if (state.busy) timer = setTimeout(load, 2000);
             } catch (e) {
-                if (!cancelled) setError(e instanceof Error ? e.message : "Inventaire indisponible.");
+                if (!cancelled) setError(e instanceof Error ? e.message : "Language list unavailable.");
             }
         }
         void load();
@@ -43,8 +43,8 @@ export default function LanguageManager() {
 
     async function change(item: Resource) {
         const action = item.installed ? "remove" : "install";
-        if (!confirm((item.installed ? "Supprimer " : "Télécharger depuis Internet ") +
-            (kind === "dict" ? "le dictionnaire " : "le modèle ") + label(item.id) + " ?")) return;
+        if (!confirm((item.installed ? "Remove " : "Download ") +
+            (kind === "dict" ? "the dictionary " : "the model ") + label(item.id) + "?")) return;
         setSending(true);
         setError("");
         try {
@@ -55,45 +55,45 @@ export default function LanguageManager() {
             setData(old => old && { ...old, busy: item.id, error: "" });
             setRefresh(n => n + 1);
         } catch (e) {
-            setError(e instanceof Error ? e.message : "Opération impossible.");
+            setError(e instanceof Error ? e.message : "Operation failed.");
         } finally { setSending(false); }
     }
 
     const items = data?.items.filter(item => item.id.startsWith(kind + ":") &&
         (label(item.id) + " " + item.id.slice(kind.length + 1)).toLowerCase().includes(filter.toLowerCase()))
-        .sort((a, b) => Number(b.installed) - Number(a.installed) || label(a.id).localeCompare(label(b.id), "fr"));
+        .sort((a, b) => Number(b.installed) - Number(a.installed) || label(a.id).localeCompare(label(b.id), "en"));
     return <>
-        <Button size="sm" variant="outline" onClick={() => { setError(""); onOpen(); }}>Gérer les langues</Button>
+        <Button size="sm" variant="outline" onClick={() => { setError(""); onOpen(); }}>Manage languages</Button>
         <Modal isOpen={isOpen} onClose={() => { setPassword(""); onClose(); }} size="xl" scrollBehavior="inside">
             <ModalOverlay />
             <ModalContent>
-                <ModalHeader>Langues locales</ModalHeader>
+                <ModalHeader>Local languages</ModalHeader>
                 <ModalCloseButton />
                 <ModalBody pb={6}>
                     <Stack spacing={3}>
                         <HStack>
                             {["dict", "model"].map(id => <Button key={id} size="sm" isActive={kind === id}
                                 onClick={() => { setKind(id); setFilter(""); }}>
-                                {id === "dict" ? "Dictionnaires" : "Modèles Argos"}</Button>)}
+                                {id === "dict" ? "Dictionaries" : "Argos models"}</Button>)}
                         </HStack>
-                        <Input aria-label="Filtrer les langues" placeholder="Rechercher une langue" value={filter}
+                        <Input aria-label="Filter languages" placeholder="Search for a language" value={filter}
                             onChange={event => setFilter(event.target.value)} />
-                        {data && (data.enabled ? <Input type="password" autoComplete="off" aria-label="Clé d’administration"
-                            placeholder="Clé d’administration pour modifier" value={password}
-                            onChange={event => setPassword(event.target.value)} /> : <Text>Administration désactivée.</Text>)}
-                        {data && !data.downloads && <Text>Téléchargements désactivés en mode hors ligne.</Text>}
-                        {kind === "model" && <Text fontSize="sm">Installez les deux sens pour traduire dans les deux directions. Après modification, actualisez la page après une minute.</Text>}
+                        {data && (data.enabled ? <Input type="password" autoComplete="off" aria-label="Admin key"
+                            placeholder="Admin key required to make changes" value={password}
+                            onChange={event => setPassword(event.target.value)} /> : <Text>Administration is disabled.</Text>)}
+                        {data && !data.downloads && <Text>Downloads are disabled in offline mode.</Text>}
+                        {kind === "model" && <Text fontSize="sm">Install both directions for two-way translation. After making changes, wait one minute and refresh the page.</Text>}
                         {(!data && !error || data?.busy) && <Progress isIndeterminate />}
-                        {data?.busy && <Text role="status">Opération en cours · {label(data.busy)}</Text>}
+                        {data?.busy && <Text role="status">Working on {label(data.busy)}</Text>}
                         {(error || data?.error) && <Text role="alert">{error || data?.error}</Text>}
                         {items?.map(item => <HStack key={item.id} justify="space-between">
-                            <Text>{label(item.id)} {item.installed && " · " + (item.size / 1048576).toFixed(1) + " Mo"}</Text>
-                            {item.protected && item.installed ? <Text fontSize="sm">Requis</Text> :
+                            <Text>{label(item.id)} {item.installed && " · " + (item.size / 1048576).toFixed(1) + " MiB"}</Text>
+                            {item.protected && item.installed ? <Text fontSize="sm">Required</Text> :
                                 <Button size="sm" variant="outline" colorScheme={item.installed ? "red" : "lingva"}
                                     isDisabled={!password || sending || !!data?.busy || !item.installed && !data?.downloads}
-                                    onClick={() => change(item)}>{item.installed ? "Supprimer" : "Télécharger"}</Button>}
+                                    onClick={() => change(item)}>{item.installed ? "Remove" : "Download"}</Button>}
                         </HStack>)}
-                        {items?.length === 0 && <Text>Aucun résultat.</Text>}
+                        {items?.length === 0 && <Text>No results.</Text>}
                     </Stack>
                 </ModalBody>
             </ModalContent>
