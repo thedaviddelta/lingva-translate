@@ -4,6 +4,7 @@ FROM node:lts-alpine AS deps
 RUN apk add --no-cache libc6-compat
 WORKDIR /app
 COPY package.json yarn.lock ./
+COPY vendor ./vendor
 RUN yarn install --frozen-lockfile
 
 FROM node:lts-alpine AS builder

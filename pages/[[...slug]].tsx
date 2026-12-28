@@ -1,18 +1,21 @@
-import { useCallback, useEffect, useReducer } from "react";
+import { Text } from "@chakra-ui/react";
+import { useRef, useState, useCallback, useEffect, useReducer } from "react";
 import { GetStaticPaths, GetStaticProps, NextPage } from "next";
 import { useRouter } from "next/router";
 import dynamic from "next/dynamic";
 import {
-    getTranslationInfo,
-    getTranslationText,
-    getAudio,
+    getAvailableLanguages,
+    AvailableLanguages,
+    TranslationProviderError,
     languageList,
     LanguageType,
     replaceExceptedCode,
     isValidCode,
     TranslationInfo,
     LangCode
-} from "lingva-scraper";
+} from "lingva-local";
+import { getEnrichedTranslation, getPronunciationAudio } from "@utils/translationServer";
+import DictionaryDetails from "@components/DictionaryDetails";
 import { HStack, IconButton, Stack, VStack } from "@chakra-ui/react";
 import { FaExchangeAlt } from "react-icons/fa";
 import { HiTranslate } from "react-icons/hi";
@@ -31,7 +34,7 @@ export enum ResponseType {
     HOME
 }
 
-type Props = {
+type Props = ({
     type: ResponseType.SUCCESS,
     translation: string,
     info: TranslationInfo | null,
@@ -53,8 +56,9 @@ type Props = {
         query: string
     }
 } | {
-    type: ResponseType.HOME
-};
+    type: ResponseType.HOME,
+    local?: boolean
+}) & { availableLanguages?: AvailableLanguages };
 
 const Page: NextPage<Props> = (props) => {
     const [
@@ -62,7 +66,11 @@ const Page: NextPage<Props> = (props) => {
         dispatch
     ] = useReducer(langReducer, initialState);
 
+    const lastRequest = useRef("");
+    const [localInfo, setLocalInfo] = useState<TranslationInfo | null>(null);
+    const [message, setMessage] = useState("");
     const router = useRouter();
+    const availableLanguages = props.availableLanguages ?? languageList;
 
     const setField = useCallback(<T extends keyof State,>(key: T, value: State[T]) => (
         dispatch({ type: Actions.SET_FIELD, payload: { key, value }})
@@ -85,7 +93,7 @@ const Page: NextPage<Props> = (props) => {
         dispatch({ type: Actions.SWITCH_LANGS, payload: { detectedSource } })
     ), []);
 
-    const changeRoute = useCallback((customQuery: string) => {
+    const changeRoute = useCallback(async (customQuery: string, automatic = false) => {
         if (isLoading || router.isFallback)
             return;
         if (!customQuery || customQuery === initialState.query)
@@ -97,6 +105,33 @@ const Page: NextPage<Props> = (props) => {
         localSetItem(LanguageType.SOURCE, source);
         localSetItem(LanguageType.TARGET, target);
 
+        if (props.type === ResponseType.HOME && props.local) {
+            const key = JSON.stringify({ source, target, query: customQuery });
+            if (automatic && lastRequest.current === key) return;
+            lastRequest.current = key;
+            setField("isLoading", true);
+            setMessage("");
+            setLocalInfo(null);
+            setField("translation", "");
+            setField("audio", {});
+            setField("pronunciation", {});
+            try {
+                const response = await fetch("/api/text", {
+                    method: "POST", headers: { "Content-Type": "application/json" }, body: key
+                });
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.error);
+                setLocalInfo(data.info);
+                setField("translation", data.translation);
+                setField("audio", data.audio);
+                setField("pronunciation", data.info?.pronunciation || {});
+            } catch (error) {
+                setMessage(error instanceof Error ? error.message : "Traduction impossible.");
+            } finally {
+                setField("isLoading", false);
+            }
+            return;
+        }
         setField("isLoading", true);
         router.push(`/${source}/${target}/${encodeURIComponent(customQuery)}`);
     }, [isLoading, source, target, props, router, setField]);
@@ -111,12 +146,12 @@ const Page: NextPage<Props> = (props) => {
 
             return setAllFields({
                 ...initialState,
-                source: isValidCode(localSource, LanguageType.SOURCE)
+                source: isValidCode(localSource, LanguageType.SOURCE) && !!availableLanguages.source[localSource]
                     ? localSource
-                    : initialState.source,
-                target: isValidCode(localTarget, LanguageType.TARGET)
+                    : availableLanguages.source[initialState.source] ? initialState.source : "auto",
+                target: isValidCode(localTarget, LanguageType.TARGET) && !!availableLanguages.target[localTarget]
                     ? localTarget
-                    : initialState.target,
+                    : availableLanguages.target[initialState.target] ? initialState.target : Object.keys(availableLanguages.target)[0] as LangCode<"target">,
                 isLoading: false
             });
         }
@@ -140,7 +175,7 @@ const Page: NextPage<Props> = (props) => {
                 translation: props.audio.translation ?? undefined
             }
         });
-    }, [props, router, setAllFields]);
+    }, [props, router, setAllFields, availableLanguages]);
 
     useEffect(() => {
         const timeoutId = setTimeout(() => setField("delayedQuery", query), 1000);
@@ -169,7 +204,8 @@ const Page: NextPage<Props> = (props) => {
         updateDeps: props.type === ResponseType.ERROR ? props.initial : undefined
     });
 
-    const detectedSource = props.type === ResponseType.SUCCESS ? props.info?.detectedSource : undefined;
+    const details = props.type === ResponseType.SUCCESS ? props.info : localInfo;
+    const detectedSource = details?.detectedSource;
 
     const canSwitch = !isLoading && (source !== "auto" || !!detectedSource);
 
@@ -190,12 +226,12 @@ const Page: NextPage<Props> = (props) => {
             <VStack px={[8, null, 24, 40]} w="full">
                 <HStack px={[1, null, 3, 4]} w="full">
                     <LangSelect
-                        id="source"
+                        id="source" isDisabled={isLoading}
                         aria-label="Source language"
                         value={source}
                         detectedSource={detectedSource}
                         onChange={e => setLanguage(LanguageType.SOURCE, e.target.value)}
-                        langs={languageList.source}
+                        langs={availableLanguages.source}
                     />
                     <IconButton
                         aria-label="Switch languages"
@@ -206,11 +242,11 @@ const Page: NextPage<Props> = (props) => {
                         isDisabled={!canSwitch}
                     />
                     <LangSelect
-                        id="target"
+                        id="target" isDisabled={isLoading}
                         aria-label="Target language"
                         value={target}
                         onChange={e => setLanguage(LanguageType.TARGET, e.target.value)}
-                        langs={languageList.target}
+                        langs={availableLanguages.target}
                     />
                 </HStack>
                 <Stack direction={["column", null, "row"]} w="full">
@@ -238,7 +274,7 @@ const Page: NextPage<Props> = (props) => {
                         <AutoTranslateButton
                             isDisabled={isLoading}
                             // runs on effect update
-                            onAuto={useCallback(() => changeRoute(delayedQuery), [delayedQuery, changeRoute])}
+                            onAuto={useCallback(() => changeRoute(delayedQuery, true), [delayedQuery, changeRoute])}
                             w={["full", null, "auto"]}
                         />
                     </Stack>
@@ -255,6 +291,8 @@ const Page: NextPage<Props> = (props) => {
                         pronunciation={pronunciation.translation}
                     />
                 </Stack>
+                {message && <Text role="alert">{message}</Text>}
+                {details && <DictionaryDetails info={details} />}
             </VStack>
         </>
     );
@@ -272,11 +310,17 @@ export const getStaticPaths: GetStaticPaths = async () => ({
 });
 
 export const getStaticProps: GetStaticProps<Props> = async ({ params }) => {
+    const availableLanguages = await getAvailableLanguages().catch(() => languageList);
     if (!params?.slug || !Array.isArray(params.slug))
         return {
             props: {
-                type: ResponseType.HOME
-            }
+                type: ResponseType.HOME,
+                local: process.env.LINGVA_TRANSLATION_PROVIDER === "libretranslate" &&
+                    process.env.LINGVA_DICTIONARY_MODE !== "wiktionary" &&
+                    process.env.LINGVA_AUDIO_MODE !== "legacy" && process.env.LINGVA_ENABLE_LEGACY_AUDIO !== "true",
+                availableLanguages
+            },
+            revalidate: 60
         };
 
     const { source, target, query } = extractSlug(params.slug);
@@ -301,19 +345,19 @@ export const getStaticProps: GetStaticProps<Props> = async ({ params }) => {
 
     const initial = { source, target, query };
 
-    const translation = await getTranslationText(source, target, query);
-
-    if (!translation)
+    const result = await getEnrichedTranslation(source, target, query).catch(error => error instanceof TranslationProviderError ? error : new TranslationProviderError("An error occurred while retrieving the translation"));
+    if (result instanceof TranslationProviderError)
         return {
             props: {
                 type: ResponseType.ERROR,
-                errorMsg: "An error occurred while retrieving the translation",
-                initial
+                errorMsg: result.message,
+                initial,
+                availableLanguages
             },
             revalidate: 1
         };
 
-    const info = await getTranslationInfo(source, target, query);
+    const { translation, info } = result;
 
     const audioSource = source === "auto" && info?.detectedSource
         ? info.detectedSource
@@ -321,8 +365,8 @@ export const getStaticProps: GetStaticProps<Props> = async ({ params }) => {
     const parsedAudioSource = replaceExceptedCode(LanguageType.TARGET, audioSource);
 
     const [audioQuery, audioTranslation] = await Promise.all([
-        getAudio(parsedAudioSource, query),
-        getAudio(target, translation)
+        audioSource === "auto" ? Promise.resolve(null) : getPronunciationAudio(parsedAudioSource, query),
+        getPronunciationAudio(target, translation)
     ]);
 
     const audio = {
@@ -336,8 +380,9 @@ export const getStaticProps: GetStaticProps<Props> = async ({ params }) => {
             translation,
             info,
             audio,
-            initial
+            initial,
+            availableLanguages
         },
-        revalidate: 2 * 30 * 24 * 60 * 60 // 2 months
+        revalidate: !info?.dictionary && process.env.LINGVA_DICTIONARY_MODE !== "off" && query.length <= 64 && query.trim().split(/\s+/).length <= 3 ? 60 : 2 * 30 * 24 * 60 * 60
     };
 };

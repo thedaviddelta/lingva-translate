@@ -24,7 +24,7 @@ it("loads the layout correctly", async () => {
     expect(await screen.findByRole("img", { name: /logo/i })).toBeVisible();
     expect(screen.getByRole("button", { name: /toggle color mode/i })).toBeEnabled();
     expect(screen.getByRole("link", { name: /github/i })).toBeEnabled();
-    expect(screen.getByText(/\xA9/)).toBeVisible();
+    expect(screen.getByText(/\xA9 2021 thedaviddelta & contributors/)).toBeVisible();
 });
 
 it("switches the page on translate button click", async () => {
@@ -177,6 +177,13 @@ it("translates & loads initials correctly", async () => {
     expect(translation).toHaveValue(translationMock);
 });
 
+it("displays dictionary entries returned by the translation provider", async () => {
+    render(<Page type={ResponseType.SUCCESS} translation={translationMock} initial={initialMock} info={fullInfoMock} audio={audioMock} />);
+    expect(await screen.findByRole("heading", { name: "Dictionary" })).toBeVisible();
+    expect(screen.getByText(fullInfoMock.definitions[0].list[0].definition)).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Definitions" })).toBeVisible();
+});
+
 it("loads audio & clipboard correctly", async () => {
     render(<Page type={ResponseType.SUCCESS} translation={translationMock} initial={initialMock} info={simpleInfoMock} audio={audioMock} />);
 
@@ -195,4 +202,10 @@ it("shows alert correctly on error", async () => {
     await waitFor(() => expect(alert).toBeVisible());
     expect(alert).toHaveTextContent(/unexpected error/i);
     expect(alert).toHaveTextContent(errorMsg);
+});
+
+it("keeps local tools out of the default upstream home page", () => {
+    render(<Page type={ResponseType.HOME} />);
+    expect(screen.queryByRole("button", { name: "Traduire des fichiers" })).toBeNull();
+    expect(screen.queryByLabelText("Moteur")).toBeNull();
 });

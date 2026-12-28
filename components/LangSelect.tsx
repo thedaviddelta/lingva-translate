@@ -1,12 +1,12 @@
 import { FC, ChangeEvent } from "react";
 import { Select } from "@chakra-ui/react";
-import { LangCode } from "lingva-scraper";
+import { LangCode } from "lingva-local";
 
 type Props = {
     value: string,
     onChange: (e: ChangeEvent<any>) => void,
     langs: {
-        [code in LangCode]: string
+        [code in LangCode]?: string
     },
     detectedSource?: LangCode<"source">,
     [key: string]: any
