@@ -1,4 +1,6 @@
-import { Text } from "@chakra-ui/react";
+import { Button, Wrap, Text } from "@chakra-ui/react";
+import { FaRegFileAlt } from "react-icons/fa";
+import LocalDocument from "@components/LocalDocument";
 import { useRef, useState, useCallback, useEffect, useReducer } from "react";
 import { GetStaticPaths, GetStaticProps, NextPage } from "next";
 import { useRouter } from "next/router";
@@ -66,6 +68,7 @@ const Page: NextPage<Props> = (props) => {
         dispatch
     ] = useReducer(langReducer, initialState);
 
+    const [mode, setMode] = useState(0);
     const lastRequest = useRef("");
     const [localInfo, setLocalInfo] = useState<TranslationInfo | null>(null);
     const [message, setMessage] = useState("");
@@ -94,7 +97,7 @@ const Page: NextPage<Props> = (props) => {
     ), []);
 
     const changeRoute = useCallback(async (customQuery: string, automatic = false) => {
-        if (isLoading || router.isFallback)
+        if (mode !== 0 || isLoading || router.isFallback)
             return;
         if (!customQuery || customQuery === initialState.query)
             return;
@@ -134,7 +137,7 @@ const Page: NextPage<Props> = (props) => {
         }
         setField("isLoading", true);
         router.push(`/${source}/${target}/${encodeURIComponent(customQuery)}`);
-    }, [isLoading, source, target, props, router, setField]);
+    }, [mode, isLoading, source, target, props, router, setField]);
 
     useEffect(() => {
         if (router.isFallback)
@@ -224,6 +227,13 @@ const Page: NextPage<Props> = (props) => {
             <CustomHead home={props.type === ResponseType.HOME} />
 
             <VStack px={[8, null, 24, 40]} w="full">
+                {props.type === ResponseType.HOME && props.local && <Wrap justify="center" spacing={3}>
+                    {["Traduire le texte", "Traduire des fichiers"].map((label, index) =>
+                        <Button key={label} aria-pressed={mode === index} variant="outline"
+                            colorScheme={mode === index ? "lingva" : "gray"}
+                            leftIcon={[<HiTranslate key="text" />, <FaRegFileAlt key="file" />][index]}
+                            onClick={() => setMode(index)}>{label}</Button>)}
+                </Wrap>}
                 <HStack px={[1, null, 3, 4]} w="full">
                     <LangSelect
                         id="source" isDisabled={isLoading}
@@ -249,7 +259,7 @@ const Page: NextPage<Props> = (props) => {
                         langs={availableLanguages.target}
                     />
                 </HStack>
-                <Stack direction={["column", null, "row"]} w="full">
+                <Stack direction={["column", null, "row"]} w="full" display={mode === 0 ? "flex" : "none"}>
                     <TranslationArea
                         id="query"
                         aria-label="Translation query"
@@ -291,8 +301,11 @@ const Page: NextPage<Props> = (props) => {
                         pronunciation={pronunciation.translation}
                     />
                 </Stack>
-                {message && <Text role="alert">{message}</Text>}
-                {details && <DictionaryDetails info={details} />}
+                <div hidden={mode !== 1} style={{ width: "100%" }}>
+                    <LocalDocument source={source} target={target} />
+                </div>
+                {mode === 0 && message && <Text role="alert">{message}</Text>}
+                {mode === 0 && details && <DictionaryDetails info={details} />}
             </VStack>
         </>
     );
