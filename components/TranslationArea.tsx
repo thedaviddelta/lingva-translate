@@ -1,3 +1,4 @@
+import CharacterCount from "./CharacterCount";
 import { FC } from "react";
 import {
     VStack,
@@ -26,7 +27,7 @@ type Props =  {
     [key: string]: any
 };
 
-const TranslationArea: FC<Props> = ({ value, onChange, onSubmit, readOnly, audio, canCopy, isLoading, pronunciation, ...props }) => {
+const TranslationArea: FC<Props> = ({ value, onChange, onSubmit, readOnly, audio, canCopy, isLoading, pronunciation, countLimit, ...props }) => {
     const { hasCopied, onCopy } = useClipboard(value);
     const { audioExists, isAudioPlaying, onAudioClick } = useAudioFromBuffer(audio);
     const spinnerProps = {
@@ -71,20 +72,15 @@ const TranslationArea: FC<Props> = ({ value, onChange, onSubmit, readOnly, audio
                 }}
                 {...props}
             />
-            <HStack
-                position={!pronunciation ? "absolute" : undefined}
-                pointerEvents={!pronunciation ? "none" : undefined}
-                bottom={0}
-                left={0}
-                right={0}
-            >
-                <HStack justify="space-between" px={5} h={useBreakpointValue([12, null, 14]) ?? 12} w="0px" flex={1}>
+            <HStack>
+                <HStack justify="space-between" px={[2, 5]} h={useBreakpointValue([12, null, 14]) ?? 12} w="0px" flex={1}>
                     <Tooltip label={pronunciation}>
-                        <Text opacity={0.75} whiteSpace="nowrap" overflow="hidden" textOverflow="ellipsis">
+                        <Text flex={1} minW={0} opacity={0.75} whiteSpace="nowrap" overflow="hidden" textOverflow="ellipsis">
                             {pronunciation}
                         </Text>
                     </Tooltip>
-                    <HStack pointerEvents="auto">
+                    <CharacterCount count={value.length} limit={countLimit} />
+                    <HStack flexShrink={0}>
                         {canCopy && (
                             <Tooltip label={hasCopied ? "Copied!" : "Copy to clipboard"}>
                                 <IconButton
