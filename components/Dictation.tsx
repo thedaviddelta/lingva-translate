@@ -41,7 +41,7 @@ export default function Dictation({ visible, manualTranslation, busy, options, u
         update(value);
         try {
             localStorage.setItem(storageKey, JSON.stringify({ key, profiles: next }));
-        } catch { setIssue("Enregistrement du profil impossible dans ce navigateur."); }
+        } catch { setIssue("This browser could not save the profile."); }
     }
 
     useEffect(() => {
@@ -54,6 +54,18 @@ export default function Dictation({ visible, manualTranslation, busy, options, u
             setRewrite(data.rewrite);
             let saved: { key: string, profiles: Record<string, VoiceOptions> } | undefined;
             try { saved = JSON.parse(localStorage.getItem(storageKey) || "null"); } catch {}
+            // Preserve settings from the previous built-in profile names.
+            if (saved?.profiles) {
+                for (const [oldName, newName] of Object.entries({
+                    "Dictée fidèle": "Verbatim dictation", "Courriel": "Email",
+                    "Sous-titres": "Subtitles", "Traduction": "Translation"
+                })) {
+                    if (!Object.prototype.hasOwnProperty.call(saved.profiles, oldName) || saved.profiles[newName]) continue;
+                    saved.profiles[newName] = saved.profiles[oldName];
+                    delete saved.profiles[oldName];
+                    if (saved.key === oldName) saved.key = newName;
+                }
+            }
             const all = { ...presets, ...saved?.profiles };
             const key = saved && Object.keys(all).includes(saved.key) ? saved.key : Object.keys(presets)[0];
             const restored = Object.fromEntries(Object.entries(all).map(([name, value]) => {
@@ -65,7 +77,7 @@ export default function Dictation({ visible, manualTranslation, busy, options, u
             setProfiles(restored);
             setProfile(key);
             update(restored[key]);
-        }).catch(() => setIssue("Liste des modèles indisponible."));
+        }).catch(() => setIssue("The model list is unavailable."));
         return () => { active = false; };
     }, [update, visible]);
 
@@ -132,7 +144,7 @@ export default function Dictation({ visible, manualTranslation, busy, options, u
             const parts: Blob[] = [];
             current.ondataavailable = event => { if (event.data.size) parts.push(event.data); };
             current.onerror = () => {
-                if (id === token.current) { cancel(); setIssue("Enregistrement interrompu."); }
+                if (id === token.current) { cancel(); setIssue("Recording interrupted."); }
             };
             current.onstop = () => {
                 current.stream.getTracks().forEach(t => t.stop());
@@ -140,7 +152,7 @@ export default function Dictation({ visible, manualTranslation, busy, options, u
                 recorder.current = undefined;
                 setState("idle");
                 onRecording(false);
-                if (!parts.length) return setIssue("Aucun son enregistré.");
+                if (!parts.length) return setIssue("No audio recorded.");
                 const ext = mimeType.includes("ogg") ? "ogg" : mimeType.includes("mp4") ? "m4a" : "webm";
                 latest.current(new File(parts, "dictee." + ext, { type: mimeType }));
             };
@@ -151,7 +163,7 @@ export default function Dictation({ visible, manualTranslation, busy, options, u
             stream?.getTracks().forEach(t => t.stop());
             if (token.current === id) {
                 cancel();
-                setIssue("Micro indisponible. Vérifiez le périphérique et l’autorisation du navigateur.");
+                setIssue("Microphone unavailable. Check your device and browser permissions.");
             }
         }
     }
@@ -182,50 +194,50 @@ export default function Dictation({ visible, manualTranslation, busy, options, u
     }
     return <>
         <Grid templateColumns={["1fr", "repeat(2, minmax(0, 1fr))", "repeat(3, minmax(0, 1fr))"]} gap={3}>
-            <FormLabel m={0} fontSize="sm">Profil
-                <Select aria-label="Profil" mt={1} value={profile} isDisabled={locked}
+            <FormLabel m={0} fontSize="sm">Profile
+                <Select aria-label="Profile" mt={1} value={profile} isDisabled={locked}
                     onChange={e => save(e.target.value, profiles[e.target.value])}>
                     {Object.keys(profiles).map(name => <option key={name}>{name}</option>)}
                 </Select>
             </FormLabel>
-            {select("Modèle local", "model", Object.fromEntries(models.map(id => [id, names[id]])))}
-            {select("Langue parlée", "language", { auto: "Détection automatique", fr: "Français", en: "Anglais" })}
-            {select("Reformulation", "style", rewrite ? { off: "Aucune", clear: "Claire", formal: "Professionnelle", concise: "Concise" } : { off: "Aucune" })}
-            {secure && select("Microphone", "mic", { "": "Par défaut", ...Object.fromEntries(mics.map(m => [m.deviceId, m.label])) })}
-            {secure && <Button alignSelf="end" isDisabled={locked} onClick={() => start(true)}>Lister les micros</Button>}
+            {select("Local model", "model", Object.fromEntries(models.map(id => [id, names[id]])))}
+            {select("Spoken language", "language", { auto: "Detect automatically", fr: "French", en: "English" })}
+            {select("Rewrite", "style", rewrite ? { off: "None", clear: "Clear", formal: "Formal", concise: "Concise" } : { off: "None" })}
+            {secure && select("Microphone", "mic", { "": "Default", ...Object.fromEntries(mics.map(m => [m.deviceId, m.label])) })}
+            {secure && <Button alignSelf="end" isDisabled={locked} onClick={() => start(true)}>List microphones</Button>}
         </Grid>
         <Flex gap={4} wrap="wrap">
             <Checkbox isDisabled={locked} isChecked={options.punctuation}
-                onChange={e => save(profile, { ...options, punctuation: e.target.checked })}>Ponctuation automatique</Checkbox>
+                onChange={e => save(profile, { ...options, punctuation: e.target.checked })}>Automatic punctuation</Checkbox>
             <Checkbox isDisabled={locked || manualTranslation} isChecked={!manualTranslation && options.translate}
-                onChange={e => save(profile, { ...options, translate: e.target.checked })}>Traduire automatiquement</Checkbox>
+                onChange={e => save(profile, { ...options, translate: e.target.checked })}>Translate automatically</Checkbox>
             {presets[profile] && <Button size="sm" variant="link" isDisabled={locked}
-                onClick={() => save(profile, { ...presets[profile], ...(!rewrite && { style: "off" }) })}>Réinitialiser le profil</Button>}
+                onClick={() => save(profile, { ...presets[profile], ...(!rewrite && { style: "off" }) })}>Reset profile</Button>}
         </Flex>
         <details>
-            <summary>Gérer mes profils</summary>
+            <summary>Manage profiles</summary>
             <Flex mt={2} gap={2} wrap="wrap">
-                <Input aria-label="Nom du profil" placeholder="Nom du nouveau profil" maxLength={40}
+                <Input aria-label="Profile name" placeholder="New profile name" maxLength={40}
                     w="auto" value={newName} onChange={event => setNewName(event.target.value)} />
                 <Button isDisabled={locked || !newName.trim() || newName.trim() in profiles}
-                    onClick={() => { save(newName.trim(), options); setNewName(""); }}>Dupliquer le profil</Button>
+                    onClick={() => { save(newName.trim(), options); setNewName(""); }}>Duplicate profile</Button>
                 {!presets[profile] && <Button isDisabled={locked} onClick={() =>
-                    save("Dictée fidèle", profiles["Dictée fidèle"], profile)}>Supprimer ce profil</Button>}
+                    save("Verbatim dictation", profiles["Verbatim dictation"], profile)}>Delete profile</Button>}
             </Flex>
-            <Text fontSize="sm">Les réglages sont enregistrés dans ce navigateur pour chaque profil.</Text>
+            <Text fontSize="sm">This browser saves settings separately for each profile.</Text>
         </details>
-        {options.style !== "off" && <Text fontSize="sm">Reformulation avec Qwen sur le serveur local. Vérifiez le résultat avec la transcription brute.</Text>}
+        {options.style !== "off" && <Text fontSize="sm">Qwen rewrites the text on the local server. Compare the result with the original transcript.</Text>}
         {secure ? <Flex gap={3} wrap="wrap" align="center">
             {state === "idle" ? <Button colorScheme="lingva" leftIcon={<FaMicrophone />} isDisabled={busy}
-                onClick={() => start()}>Dicter</Button> :
+                onClick={() => start()}>Dictate</Button> :
                 <>
                     {state === "recording" && <Button colorScheme="red" leftIcon={<FaStop />}
-                        onClick={() => recorder.current?.stop()}>Arrêter et transcrire</Button>}
-                    <Button onClick={cancel}>Annuler la dictée</Button>
+                        onClick={() => recorder.current?.stop()}>Stop and transcribe</Button>}
+                    <Button onClick={cancel}>Cancel dictation</Button>
                 </>}
-            <Text fontSize="sm" role="status">{state === "asking" ? "Autorisation du micro…" :
-                state === "recording" ? "● Enregistrement · " + elapsed + " s / 300 s" : "Alt + Maj + R · Échap pour annuler"}</Text>
-        </Flex> : <Text fontSize="sm">La dictée requiert HTTPS ou localhost et un navigateur compatible. L’import audio reste disponible.</Text>}
+            <Text fontSize="sm" role="status">{state === "asking" ? "Requesting microphone access…" :
+                state === "recording" ? "● Recording · " + elapsed + " s / 300 s" : "Alt + Shift + R · Esc to cancel"}</Text>
+        </Flex> : <Text fontSize="sm">Dictation requires a supported browser and HTTPS or localhost. You can still upload audio.</Text>}
         {issue && <Text role="alert">{issue}</Text>}
     </>;
 }

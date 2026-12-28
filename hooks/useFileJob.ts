@@ -10,10 +10,10 @@ export async function post(url: string, body: BodyInit, type: string, signal: Ab
     try {
         const response = await fetch(url, { method: "POST", body, signal: request.signal, headers: { "Content-Type": type } });
         const data = await response.json().catch(() => null);
-        if (!response.ok || !data) throw new Error(data?.error || "Le serveur ne répond pas.");
+        if (!response.ok || !data) throw new Error(data?.error || "The server did not respond.");
         return data;
     } catch (error) {
-        if (request.signal.aborted && !signal.aborted) throw new Error("Délai de réponse du serveur dépassé.");
+        if (request.signal.aborted && !signal.aborted) throw new Error("The server took too long to respond.");
         throw error;
     } finally {
         clearTimeout(timer);
@@ -47,8 +47,8 @@ export function useFileJob(pair: string) {
         try {
             await action(job.signal);
         } catch (e) {
-            setError(job.signal.aborted ? "Traitement annulé ou délai dépassé." :
-                e instanceof Error ? e.message : "Traitement impossible.");
+            setError(job.signal.aborted ? "Processing was canceled or timed out." :
+                e instanceof Error ? e.message : "Processing failed.");
         } finally {
             active.current = undefined;
             setBusy("");

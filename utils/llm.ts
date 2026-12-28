@@ -44,7 +44,7 @@ export async function generate(engine: string, text: string, source: string, tar
 export async function llmResponse(res: NextApiResponse, engine: string, text: string, source: string,
     target: string, context = "") {
     if (typeof context !== "string" || context.length > 800 || typeof engine !== "string")
-        return res.status(400).json({ error: "Contexte ou moteur invalide." });
+        return res.status(400).json({ error: "Invalid context or engine." });
     const job = new AbortController();
     const cancel = () => job.abort();
     const timer = setTimeout(cancel, 115000);
@@ -59,7 +59,7 @@ export async function llmResponse(res: NextApiResponse, engine: string, text: st
         }
         return res.json({ translation, info: null, audio: {} });
     } catch {
-        return res.status(502).json({ error: "Traduction incomplète ou moteur indisponible. Vérifiez le modèle et la connexion." });
+        return res.status(502).json({ error: "Translation incomplete or engine unavailable. Check the model and connection." });
     } finally {
         clearTimeout(timer);
         res.removeListener("close", cancel);

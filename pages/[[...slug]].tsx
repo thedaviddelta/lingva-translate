@@ -146,7 +146,7 @@ const Page: NextPage<Props> = (props) => {
             return;
 
         if (engine === "google-scraper") {
-            if (automatic || !window.confirm("Envoyer le texte saisi à Google pour le traduire en ligne ?")) return;
+            if (automatic || !window.confirm("Send this text to Google for online translation?")) return;
         } else {
             localSetItem(LanguageType.SOURCE, source);
             localSetItem(LanguageType.TARGET, target);
@@ -173,7 +173,7 @@ const Page: NextPage<Props> = (props) => {
                 setField("audio", data.audio);
                 setField("pronunciation", data.info?.pronunciation || {});
             } catch (error) {
-                setMessage(error instanceof Error ? error.message : "Traduction impossible.");
+                setMessage(error instanceof Error ? error.message : "Translation failed.");
             } finally {
                 setField("isLoading", false);
             }
@@ -273,32 +273,32 @@ const Page: NextPage<Props> = (props) => {
 
             <VStack px={[8, null, 24, 40]} w="full">
                 {props.type === ResponseType.HOME && props.local && <Wrap justify="center" spacing={3}>
-                    {["Traduire le texte", "Traduire des fichiers", "Transcrire l’audio", "Traduire un livre"].map((label, index) =>
+                    {["Translate text", "Translate files", "Transcribe audio", "Translate a book"].map((label, index) =>
                         <Button key={label} aria-pressed={mode === index} variant="outline"
                             colorScheme={mode === index ? "lingva" : "gray"}
                             leftIcon={[<HiTranslate key="text" />, <FaRegFileAlt key="file" />, <FaMicrophone key="audio" />, <FaBookOpen key="book" />][index]}
                             onClick={() => openMode(index)}>{label}</Button>)}
                 </Wrap>}
                 {props.type === ResponseType.HOME && props.local && <Wrap justify="center" align="center">
-                    <label>Moteur <select aria-label="Moteur" disabled={isLoading} value={reading ? bookEngine : engine}
+                    <label>Engine <select aria-label="Engine" disabled={isLoading} value={reading ? bookEngine : engine}
                         style={{ background: "transparent", maxWidth: "65vw", padding: 6 }}
                         onChange={event => chooseEngine(event.target.value)}>
                         <option value="libretranslate">LibreTranslate</option>
-                        {models["google-scraper"] && <option value="google-scraper">Google historique · en ligne</option>}
-                        {Object.entries({ ollama: "Ollama", lmstudio: "LM Studio", custom: "Serveur compatible OpenAI" })
+                        {models["google-scraper"] && <option value="google-scraper">Google Translate · Online</option>}
+                        {Object.entries({ ollama: "Ollama", lmstudio: "LM Studio", custom: "OpenAI-compatible server" })
                             .map(([id, name]) => <option key={id} value={id} disabled={!models[id]}>
-                                {name} · {models[id] || "non configuré"}
+                                {name} · {models[id] || "not configured"}
                             </option>)}
                     </select></label>
                     {mode === 0 && models["google-scraper"] && <Checkbox
                         colorScheme="lingva" isChecked={google} isDisabled={isLoading}
                         onChange={event => chooseEngine(event.target.checked ? "google-scraper" : previousEngine.current)}>
-                        Google Traduction
+                        Google Translate
                     </Checkbox>}
                 </Wrap>}
                 {google && <Text fontSize="sm" textAlign="center">
-                    Le scraper historique envoie le texte à Google par Internet après confirmation.
-                    {mode === 2 && " La transcription reste locale. Cliquez sur Traduire pour l’envoyer."}
+                    After you confirm, the server sends your text to Google over the internet.
+                    {mode === 2 && " Transcription runs locally. Select Translate to send the transcript to Google."}
                 </Text>}
                 <HStack px={[1, null, 3, 4]} w="full">
                     <LangSelect

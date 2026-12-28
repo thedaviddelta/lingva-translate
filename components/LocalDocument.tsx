@@ -40,9 +40,9 @@ export default function LocalDocument({ engine, kind, visible, source, target }:
         setBom(false);
         if (!input) return;
         const ext = "." + input.name.split(".").pop()?.toLowerCase();
-        if (!audio && ext === ".epub") throw new Error("Ouvrez cet EPUB dans « Traduire un livre ».");
+        if (!audio && ext === ".epub") throw new Error("Open this EPUB in “Translate a book”.");
         if (!formats.includes(ext) || !input.size || input.size > 16 * 1024 * 1024)
-            throw new Error("Format invalide, fichier vide ou trop volumineux.");
+            throw new Error("The file is empty, too large or in an unsupported format.");
         if (!audio) {
             const bytes = new Uint8Array(await input.arrayBuffer());
             signal.throwIfAborted();
@@ -52,14 +52,14 @@ export default function LocalDocument({ engine, kind, visible, source, target }:
                     setWord(plan);
                     setText(plan.original);
                 } catch {
-                    throw new Error("DOCX endommagé, trop volumineux ou sans texte exploitable.");
+                    throw new Error("The DOCX file is damaged, too large or contains no translatable text.");
                 }
             } else {
                 let content: string;
                 try {
                     content = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
                 } catch {
-                    throw new Error("Encodage invalide. Enregistrez le fichier en UTF-8.");
+                    throw new Error("Invalid encoding. Save the file as UTF-8.");
                 }
                 textPlan(content, ext.slice(1));
                 setBom(bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf);
@@ -72,9 +72,9 @@ export default function LocalDocument({ engine, kind, visible, source, target }:
     async function translate(value: string, signal: AbortSignal) {
         const googleConfirmed = engine === "google-scraper";
         if (googleConfirmed && !window.confirm(audio ?
-            "Envoyer la transcription à Google ? Le fichier audio reste local." :
-            "Envoyer les passages de ce document à Google ? Le fichier lui-même reste local.")) return;
-        setBusy("Traduction");
+            "Send the transcript to Google? The audio file stays local." :
+            "Send text from this document to Google? The file itself stays local.")) return;
+        setBusy("Translation");
         setResult(undefined);
         const output = await translatePlan(word || textPlan(value, format, bom), async part => {
             const data = await post("/api/local", JSON.stringify({ text: part, engine, source, target, googleConfirmed }), "application/json", signal);
@@ -85,7 +85,7 @@ export default function LocalDocument({ engine, kind, visible, source, target }:
     }
 
     async function rewrite(input: string, signal: AbortSignal) {
-        setBusy("Reformulation");
+        setBusy("Rewrite");
         const answer = await post("/api/rewrite", JSON.stringify({ text: input, style: options.style }), "application/json", signal);
         const value = punctuate(answer.text, options.punctuation);
         setText(value);
@@ -110,44 +110,44 @@ export default function LocalDocument({ engine, kind, visible, source, target }:
     return <VStack w="full" align="stretch" spacing={4}>
         {audio && <Dictation manualTranslation={engine === "google-scraper"} visible={visible} options={options} update={setOptions} busy={!!busy}
             onRecording={setRecording} onAudio={input => { setDictated(true); void transcribe(input); }} />}
-        <Text fontSize="sm">{audio ? "WAV, MP3, FLAC, M4A ou OGG · 5 minutes · 16 Mio maximum" :
-            "TXT, SRT, VTT en UTF-8 ou DOCX · 16 Mio maximum"}</Text>
-        {dictated && <Text fontSize="sm">Source actuelle · Dernière dictée</Text>}
-        <Input key={dictated ? "micro" : "file"} aria-label={audio ? "Fichier audio" : "Fichier texte"} type="file" p={1}
+        <Text fontSize="sm">{audio ? "WAV, MP3, FLAC, M4A or OGG · Up to 5 minutes and 16 MiB" :
+            "UTF-8 TXT, SRT or VTT, or DOCX · Up to 16 MiB"}</Text>
+        {dictated && <Text fontSize="sm">Current source · Last dictation</Text>}
+        <Input key={dictated ? "micro" : "file"} aria-label={audio ? "Audio file" : "Text file"} type="file" p={1}
             accept={formats.join(",")} isDisabled={!!busy || recording}
             onChange={event => {
                 const input = event.target.files?.[0];
-                run("Lecture", signal => select(input, signal));
+                run("Reading", signal => select(input, signal));
             }} />
         {audio && <Stack direction={["column", null, "row"]}>
-            <Button isDisabled={!file || !!busy || recording} onClick={() => file && transcribe(file)}>Transcrire</Button>
+            <Button isDisabled={!file || !!busy || recording} onClick={() => file && transcribe(file)}>Transcribe</Button>
             {raw && options.style !== "off" && <Button isDisabled={!!busy || recording || !text.trim()}
-                onClick={() => run("Reformulation", async signal => { await rewrite(text, signal); })}>Reformuler le texte</Button>}
+                onClick={() => run("Rewrite", async signal => { await rewrite(text, signal); })}>Rewrite text</Button>}
             {raw && <Button isDisabled={!!busy || recording} onClick={() => {
                 setText(raw);
                 setResult(undefined);
-            }}>Restaurer le texte brut</Button>}
+            }}>Restore original transcript</Button>}
         </Stack>}
-        {audio && raw && <details><summary>Transcription brute</summary><Text whiteSpace="pre-wrap">{raw}</Text></details>}
-        {word && <Text fontSize="sm">Aperçu des fragments de texte. La mise en page est conservée dans le DOCX exporté.</Text>}
+        {audio && raw && <details><summary>Original transcript</summary><Text whiteSpace="pre-wrap">{raw}</Text></details>}
+        {word && <Text fontSize="sm">Text preview. The exported DOCX retains its layout.</Text>}
         <Stack direction={["column", null, "row"]}>
-            <Textarea aria-label="Original" placeholder={audio ? "Transcription modifiable" : "Texte du fichier"}
+            <Textarea aria-label="Original" placeholder={audio ? "Editable transcript" : "File contents"}
                 minH="14rem" value={text} readOnly={!!word} isDisabled={!!busy} onChange={event => {
                     setText(event.target.value);
                     setResult(undefined);
                 }} />
-            <Textarea aria-label="Traduction locale" placeholder="Traduction" minH="14rem" value={translation?.preview || ""} readOnly />
+            <Textarea aria-label="Translated text" placeholder="Translation" minH="14rem" value={translation?.preview || ""} readOnly />
         </Stack>
         <Stack direction={["column", null, "row"]}>
             <Button colorScheme="lingva" isDisabled={!!busy || recording || !text.trim()}
-                onClick={() => run("Traduction", signal => translate(text, signal))}>Traduire</Button>
-            {busy && <Button onClick={() => active.current?.abort()}>Annuler</Button>}
-            {audio && text && <Button onClick={() => download(name + ".transcription.txt", text)}>Exporter la transcription</Button>}
-            {translation && <Button onClick={() => download(name + "." + target + "." + format, translation.data)}>Exporter la traduction</Button>}
+                onClick={() => run("Translation", signal => translate(text, signal))}>Translate</Button>
+            {busy && <Button onClick={() => active.current?.abort()}>Cancel</Button>}
+            {audio && text && <Button onClick={() => download(name + ".transcription.txt", text)}>Export transcript</Button>}
+            {translation && <Button onClick={() => download(name + "." + target + "." + format, translation.data)}>Export translation</Button>}
         </Stack>
         {busy && <>
             <Progress aria-label={busy} value={progress} isIndeterminate={progress === undefined} />
-            <Text role="status">{busy} {progress === undefined ? "en cours…" : progress + " %"}</Text>
+            <Text role="status">{busy} {progress === undefined ? "in progress…" : progress + "%"}</Text>
         </>}
         {error && <Text role="alert">{error}</Text>}
     </VStack>;

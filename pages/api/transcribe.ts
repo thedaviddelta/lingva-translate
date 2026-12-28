@@ -14,24 +14,24 @@ export default async function transcribe(req: NextApiRequest, res: NextApiRespon
     const language = req.query?.language ?? "auto";
     if (typeof id !== "string" || !["tiny", "base", "small", "turbo"].includes(id)
         || typeof language !== "string" || !["auto", "fr", "en"].includes(language))
-        return res.status(400).json({ error: "Modèle ou langue invalide." });
+        return res.status(400).json({ error: "Invalid model or language." });
     const model = installedModels()[id];
-    if (!model) return res.status(503).json({ error: "Modèle Whisper local non configuré." });
-    if (busy) return res.status(429).json({ error: "Transcription en cours. Réessayez dans un instant." });
+    if (!model) return res.status(503).json({ error: "No local Whisper model is configured." });
+    if (busy) return res.status(429).json({ error: "A transcription is in progress. Try again shortly." });
     busy = true;
     try {
         const chunks: Buffer[] = [];
         let size = 0;
         for await (const chunk of req) {
             size += chunk.length;
-            if (size > 16 * 1024 * 1024) return res.status(413).json({ error: "Audio limité à 16 Mio." });
+            if (size > 16 * 1024 * 1024) return res.status(413).json({ error: "Audio files must be 16 MiB or smaller." });
             chunks.push(chunk);
         }
         const data = Buffer.concat(chunks);
         const magic = data.toString("latin1", 0, 4);
         if (!(data.length >= 4 && data.readUInt32BE(0) === 0x1a45dfa3) && !["RIFF", "fLaC", "OggS"].includes(magic) && data.toString("latin1", 4, 8) !== "ftyp"
             && !magic.startsWith("ID3") && !(data[0] === 255 && (data[1] & 224) === 224))
-            return res.status(400).json({ error: "Format audio non reconnu." });
+            return res.status(400).json({ error: "Unrecognized audio format." });
         const text = await new Promise<string>((resolve, reject) => {
             const child = execFile(process.env.LINGVA_WHISPER_PYTHON || "python3",
                 [path.join(process.cwd(), "scripts", "transcribe.py"), model, language],
@@ -42,10 +42,10 @@ export default async function transcribe(req: NextApiRequest, res: NextApiRespon
             child.once("close", () => res.removeListener("close", stop));
             child.stdin?.on("error", () => {}).end(data);
         });
-        if (!text) return res.status(422).json({ error: "Aucune parole détectée." });
+        if (!text) return res.status(422).json({ error: "No speech detected." });
         return res.json({ text });
     } catch {
-        return res.status(422).json({ error: "Vérifiez le modèle Whisper et le fichier audio (5 minutes maximum)." });
+        return res.status(422).json({ error: "Check the Whisper model and audio file. Audio must be five minutes or shorter." });
     } finally {
         busy = false;
     }

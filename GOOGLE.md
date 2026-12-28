@@ -1,6 +1,6 @@
 # Optional Google translation
 
-Set LINGVA_ENABLE_GOOGLE_SCRAPER=1 on the application server and restart it to offer Google Traduction. This toggle applies to the optional local workspace only. The original Google deployment is independent. No separate scraper container or Google Cloud key is required.
+Set LINGVA_ENABLE_GOOGLE_SCRAPER=1 on the application server and restart it to offer Google Translate. This toggle applies to the optional local workspace only. The original Google deployment is independent. No separate scraper container or Google Cloud key is required.
 
 The text shortcut restores the previous engine when cleared. For files and books, extracted text is sent in segments. For transcripts only the text goes through this translation provider. Google receives the selected content in the POST body. Review logging before enabling this option.
 

@@ -207,13 +207,13 @@ it("shows alert correctly on error", async () => {
 it("isolates EPUB import and book settings from ordinary files", async () => {
     const user = userEvent.setup();
     render(<Page type={ResponseType.HOME} local />);
-    const files = screen.getByRole("button", { name: "Traduire des fichiers" });
-    const books = screen.getByRole("button", { name: "Traduire un livre" });
+    const files = screen.getByRole("button", { name: "Translate files" });
+    const books = screen.getByRole("button", { name: "Translate a book" });
     await user.click(files);
-    expect(screen.getByLabelText("Fichier texte")).toHaveAttribute("accept", ".txt,.srt,.vtt,.docx");
+    expect(screen.getByLabelText("Text file")).toHaveAttribute("accept", ".txt,.srt,.vtt,.docx");
     await user.click(books);
-    expect(screen.getByLabelText("Livre EPUB")).toHaveAttribute("accept", ".epub");
-    const size = screen.getByLabelText("Taille maximale des passages");
+    expect(screen.getByLabelText("EPUB book")).toHaveAttribute("accept", ".epub");
+    const size = screen.getByLabelText("Maximum passage length");
     await user.selectOptions(size, "600");
     await user.click(files);
     expect(size).not.toBeVisible();
@@ -224,12 +224,12 @@ it("isolates EPUB import and book settings from ordinary files", async () => {
 it("keeps the Google checkbox in sync with the engine and restores the previous choice", async () => {
     const user = userEvent.setup();
     const previous = global.fetch;
-    const fetchMock = jest.fn(async () => ({ json: async () => ({ "google-scraper": "externe", ollama: "local" }) }));
+    const fetchMock = jest.fn(async () => ({ json: async () => ({ "google-scraper": "external", ollama: "local" }) }));
     global.fetch = fetchMock as unknown as typeof fetch;
     try {
         render(<Page type={ResponseType.HOME} local />);
-        const toggle = await screen.findByRole("checkbox", { name: "Google Traduction" });
-        const engine = screen.getByRole("combobox", { name: "Moteur" });
+        const toggle = await screen.findByRole("checkbox", { name: "Google Translate" });
+        const engine = screen.getByRole("combobox", { name: "Engine" });
         expect(toggle).not.toBeChecked();
         await user.click(toggle);
         expect(engine).toHaveValue("google-scraper");
@@ -246,6 +246,6 @@ it("keeps the Google checkbox in sync with the engine and restores the previous 
 
 it("keeps local tools out of the default upstream home page", () => {
     render(<Page type={ResponseType.HOME} />);
-    expect(screen.queryByRole("button", { name: "Traduire des fichiers" })).toBeNull();
-    expect(screen.queryByLabelText("Moteur")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Translate files" })).toBeNull();
+    expect(screen.queryByLabelText("Engine")).toBeNull();
 });
