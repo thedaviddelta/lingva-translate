@@ -1,3 +1,4 @@
+import { REWRITE_LIMIT } from "@utils/limits";
 import type { NextApiRequest, NextApiResponse } from "next";
 
 const styles = {
@@ -14,7 +15,7 @@ export default async function rewrite(req: NextApiRequest, res: NextApiResponse)
     const url = process.env.LINGVA_OLLAMA_URL;
     if (!url) return res.status(503).json({ error: "Local rewriting is not configured." });
     const { text, style } = req.body ?? {};
-    if (typeof text !== "string" || !text.trim() || text.length > 3000 ||
+    if (typeof text !== "string" || !text.trim() || text.length > REWRITE_LIMIT ||
         typeof style !== "string" || !Object.prototype.hasOwnProperty.call(styles, style))
         return res.status(400).json({ error: "Rewriting is limited to 3,000 characters." });
     if (running) return res.status(429).json({ error: "Another rewrite is already in progress." });

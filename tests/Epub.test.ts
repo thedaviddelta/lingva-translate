@@ -230,3 +230,12 @@ it("recovers a whole translated sentence after an empty marker and an unmatched 
     jest.fn(), signal(), "ollama");
     expect(strFromU8((await unpack(result.data))[path])).toContain("<p>La <em>maison bleue</em> est près du <strong>fleuve</strong>.</p>");
 });
+
+it("counts the entire book beyond the preview and excludes markup", async () => {
+    const plan = epubPlan(book("<p>" + "Garden ".repeat(1000) + "</p>"));
+    expect(plan.original).toHaveLength(5000);
+    expect(plan.characters).toBeGreaterThan(6900);
+    const result = await plan.translate("en", "fr", async s => s.replace(/Garden/g, "Potager"), jest.fn(), signal());
+    expect(result.preview).toHaveLength(5000);
+    expect(result.characters).toBeGreaterThan(plan.characters);
+});
