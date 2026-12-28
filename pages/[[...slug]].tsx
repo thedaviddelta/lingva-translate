@@ -1,3 +1,4 @@
+import { TEXT_LIMIT } from "@utils/limits";
 import { Text } from "@chakra-ui/react";
 import { useRef, useState, useCallback, useEffect, useReducer } from "react";
 import { GetStaticPaths, GetStaticProps, NextPage } from "next";
@@ -96,6 +97,7 @@ const Page: NextPage<Props> = (props) => {
     const changeRoute = useCallback(async (customQuery: string, automatic = false) => {
         if (isLoading || router.isFallback)
             return;
+        if (props.type === ResponseType.HOME && props.local && customQuery.length > TEXT_LIMIT) return;
         if (!customQuery || customQuery === initialState.query)
             return;
         if (props.type === ResponseType.SUCCESS && customQuery === props.initial.query
@@ -252,6 +254,7 @@ const Page: NextPage<Props> = (props) => {
                 <Stack direction={["column", null, "row"]} w="full">
                     <TranslationArea
                         id="query"
+                        countLimit={props.type === ResponseType.HOME && props.local ? TEXT_LIMIT : undefined}
                         aria-label="Translation query"
                         placeholder="Text"
                         value={query}
@@ -268,7 +271,7 @@ const Page: NextPage<Props> = (props) => {
                             colorScheme="lingva"
                             variant="outline"
                             onClick={() => changeRoute(query)}
-                            isDisabled={isLoading}
+                            isDisabled={isLoading || (props.type === ResponseType.HOME && props.local && query.length > TEXT_LIMIT)}
                             w={["full", null, "auto"]}
                         />
                         <AutoTranslateButton
