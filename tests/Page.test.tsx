@@ -207,13 +207,13 @@ it("shows alert correctly on error", async () => {
 it("isolates EPUB import and book settings from ordinary files", async () => {
     const user = userEvent.setup();
     render(<Page type={ResponseType.HOME} local />);
-    const files = screen.getByRole("button", { name: "Traduire des fichiers" });
-    const books = screen.getByRole("button", { name: "Traduire un livre" });
+    const files = screen.getByRole("button", { name: "Translate files" });
+    const books = screen.getByRole("button", { name: "Translate a book" });
     await user.click(files);
-    expect(screen.getByLabelText("Fichier texte")).toHaveAttribute("accept", ".txt,.srt,.vtt,.docx");
+    expect(screen.getByLabelText("Text file")).toHaveAttribute("accept", ".txt,.srt,.vtt,.docx");
     await user.click(books);
-    expect(screen.getByLabelText("Livre EPUB")).toHaveAttribute("accept", ".epub");
-    const size = screen.getByLabelText("Taille maximale des passages");
+    expect(screen.getByLabelText("EPUB book")).toHaveAttribute("accept", ".epub");
+    const size = screen.getByLabelText("Maximum passage length");
     await user.selectOptions(size, "600");
     await user.click(files);
     expect(size).not.toBeVisible();
@@ -223,6 +223,6 @@ it("isolates EPUB import and book settings from ordinary files", async () => {
 
 it("keeps local tools out of the default upstream home page", () => {
     render(<Page type={ResponseType.HOME} />);
-    expect(screen.queryByRole("button", { name: "Traduire des fichiers" })).toBeNull();
-    expect(screen.queryByLabelText("Moteur")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Translate files" })).toBeNull();
+    expect(screen.queryByLabelText("Engine")).toBeNull();
 });

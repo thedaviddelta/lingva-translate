@@ -32,15 +32,15 @@ export default function BookTranslation({ engine, source, target }: Props) {
         setChapter("");
         setResume("");
         if (!input) return;
-        if (!/\.epub$/i.test(input.name)) throw new Error("Choisissez un livre EPUB ou utilisez « Traduire des fichiers ».");
-        if (!input.size || input.size > 64 * 1024 * 1024) throw new Error("Livre vide ou supérieur à 64 Mio.");
+        if (!/\.epub$/i.test(input.name)) throw new Error("Choose an EPUB book or use “Translate files”.");
+        if (!input.size || input.size > 64 * 1024 * 1024) throw new Error("The book is empty or larger than 64 MiB.");
         const bytes = new Uint8Array(await input.arrayBuffer());
         signal.throwIfAborted();
         try {
             setBook(epubPlan(bytes));
         } catch (error) {
             if (error instanceof Error && error.message.startsWith("EPUB")) throw error;
-            throw new Error("Archive EPUB illisible ou endommagée.");
+            throw new Error("The EPUB archive is unreadable or damaged.");
         }
         setFile(input);
     }
@@ -49,13 +49,13 @@ export default function BookTranslation({ engine, source, target }: Props) {
         if (!book) return;
         setResult(undefined);
         const from = source === "auto" && ["en", "fr"].includes(book.source) ? book.source : source;
-        if (from === target) throw new Error("Choisissez une langue cible différente de celle du livre.");
+        if (from === target) throw new Error("Choose a target language different from the book’s language.");
         setResume(pair);
         const output = await book.translate(from, target, async (part, context) => {
             const data = await post("/api/local", JSON.stringify({ text: part, engine, context, source: from, target }), "application/json", signal);
             return data.translation;
         }, (done, total, path) => {
-            setChapter(done + " / " + total + " · " + (path || "Vérification de l’archive"));
+            setChapter(done + " / " + total + " · " + (path || "Checking the archive"));
             setProgress(Math.floor(done * 100 / total));
         }, signal, engine, { chunkSize, useContext: contextEnabled });
         signal.throwIfAborted();
@@ -65,36 +65,36 @@ export default function BookTranslation({ engine, source, target }: Props) {
     }
 
     return <VStack w="full" align="stretch" spacing={4}>
-        <Text fontSize="sm">Livre EPUB sans DRM · 64 Mio maximum</Text>
-        <Input aria-label="Livre EPUB" type="file" p={1} accept=".epub" isDisabled={!!busy}
+        <Text fontSize="sm">DRM-free EPUB · Up to 64 MiB</Text>
+        <Input aria-label="EPUB book" type="file" p={1} accept=".epub" isDisabled={!!busy}
             onChange={event => {
                 const input = event.target.files?.[0];
-                run("Lecture", signal => select(input, signal));
+                run("Reading", signal => select(input, signal));
             }} />
         <Stack direction={["column", null, "row"]} align={["stretch", null, "center"]} spacing={4}>
-            <Text as="label" htmlFor="book-size" fontSize="sm">Taille maximale des passages</Text>
+            <Text as="label" htmlFor="book-size" fontSize="sm">Maximum passage length</Text>
             <Select id="book-size" width={["full", null, "auto"]} size="sm" isDisabled={!!busy}
                 value={chunkSize} onChange={event => setChunkSize(Number(event.target.value))}>
-                {[600, 900, 1200].map(n => <option key={n} value={n}>{n} caractères</option>)}
+                {[600, 900, 1200].map(n => <option key={n} value={n}>{n} characters</option>)}
             </Select>
             {engine !== "libretranslate" && <Checkbox isChecked={useContext} isDisabled={!!busy}
-                onChange={event => setUseContext(event.target.checked)}>Utiliser le contexte précédent</Checkbox>}
+                onChange={event => setUseContext(event.target.checked)}>Use previous context</Checkbox>}
         </Stack>
         {book && <VStack align="stretch" spacing={1}>
             <Text fontWeight="bold">{book.title || file?.name}</Text>
-            <Text fontSize="sm">{book.chapters} documents dans l’ordre de lecture · {book.total} blocs · {outline.reduce((sum, item) => sum + item.chunks, 0)} passages · Langue du livre : {book.source || "inconnue"}</Text>
-            <Text fontSize="sm">Aperçu limité aux premiers passages. Les balises, styles et illustrations sont conservés dans le fichier exporté.</Text>
+            <Text fontSize="sm">{book.chapters} documents in reading order · {book.total} blocks · {outline.reduce((sum, item) => sum + item.chunks, 0)} passages · Book language: {book.source || "unknown"}</Text>
+            <Text fontSize="sm">Preview of the first few passages. The exported file retains markup, styles and illustrations.</Text>
             <details>
-                <summary>Découpage du livre par section</summary>
+                <summary>Passage breakdown by section</summary>
                 {outline.map(item => <Text key={item.path} fontSize="sm" overflowWrap="anywhere">
-                    {item.path} · {item.count} blocs · {item.chunks} passages</Text>)}
-                {contextEnabled && <Text fontSize="sm">Le modèle reçoit la fin de la traduction précédente pour garder le contexte.</Text>}
+                    {item.path} · {item.count} blocks · {item.chunks} passages</Text>)}
+                {contextEnabled && <Text fontSize="sm">The model receives the end of the previous translation for context.</Text>}
             </details>
-            {book.fixed && <Text fontSize="sm">Mise en page fixe. Une traduction plus longue peut dépasser les cadres d’origine.</Text>}
-            {translation && <Text role="status">EPUB prêt · {fallback === 0 ? "Aucun passage signalé" :
-                fallback === 1 ? "1 passage formaté à relire" : fallback + " passages formatés à relire"}.</Text>}
+            {book.fixed && <Text fontSize="sm">Fixed layout. Longer translations may overflow the original text boxes.</Text>}
+            {translation && <Text role="status">EPUB ready · {fallback === 0 ? "No passages flagged" :
+                fallback === 1 ? "1 formatted passage to review" : fallback + " formatted passages to review"}.</Text>}
             {!!translation?.review?.length && <details>
-                <summary>Passages à relire ({translation.review.length})</summary>
+                <summary>Passages to review ({translation.review.length})</summary>
                 <VStack align="stretch" maxH="18rem" overflowY="auto" spacing={3}>
                     {translation.review.map((item, index) => <div key={index}>
                         <Text fontWeight="bold" fontSize="sm" overflowWrap="anywhere">{item.path}</Text>
@@ -103,22 +103,22 @@ export default function BookTranslation({ engine, source, target }: Props) {
                     </div>)}
                 </VStack>
             </details>}
-            {!busy && resume === pair && <Text fontSize="sm">Reprise disponible tant que ce livre reste ouvert dans cet onglet.</Text>}
+            {!busy && resume === pair && <Text fontSize="sm">You can resume while this book remains open in this tab.</Text>}
         </VStack>}
         <Stack direction={["column", null, "row"]}>
-            <Textarea aria-label="Livre original" placeholder="Aperçu du livre" minH="14rem" value={book?.original || ""} readOnly />
-            <Textarea aria-label="Livre traduit" placeholder="Traduction" minH="14rem" value={translation?.preview || ""} readOnly />
+            <Textarea aria-label="Original book" placeholder="Book preview" minH="14rem" value={book?.original || ""} readOnly />
+            <Textarea aria-label="Translated book" placeholder="Translation" minH="14rem" value={translation?.preview || ""} readOnly />
         </Stack>
         <Stack direction={["column", null, "row"]}>
             <Button colorScheme="lingva" isDisabled={!!busy || !book}
-                onClick={() => run("Traduction", translate)}>{!busy && resume === pair ? "Reprendre" : "Traduire"}</Button>
-            {busy && <Button onClick={() => active.current?.abort()}>Annuler</Button>}
-            {translation && <Button onClick={() => download(name + "." + target + ".epub", translation.data)}>Exporter la traduction</Button>}
+                onClick={() => run("Translation", translate)}>{!busy && resume === pair ? "Resume" : "Translate"}</Button>
+            {busy && <Button onClick={() => active.current?.abort()}>Cancel</Button>}
+            {translation && <Button onClick={() => download(name + "." + target + ".epub", translation.data)}>Export translation</Button>}
         </Stack>
         {busy && <>
             {book && chapter && <Text fontSize="sm" overflowWrap="anywhere">{chapter}</Text>}
             <Progress aria-label={busy} value={progress} isIndeterminate={progress === undefined} />
-            <Text role="status">{busy} {progress === undefined ? "en cours…" : progress + " %"}</Text>
+            <Text role="status">{busy} {progress === undefined ? "in progress…" : progress + "%"}</Text>
         </>}
         {error && <Text role="alert">{error}</Text>}
     </VStack>;

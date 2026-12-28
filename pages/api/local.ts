@@ -8,16 +8,16 @@ export default async function translate(req: NextApiRequest, res: NextApiRespons
     res.setHeader("Cache-Control", "no-store");
     if (req.method !== "POST") return res.status(405).end();
     if (translationProvider() !== "libretranslate")
-        return res.status(503).json({ error: "Activez LibreTranslate pour la traduction locale." });
+        return res.status(503).json({ error: "Enable LibreTranslate for local translation." });
     const { source, target, text } = req.body ?? {};
     if (typeof text !== "string" || !text.trim() || text.length > 20000 ||
         typeof source !== "string" || typeof target !== "string" ||
         !isValidCode(source, LanguageType.SOURCE) || !isValidCode(target, LanguageType.TARGET))
-        return res.status(400).json({ error: "Langues ou texte invalides (20 000 caractères maximum)." });
+        return res.status(400).json({ error: "Invalid languages or text. Enter up to 20,000 characters." });
 
     const pieces = text.split(/(\r\n|\r|\n)/);
     if (pieces.filter(part => /\p{L}/u.test(part)).length > 100)
-        return res.status(413).json({ error: "Limite de 100 lignes à traduire." });
+        return res.status(413).json({ error: "Translate up to 100 lines at a time." });
     try {
         for (let i = 0; i < pieces.length; i += 2) {
             const line = pieces[i];
@@ -27,6 +27,6 @@ export default async function translate(req: NextApiRequest, res: NextApiRespons
         }
         return res.json({ translation: pieces.join("") });
     } catch {
-        return res.status(502).json({ error: "Vérifiez les modèles LibreTranslate et choisissez la langue source manuellement." });
+        return res.status(502).json({ error: "Check your LibreTranslate models and choose the source language manually." });
     }
 }
