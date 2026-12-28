@@ -70,10 +70,14 @@ export default function LocalDocument({ engine, kind, visible, source, target }:
     }
 
     async function translate(value: string, signal: AbortSignal) {
+        const googleConfirmed = engine === "google-scraper";
+        if (googleConfirmed && !window.confirm(audio ?
+            "Envoyer la transcription à Google ? Le fichier audio reste local." :
+            "Envoyer les passages de ce document à Google ? Le fichier lui-même reste local.")) return;
         setBusy("Traduction");
         setResult(undefined);
         const output = await translatePlan(word || textPlan(value, format, bom), async part => {
-            const data = await post("/api/local", JSON.stringify({ text: part, engine, source, target }), "application/json", signal);
+            const data = await post("/api/local", JSON.stringify({ text: part, engine, source, target, googleConfirmed }), "application/json", signal);
             return data.translation;
         }, (done, total) => setProgress(Math.floor(done * 100 / (total || 1))));
         signal.throwIfAborted();
@@ -99,12 +103,12 @@ export default function LocalDocument({ engine, kind, visible, source, target }:
             let value = punctuate(data.text, options.punctuation);
             setText(value);
             if (options.style !== "off") value = await rewrite(data.text, signal);
-            if (options.translate) await translate(value, signal);
+            if (options.translate && engine !== "google-scraper") await translate(value, signal);
         });
     }
 
     return <VStack w="full" align="stretch" spacing={4}>
-        {audio && <Dictation visible={visible} options={options} update={setOptions} busy={!!busy}
+        {audio && <Dictation manualTranslation={engine === "google-scraper"} visible={visible} options={options} update={setOptions} busy={!!busy}
             onRecording={setRecording} onAudio={input => { setDictated(true); void transcribe(input); }} />}
         <Text fontSize="sm">{audio ? "WAV, MP3, FLAC, M4A ou OGG · 5 minutes · 16 Mio maximum" :
             "TXT, SRT, VTT en UTF-8 ou DOCX · 16 Mio maximum"}</Text>

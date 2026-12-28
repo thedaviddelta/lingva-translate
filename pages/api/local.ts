@@ -1,3 +1,5 @@
+import { googleResponse } from "@utils/googleLegacy";
+import { llmResponse } from "@utils/llm";
 import type { NextApiRequest, NextApiResponse } from "next";
 import { isValidCode, LanguageType } from "lingva-local";
 import { getConfiguredTranslation, translationProvider } from "lingva-local/dist/providers";
@@ -14,6 +16,12 @@ export default async function translate(req: NextApiRequest, res: NextApiRespons
         typeof source !== "string" || typeof target !== "string" ||
         !isValidCode(source, LanguageType.SOURCE) || !isValidCode(target, LanguageType.TARGET))
         return res.status(400).json({ error: "Langues ou texte invalides (20 000 caractères maximum)." });
+
+    const { engine = "libretranslate", context } = req.body;
+    if (engine === "google-scraper")
+        return googleResponse(res, source, target, text, req.body.googleConfirmed);
+    if (engine !== "libretranslate")
+        return llmResponse(res, engine, text, source, target, context);
 
     const pieces = text.split(/(\r\n|\r|\n)/);
     if (pieces.filter(part => /\p{L}/u.test(part)).length > 100)

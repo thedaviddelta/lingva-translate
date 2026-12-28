@@ -9,6 +9,7 @@ const names: Record<string, string> = {
 const storageKey = "lingva.voice.v1";
 type Props = {
     visible: boolean;
+    manualTranslation: boolean;
     busy: boolean;
     options: VoiceOptions;
     update: (options: VoiceOptions) => void;
@@ -16,7 +17,7 @@ type Props = {
     onRecording: (value: boolean) => void;
 };
 
-export default function Dictation({ visible, busy, options, update, onAudio, onRecording }: Props) {
+export default function Dictation({ visible, manualTranslation, busy, options, update, onAudio, onRecording }: Props) {
     const [profile, setProfile] = useState(Object.keys(presets)[0]);
     const [newName, setNewName] = useState("");
     const [profiles, setProfiles] = useState(presets);
@@ -196,7 +197,7 @@ export default function Dictation({ visible, busy, options, update, onAudio, onR
         <Flex gap={4} wrap="wrap">
             <Checkbox isDisabled={locked} isChecked={options.punctuation}
                 onChange={e => save(profile, { ...options, punctuation: e.target.checked })}>Ponctuation automatique</Checkbox>
-            <Checkbox isDisabled={locked} isChecked={options.translate}
+            <Checkbox isDisabled={locked || manualTranslation} isChecked={!manualTranslation && options.translate}
                 onChange={e => save(profile, { ...options, translate: e.target.checked })}>Traduire automatiquement</Checkbox>
             {presets[profile] && <Button size="sm" variant="link" isDisabled={locked}
                 onClick={() => save(profile, { ...presets[profile], ...(!rewrite && { style: "off" }) })}>Réinitialiser le profil</Button>}

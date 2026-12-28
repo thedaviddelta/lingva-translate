@@ -313,6 +313,7 @@ export function epubPlan(bytes: Uint8Array) {
 
     async function translate(from: string, target: string, send: Send, progress: Progress, signal: AbortSignal,
         engine = "libretranslate", { chunkSize = 1200, useContext = true } = {}) {
+        const plain = engine === "libretranslate" || engine === "google-scraper";
         const pair = JSON.stringify([engine, from, target, chunkSize, useContext]);
         if (lastPair !== pair) cache.clear();
         lastPair = pair;
@@ -325,14 +326,14 @@ export function epubPlan(bytes: Uint8Array) {
         let context = "";
         async function translateText(input: string) {
             if (signal.aborted) throw new DOMException("Annulé", "AbortError");
-            const key = engine === "libretranslate" ? input : JSON.stringify([context, input]);
+            const key = plain ? input : JSON.stringify([context, input]);
             if (cache.has(key)) return cache.get(key)!;
             const pieces = bookChunks(input, chunkSize);
             const translated: string[] = [];
             for (const piece of pieces) {
                 if (signal.aborted) throw new DOMException("Annulé", "AbortError");
                 if (!letters.test(piece)) { translated.push(piece); continue; }
-                const value = engine === "libretranslate" ? await send(piece.trim()) :
+                const value = plain ? await send(piece.trim()) :
                     await send(piece.trim(), useContext ? (context + translated.join("")).slice(-800) : "");
                 if (signal.aborted) throw new DOMException("Annulé", "AbortError");
                 if (!value?.trim()) throw invalid("traduction vide");
@@ -349,7 +350,7 @@ export function epubPlan(bytes: Uint8Array) {
             if (language.length) copy[language[0]] = target.replace("_", "-");
             for (const block of blocks) {
                 progress(done, total, path);
-                const marked = engine === "libretranslate" ? undefined : await markedBlock(block, translateText, chunkSize);
+                const marked = plain ? undefined : await markedBlock(block, translateText, chunkSize);
                 const aligned = marked ?? await align(block, translateText);
                 const translated = reconstruct(block, aligned.parts);
                 if (useContext) context = (context + "\n" + translated).slice(-800);

@@ -1,5 +1,5 @@
 import BookTranslation from "@components/BookTranslation";
-import { Button, Wrap, Text } from "@chakra-ui/react";
+import { Button, Checkbox, Wrap, Text } from "@chakra-ui/react";
 import { FaRegFileAlt, FaMicrophone, FaBookOpen } from "react-icons/fa";
 import LocalDocument from "@components/LocalDocument";
 import { useRef, useState, useCallback, useEffect, useReducer } from "react";
@@ -69,7 +69,13 @@ const Page: NextPage<Props> = (props) => {
         dispatch
     ] = useReducer(langReducer, initialState);
 
-    const engine = "libretranslate";
+    const [engine, setEngine] = useState("libretranslate");
+    const previousEngine = useRef("libretranslate");
+    const [models, setModels] = useState<Record<string, string>>({});
+    useEffect(() => {
+        if (props.type === ResponseType.HOME && props.local && typeof fetch !== "undefined")
+            fetch("/api/engines").then(r => r.json()).then(setModels).catch(() => setModels({}));
+    }, [props]);
     const [mode, setMode] = useState(0);
     const [bookEngine, setBookEngine] = useState<string>();
     const [bookLanguages, bookDispatch] = useReducer(langReducer, initialState);
@@ -81,6 +87,7 @@ const Page: NextPage<Props> = (props) => {
         }
         setMode(index);
     }
+    const google = (reading ? bookEngine : engine) === "google-scraper";
     const lastRequest = useRef("");
     const [localInfo, setLocalInfo] = useState<TranslationInfo | null>(null);
     const [message, setMessage] = useState("");
@@ -108,6 +115,27 @@ const Page: NextPage<Props> = (props) => {
         dispatch({ type: Actions.SWITCH_LANGS, payload: { detectedSource } })
     ), []);
 
+    function chooseEngine(next: string) {
+        const languages = reading ? bookLanguages : { source, target };
+        const send = reading ? bookDispatch : dispatch;
+        if (next !== "google-scraper" && (!availableLanguages.source[languages.source] ||
+            !availableLanguages.target[languages.target])) {
+            const fallback = availableLanguages.target[initialState.target] ? initialState.target :
+                Object.keys(availableLanguages.target)[0] as LangCode<"target">;
+            send({ type: Actions.SET_SOURCE, payload: { code: "auto" } });
+            send({ type: Actions.SET_TARGET, payload: { code: fallback } });
+        }
+        if (reading) return setBookEngine(next);
+        if (next === "google-scraper" && engine !== next) previousEngine.current = engine;
+        setEngine(next);
+        setField("translation", "");
+        setField("audio", {});
+        setField("pronunciation", {});
+        setLocalInfo(null);
+        setMessage("");
+        lastRequest.current = "";
+    }
+
     const changeRoute = useCallback(async (customQuery: string, automatic = false) => {
         if (mode !== 0 || isLoading || router.isFallback)
             return;
@@ -117,11 +145,15 @@ const Page: NextPage<Props> = (props) => {
          && source === props.initial.source && target === props.initial.target)
             return;
 
-        localSetItem(LanguageType.SOURCE, source);
-        localSetItem(LanguageType.TARGET, target);
+        if (engine === "google-scraper") {
+            if (automatic || !window.confirm("Envoyer le texte saisi à Google pour le traduire en ligne ?")) return;
+        } else {
+            localSetItem(LanguageType.SOURCE, source);
+            localSetItem(LanguageType.TARGET, target);
+        }
 
         if (props.type === ResponseType.HOME && props.local) {
-            const key = JSON.stringify({ source, target, query: customQuery });
+            const key = JSON.stringify({ source, target, query: customQuery, engine, googleConfirmed: engine === "google-scraper" });
             if (automatic && lastRequest.current === key) return;
             lastRequest.current = key;
             setField("isLoading", true);
@@ -149,7 +181,7 @@ const Page: NextPage<Props> = (props) => {
         }
         setField("isLoading", true);
         router.push(`/${source}/${target}/${encodeURIComponent(customQuery)}`);
-    }, [mode, isLoading, source, target, props, router, setField]);
+    }, [engine, mode, isLoading, source, target, props, router, setField]);
 
     useEffect(() => {
         if (router.isFallback)
@@ -247,6 +279,27 @@ const Page: NextPage<Props> = (props) => {
                             leftIcon={[<HiTranslate key="text" />, <FaRegFileAlt key="file" />, <FaMicrophone key="audio" />, <FaBookOpen key="book" />][index]}
                             onClick={() => openMode(index)}>{label}</Button>)}
                 </Wrap>}
+                {props.type === ResponseType.HOME && props.local && <Wrap justify="center" align="center">
+                    <label>Moteur <select aria-label="Moteur" disabled={isLoading} value={reading ? bookEngine : engine}
+                        style={{ background: "transparent", maxWidth: "65vw", padding: 6 }}
+                        onChange={event => chooseEngine(event.target.value)}>
+                        <option value="libretranslate">LibreTranslate</option>
+                        {models["google-scraper"] && <option value="google-scraper">Google historique · en ligne</option>}
+                        {Object.entries({ ollama: "Ollama", lmstudio: "LM Studio", custom: "Serveur compatible OpenAI" })
+                            .map(([id, name]) => <option key={id} value={id} disabled={!models[id]}>
+                                {name} · {models[id] || "non configuré"}
+                            </option>)}
+                    </select></label>
+                    {mode === 0 && models["google-scraper"] && <Checkbox
+                        colorScheme="lingva" isChecked={google} isDisabled={isLoading}
+                        onChange={event => chooseEngine(event.target.checked ? "google-scraper" : previousEngine.current)}>
+                        Google Traduction
+                    </Checkbox>}
+                </Wrap>}
+                {google && <Text fontSize="sm" textAlign="center">
+                    Le scraper historique envoie le texte à Google par Internet après confirmation.
+                    {mode === 2 && " La transcription reste locale. Cliquez sur Traduire pour l’envoyer."}
+                </Text>}
                 <HStack px={[1, null, 3, 4]} w="full">
                     <LangSelect
                         id="source" isDisabled={isLoading}
@@ -255,7 +308,7 @@ const Page: NextPage<Props> = (props) => {
                         detectedSource={reading ? undefined : detectedSource}
                         onChange={e => reading ? bookDispatch({ type: Actions.SET_SOURCE, payload: { code: e.target.value } }) :
                             setLanguage(LanguageType.SOURCE, e.target.value)}
-                        langs={availableLanguages.source}
+                        langs={google ? languageList.source : availableLanguages.source}
                     />
                     <IconButton
                         aria-label="Switch languages"
@@ -271,7 +324,7 @@ const Page: NextPage<Props> = (props) => {
                         value={reading ? bookLanguages.target : target}
                         onChange={e => reading ? bookDispatch({ type: Actions.SET_TARGET, payload: { code: e.target.value } }) :
                             setLanguage(LanguageType.TARGET, e.target.value)}
-                        langs={availableLanguages.target}
+                        langs={google ? languageList.target : availableLanguages.target}
                     />
                 </HStack>
                 <Stack direction={["column", null, "row"]} w="full" display={mode === 0 ? "flex" : "none"}>
@@ -297,7 +350,7 @@ const Page: NextPage<Props> = (props) => {
                             w={["full", null, "auto"]}
                         />
                         <AutoTranslateButton
-                            isDisabled={isLoading}
+                            isDisabled={isLoading || engine === "google-scraper"}
                             // runs on effect update
                             onAuto={useCallback(() => changeRoute(delayedQuery, true), [delayedQuery, changeRoute])}
                             w={["full", null, "auto"]}

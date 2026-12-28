@@ -221,6 +221,29 @@ it("isolates EPUB import and book settings from ordinary files", async () => {
     expect(size).toHaveValue("600");
 });
 
+it("keeps the Google checkbox in sync with the engine and restores the previous choice", async () => {
+    const user = userEvent.setup();
+    const previous = global.fetch;
+    const fetchMock = jest.fn(async () => ({ json: async () => ({ "google-scraper": "externe", ollama: "local" }) }));
+    global.fetch = fetchMock as unknown as typeof fetch;
+    try {
+        render(<Page type={ResponseType.HOME} local />);
+        const toggle = await screen.findByRole("checkbox", { name: "Google Traduction" });
+        const engine = screen.getByRole("combobox", { name: "Moteur" });
+        expect(toggle).not.toBeChecked();
+        await user.click(toggle);
+        expect(engine).toHaveValue("google-scraper");
+        await user.click(toggle);
+        expect(engine).toHaveValue("libretranslate");
+        await user.selectOptions(engine, "ollama");
+        await user.selectOptions(engine, "google-scraper");
+        expect(toggle).toBeChecked();
+        await user.click(toggle);
+        expect(engine).toHaveValue("ollama");
+        expect(fetchMock).not.toHaveBeenCalledWith("/api/text", expect.anything());
+    } finally { global.fetch = previous; }
+});
+
 it("keeps local tools out of the default upstream home page", () => {
     render(<Page type={ResponseType.HOME} />);
     expect(screen.queryByRole("button", { name: "Traduire des fichiers" })).toBeNull();

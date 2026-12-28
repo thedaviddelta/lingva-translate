@@ -1,3 +1,4 @@
+import { isValidCode, LanguageType } from "lingva-local";
 import { epubPlan } from "@utils/epub";
 import { useMemo, useState } from "react";
 import { download, post, useFileJob } from "@hooks/useFileJob";
@@ -12,7 +13,8 @@ type Result = {
 export default function BookTranslation({ engine, source, target }: Props) {
     const [chunkSize, setChunkSize] = useState(1200);
     const [useContext, setUseContext] = useState(true);
-    const contextEnabled = engine !== "libretranslate" && useContext;
+    const supportsContext = engine !== "libretranslate" && engine !== "google-scraper";
+    const contextEnabled = supportsContext && useContext;
     const [file, setFile] = useState<File>();
     const [book, setBook] = useState<ReturnType<typeof epubPlan>>();
     const outline = useMemo(() => book?.breakdown(chunkSize) ?? [], [book, chunkSize]);
@@ -47,12 +49,14 @@ export default function BookTranslation({ engine, source, target }: Props) {
 
     async function translate(signal: AbortSignal) {
         if (!book) return;
+        const googleConfirmed = engine === "google-scraper";
+        if (googleConfirmed && !window.confirm("Envoyer les passages de ce livre à Google pour cette traduction ? Les images et le fichier EPUB restent locaux.")) return;
         setResult(undefined);
-        const from = source === "auto" && ["en", "fr"].includes(book.source) ? book.source : source;
+        const from = source === "auto" && (googleConfirmed ? isValidCode(book.source, LanguageType.SOURCE) : ["en", "fr"].includes(book.source)) ? book.source : source;
         if (from === target) throw new Error("Choisissez une langue cible différente de celle du livre.");
         setResume(pair);
         const output = await book.translate(from, target, async (part, context) => {
-            const data = await post("/api/local", JSON.stringify({ text: part, engine, context, source: from, target }), "application/json", signal);
+            const data = await post("/api/local", JSON.stringify({ text: part, engine, googleConfirmed, context, source: from, target }), "application/json", signal);
             return data.translation;
         }, (done, total, path) => {
             setChapter(done + " / " + total + " · " + (path || "Vérification de l’archive"));
@@ -77,7 +81,7 @@ export default function BookTranslation({ engine, source, target }: Props) {
                 value={chunkSize} onChange={event => setChunkSize(Number(event.target.value))}>
                 {[600, 900, 1200].map(n => <option key={n} value={n}>{n} caractères</option>)}
             </Select>
-            {engine !== "libretranslate" && <Checkbox isChecked={useContext} isDisabled={!!busy}
+            {supportsContext && <Checkbox isChecked={useContext} isDisabled={!!busy}
                 onChange={event => setUseContext(event.target.checked)}>Utiliser le contexte précédent</Checkbox>}
         </Stack>
         {book && <VStack align="stretch" spacing={1}>
