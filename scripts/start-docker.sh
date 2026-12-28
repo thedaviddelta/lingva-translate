@@ -34,6 +34,15 @@ export NEXT_PUBLIC_FORCE_DEFAULT_THEME="${force_default_theme:-${NEXT_PUBLIC_FOR
 export NEXT_PUBLIC_DEFAULT_SOURCE_LANG="${default_source_lang:-${NEXT_PUBLIC_DEFAULT_SOURCE_LANG:-}}"
 export NEXT_PUBLIC_DEFAULT_TARGET_LANG="${default_target_lang:-${NEXT_PUBLIC_DEFAULT_TARGET_LANG:-}}"
 
+if [[ "${LINGVA_OFFLINE:-0}" == 1 ]]; then
+    if [[ "$LINGVA_TRANSLATION_PROVIDER" != libretranslate || -n "${LINGVA_LIBRETRANSLATE_URL:-}" ]]; then
+        echo "Offline mode requires the bundled LibreTranslate service." >&2
+        exit 1
+    fi
+    export LINGVA_AUDIO_MODE=local LINGVA_ENABLE_LEGACY_AUDIO=false HF_HUB_OFFLINE=1
+    export LT_UPDATE_MODELS=false LT_INSTALL_MODELS=false
+    if [[ "${LINGVA_DICTIONARY_MODE:-off}" != local ]]; then export LINGVA_DICTIONARY_MODE=off; fi
+fi
 case "$LINGVA_TRANSLATION_PROVIDER" in
     libretranslate)
         if [[ -z "${LINGVA_LIBRETRANSLATE_URL:-}" ]]; then
@@ -45,6 +54,7 @@ case "$LINGVA_TRANSLATION_PROVIDER" in
             export LT_HOST=127.0.0.2 LT_PORT=5000 LT_THREADS="${LT_THREADS:-1}"
             export LINGVA_LIBRETRANSLATE_URL="http://127.0.0.2:5000"
             export NO_PROXY="${NO_PROXY:+$NO_PROXY,}127.0.0.2,127.0.0.1,localhost"
+            export PYTHONPATH="/opt/lingva/scripts/engine:${PYTHONPATH:-}"
             export ARGOS_CHUNK_TYPE="${ARGOS_CHUNK_TYPE:-MINISBD}"
             # Existing volumes can contain only some models. The upstream boot
             # skips installation when any two packages are already installed.
@@ -75,8 +85,18 @@ esac
 
 cd /opt/lingva
 if [[ "${LINGVA_DICTIONARY_MODE:-off}" == local ]]; then
-    python3 node_modules/lingva-local/scripts/dictionary.py install "$LINGVA_DICTIONARY_DIR" "${LINGVA_DICTIONARY_LANGUAGES:-en,fr}" &
-    dictionary_pid=$!
+    if [[ "${LINGVA_OFFLINE:-0}" == 1 ]]; then
+        IFS=, read -ra editions <<< "${LINGVA_DICTIONARY_LANGUAGES:-en,fr}"
+        for code in "${editions[@]}"; do
+            if [[ ! -s "$LINGVA_DICTIONARY_DIR/$code.sqlite3" ]]; then
+                echo "Missing offline dictionary: $code" >&2
+                exit 1
+            fi
+        done
+    else
+        python3 node_modules/lingva-local/scripts/dictionary.py install "$LINGVA_DICTIONARY_DIR" "${LINGVA_DICTIONARY_LANGUAGES:-en,fr}" &
+        dictionary_pid=$!
+    fi
 fi
 node node_modules/next/dist/bin/next build
 node node_modules/next/dist/bin/next start --port "${PORT:-3000}" &
