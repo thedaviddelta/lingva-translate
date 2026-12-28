@@ -31,7 +31,7 @@ export default function LocalDocument({ source, target }: Props) {
         if (!input) return;
         const ext = "." + input.name.split(".").pop()?.toLowerCase();
         if (!documents.includes(ext) || !input.size || input.size > 16 * 1024 * 1024)
-            throw new Error("Format invalide, fichier vide ou trop volumineux.");
+            throw new Error("The file is empty, too large or in an unsupported format.");
         const bytes = new Uint8Array(await input.arrayBuffer());
         signal.throwIfAborted();
         if (ext === ".docx") {
@@ -40,14 +40,14 @@ export default function LocalDocument({ source, target }: Props) {
                 setWord(plan);
                 setText(plan.original);
             } catch {
-                throw new Error("DOCX endommagé, trop volumineux ou sans texte exploitable.");
+                throw new Error("The DOCX file is damaged, too large or contains no translatable text.");
             }
         } else {
             let content: string;
             try {
                 content = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
             } catch {
-                throw new Error("Encodage invalide. Enregistrez le fichier en UTF-8.");
+                throw new Error("Invalid encoding. Save the file as UTF-8.");
             }
             textPlan(content, ext.slice(1));
             setBom(bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf);
@@ -57,7 +57,7 @@ export default function LocalDocument({ source, target }: Props) {
     }
 
     async function translate(value: string, signal: AbortSignal) {
-        setBusy("Traduction");
+        setBusy("Translation");
         setResult(undefined);
         const output = await translatePlan(word || textPlan(value, format, bom), async part => {
             const data = await post("/api/local", JSON.stringify({ text: part, engine, source, target }), "application/json", signal);
@@ -68,31 +68,31 @@ export default function LocalDocument({ source, target }: Props) {
     }
 
     return <VStack w="full" align="stretch" spacing={4}>
-        <Text fontSize="sm">TXT, SRT, VTT en UTF-8 ou DOCX · 16 Mio maximum</Text>
-        <Input aria-label="Fichier texte" type="file" p={1}
+        <Text fontSize="sm">UTF-8 TXT, SRT or VTT, or DOCX · Up to 16 MiB</Text>
+        <Input aria-label="Text file" type="file" p={1}
             accept={documents.join(",")} isDisabled={!!busy}
             onChange={event => {
                 const input = event.target.files?.[0];
-                run("Lecture", signal => select(input, signal));
+                run("Reading", signal => select(input, signal));
             }} />
-        {word && <Text fontSize="sm">Aperçu des fragments de texte. La mise en page est conservée dans le DOCX exporté.</Text>}
+        {word && <Text fontSize="sm">Text preview. The exported DOCX retains its layout.</Text>}
         <Stack direction={["column", null, "row"]}>
-            <Textarea aria-label="Original" placeholder="Texte du fichier"
+            <Textarea aria-label="Original" placeholder="File contents"
                 minH="14rem" value={text} readOnly={!!word} isDisabled={!!busy} onChange={event => {
                     setText(event.target.value);
                     setResult(undefined);
                 }} />
-            <Textarea aria-label="Traduction locale" placeholder="Traduction" minH="14rem" value={translation?.preview || ""} readOnly />
+            <Textarea aria-label="Translated text" placeholder="Translation" minH="14rem" value={translation?.preview || ""} readOnly />
         </Stack>
         <Stack direction={["column", null, "row"]}>
             <Button colorScheme="lingva" isDisabled={!!busy || !text.trim()}
-                onClick={() => run("Traduction", signal => translate(text, signal))}>Traduire</Button>
-            {busy && <Button onClick={() => active.current?.abort()}>Annuler</Button>}
-            {translation && <Button onClick={() => download(name + "." + target + "." + format, translation.data)}>Exporter la traduction</Button>}
+                onClick={() => run("Translation", signal => translate(text, signal))}>Translate</Button>
+            {busy && <Button onClick={() => active.current?.abort()}>Cancel</Button>}
+            {translation && <Button onClick={() => download(name + "." + target + "." + format, translation.data)}>Export translation</Button>}
         </Stack>
         {busy && <>
             <Progress aria-label={busy} value={progress} isIndeterminate={progress === undefined} />
-            <Text role="status">{busy} {progress === undefined ? "en cours…" : progress + " %"}</Text>
+            <Text role="status">{busy} {progress === undefined ? "in progress…" : progress + "%"}</Text>
         </>}
         {error && <Text role="alert">{error}</Text>}
     </VStack>;

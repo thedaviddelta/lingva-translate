@@ -129,7 +129,7 @@ const Page: NextPage<Props> = (props) => {
                 setField("audio", data.audio);
                 setField("pronunciation", data.info?.pronunciation || {});
             } catch (error) {
-                setMessage(error instanceof Error ? error.message : "Traduction impossible.");
+                setMessage(error instanceof Error ? error.message : "Translation failed.");
             } finally {
                 setField("isLoading", false);
             }
@@ -228,7 +228,7 @@ const Page: NextPage<Props> = (props) => {
 
             <VStack px={[8, null, 24, 40]} w="full">
                 {props.type === ResponseType.HOME && props.local && <Wrap justify="center" spacing={3}>
-                    {["Traduire le texte", "Traduire des fichiers"].map((label, index) =>
+                    {["Translate text", "Translate files"].map((label, index) =>
                         <Button key={label} aria-pressed={mode === index} variant="outline"
                             colorScheme={mode === index ? "lingva" : "gray"}
                             leftIcon={[<HiTranslate key="text" />, <FaRegFileAlt key="file" />][index]}

@@ -206,6 +206,6 @@ it("shows alert correctly on error", async () => {
 
 it("keeps local tools out of the default upstream home page", () => {
     render(<Page type={ResponseType.HOME} />);
-    expect(screen.queryByRole("button", { name: "Traduire des fichiers" })).toBeNull();
-    expect(screen.queryByLabelText("Moteur")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Translate files" })).toBeNull();
+    expect(screen.queryByLabelText("Engine")).toBeNull();
 });
