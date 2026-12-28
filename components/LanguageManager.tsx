@@ -43,8 +43,11 @@ export default function LanguageManager() {
 
     async function change(item: Resource) {
         const action = item.installed ? "remove" : "install";
-        if (!confirm((item.installed ? "Remove " : "Download ") +
-            (kind === "dict" ? "the dictionary " : "the model ") + label(item.id) + "?")) return;
+        const resource = label(item.id) + (kind === "dict" ? " dictionary" : " model");
+        const question = item.installed
+            ? `Remove the ${resource} for all users?`
+            : `Download the ${resource} from the internet?`;
+        if (!confirm(question)) return;
         setSending(true);
         setError("");
         try {
