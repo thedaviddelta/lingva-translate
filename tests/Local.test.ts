@@ -1,4 +1,5 @@
 import local from "../pages/api/local";
+import transcribe from "../pages/api/transcribe";
 import { getConfiguredTranslation, translationProvider } from "lingva-local/dist/providers";
 
 jest.mock("lingva-local/dist/providers", () => ({
@@ -53,7 +54,19 @@ it("does not return a partial document after a model failure", async () => {
     expect(JSON.stringify(res.json.mock.calls)).not.toMatch(/secret|Bonjour/);
 });
 
-it.each([local])("requires POST %#", async handler => {
+it("requires a configured offline model", async () => {
+    const old = process.env.LINGVA_WHISPER_MODEL;
+    delete process.env.LINGVA_WHISPER_MODEL;
+    try {
+        const res = response();
+        await transcribe(request(""), res);
+        expect(res.status).toHaveBeenCalledWith(503);
+    } finally {
+        if (old) process.env.LINGVA_WHISPER_MODEL = old;
+    }
+});
+
+it.each([local, transcribe])("requires POST %#", async handler => {
     const res = response();
     await handler(request("", "GET"), res);
     expect(res.status).toHaveBeenCalledWith(405);

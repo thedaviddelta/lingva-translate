@@ -7,6 +7,9 @@ RUN yarn install --frozen-lockfile --non-interactive
 
 FROM libretranslate/libretranslate:v1.11.0
 USER root
+ARG WITH_WHISPER=0
+RUN if [ "$WITH_WHISPER" = "1" ]; then python3 -m venv /opt/whisper && /opt/whisper/bin/pip install --no-cache-dir faster-whisper==1.2.1; fi
+ENV LINGVA_WHISPER_PYTHON=/opt/whisper/bin/python
 RUN apt-get update && apt-get install -y --no-install-recommends curl tini gosu libstdc++6 libatomic1 ca-certificates espeak-ng lame && rm -rf /var/lib/apt/lists/*
 COPY --from=deps /usr/local/bin/node /usr/local/bin/node
 WORKDIR /opt/lingva
