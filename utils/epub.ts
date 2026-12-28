@@ -309,7 +309,13 @@ export function epubPlan(bytes: Uint8Array) {
     if (!sections.some(s => spine.has(s.path) && s.blocks.length)) throw invalid("no text");
     const cache = new Map<string, string>();
     let lastPair = "";
-    const original = sections.flatMap(s => s.blocks.map(phrase)).join("\n").slice(0, 5000);
+    let characters = 0;
+    let original = "";
+    for (const section of sections) for (const block of section.blocks) {
+        const value = phrase(block);
+        characters += value.length;
+        if (original.length < 5000) original = (original + (original ? "\n" : "") + value).slice(0, 5000);
+    }
 
     async function translate(from: string, target: string, send: Send, progress: Progress, signal: AbortSignal,
         engine = "libretranslate", { chunkSize = 1200, useContext = true } = {}) {
@@ -322,6 +328,7 @@ export function epubPlan(bytes: Uint8Array) {
         const output: Zippable = Object.create(null);
         output.mimetype = [files.mimetype, { level: 0 }];
         for (const name of Array.from(names)) if (name !== "mimetype") output[name] = files[name];
+        let translatedCharacters = 0;
         const preview: string[] = [];
         let context = "";
         async function translateText(input: string) {
@@ -359,6 +366,7 @@ export function epubPlan(bytes: Uint8Array) {
                     const value = slot.text.replace(slot.text.trim(), () => aligned.parts[i]);
                     copy[slot.index] = xmlEscape(value);
                 });
+                translatedCharacters += translated.length;
                 if (preview.length < 80) preview.push(translated);
                 done++;
                 if (done % 40 === 0) await new Promise(resolve => setTimeout(resolve, 0));
@@ -375,7 +383,7 @@ export function epubPlan(bytes: Uint8Array) {
         const zip = zipSync(output, { level: 2 });
         checkZipDirectory(zip, names.size);
         if (zip[8] !== 0 || zip[28] !== 0 || decoder.decode(zip.slice(30, 38)) !== "mimetype") throw invalid("ZIP entry order");
-        return { preview: preview.join("\n").slice(0, 5000), data: new Blob([zip], { type: mime }), fallback: review.length, review };
+        return { characters: translatedCharacters, preview: preview.join("\n").slice(0, 5000), data: new Blob([zip], { type: mime }), fallback: review.length, review };
     }
     const outline = sections.map(({ path, blocks }) => ({ path, count: blocks.length }));
     function breakdown(limit: number) {
@@ -384,5 +392,5 @@ export function epubPlan(bytes: Uint8Array) {
             chunks: blocks.reduce((sum, block) => sum + bookChunks(phrase(block), limit).length, 0)
         }));
     }
-    return { outline, breakdown, title, source, fixed, original, total, chapters: spine.size, translate };
+    return { characters, outline, breakdown, title, source, fixed, original, total, chapters: spine.size, translate };
 }

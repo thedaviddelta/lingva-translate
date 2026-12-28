@@ -1,3 +1,5 @@
+import CharacterCount from "./CharacterCount";
+import { FILE_TEXT_LIMIT, REWRITE_LIMIT } from "@utils/limits";
 import Dictation from "./Dictation";
 import { defaults, punctuate } from "@utils/voice";
 import { useState } from "react";
@@ -102,7 +104,7 @@ export default function LocalDocument({ engine, kind, visible, source, target }:
             setRaw(data.text);
             let value = punctuate(data.text, options.punctuation);
             setText(value);
-            if (options.style !== "off") value = await rewrite(data.text, signal);
+            if (options.style !== "off" && data.text.length <= REWRITE_LIMIT) value = await rewrite(data.text, signal);
             if (options.translate && engine !== "google-scraper") await translate(value, signal);
         });
     }
@@ -110,8 +112,8 @@ export default function LocalDocument({ engine, kind, visible, source, target }:
     return <VStack w="full" align="stretch" spacing={4}>
         {audio && <Dictation manualTranslation={engine === "google-scraper"} visible={visible} options={options} update={setOptions} busy={!!busy}
             onRecording={setRecording} onAudio={input => { setDictated(true); void transcribe(input); }} />}
-        <Text fontSize="sm">{audio ? "WAV, MP3, FLAC, M4A or OGG · Up to 5 minutes and 16 MiB" :
-            "UTF-8 TXT, SRT or VTT, or DOCX · Up to 16 MiB"}</Text>
+        <Text fontSize="sm">{audio ? "WAV, MP3, FLAC, M4A or OGG · Up to 5 minutes and 16 MiB · Rewriting up to 3,000 characters" :
+            "Up to 16 MiB · UTF-8 TXT, SRT or VTT (500,000 characters) or DOCX (40 MB uncompressed, 1,500 entries)"}</Text>
         {dictated && <Text fontSize="sm">Current source · Last dictation</Text>}
         <Input key={dictated ? "micro" : "file"} aria-label={audio ? "Audio file" : "Text file"} type="file" p={1}
             accept={formats.join(",")} isDisabled={!!busy || recording}
@@ -121,25 +123,32 @@ export default function LocalDocument({ engine, kind, visible, source, target }:
             }} />
         {audio && <Stack direction={["column", null, "row"]}>
             <Button isDisabled={!file || !!busy || recording} onClick={() => file && transcribe(file)}>Transcribe</Button>
-            {raw && options.style !== "off" && <Button isDisabled={!!busy || recording || !text.trim()}
+            {raw && options.style !== "off" && <Button isDisabled={text.length > REWRITE_LIMIT || !!busy || recording || !text.trim()}
                 onClick={() => run("Rewrite", async signal => { await rewrite(text, signal); })}>Rewrite text</Button>}
             {raw && <Button isDisabled={!!busy || recording} onClick={() => {
                 setText(raw);
                 setResult(undefined);
             }}>Restore original transcript</Button>}
         </Stack>}
+        {audio && options.style !== "off" && text.length > REWRITE_LIMIT && <Text role="alert">Rewriting is limited to 3,000 characters. You can still translate the transcript.</Text>}
         {audio && raw && <details><summary>Original transcript</summary><Text whiteSpace="pre-wrap">{raw}</Text></details>}
         {word && <Text fontSize="sm">Text preview. The exported DOCX retains its layout.</Text>}
         <Stack direction={["column", null, "row"]}>
-            <Textarea aria-label="Original" placeholder={audio ? "Editable transcript" : "File contents"}
-                minH="14rem" value={text} readOnly={!!word} isDisabled={!!busy} onChange={event => {
-                    setText(event.target.value);
-                    setResult(undefined);
-                }} />
-            <Textarea aria-label="Translated text" placeholder="Translation" minH="14rem" value={translation?.preview || ""} readOnly />
+            <Stack flex="1" minW={0} spacing={1}>
+                <Textarea aria-label="Original" placeholder={audio ? "Editable transcript" : "File contents"}
+                    minH="14rem" value={text} readOnly={!!word} isDisabled={!!busy} onChange={event => {
+                        setText(event.target.value);
+                        setResult(undefined);
+                    }} />
+                <CharacterCount count={text.length} limit={word ? undefined : FILE_TEXT_LIMIT} />
+            </Stack>
+            <Stack flex="1" minW={0} spacing={1}>
+                <Textarea aria-label="Translated text" placeholder="Translation" minH="14rem" value={translation?.preview || ""} readOnly />
+                <CharacterCount count={translation?.preview.length ?? 0} />
+            </Stack>
         </Stack>
         <Stack direction={["column", null, "row"]}>
-            <Button colorScheme="lingva" isDisabled={!!busy || recording || !text.trim()}
+            <Button colorScheme="lingva" isDisabled={!!busy || recording || !text.trim() || (!word && text.length > FILE_TEXT_LIMIT)}
                 onClick={() => run("Translation", signal => translate(text, signal))}>Translate</Button>
             {busy && <Button onClick={() => active.current?.abort()}>Cancel</Button>}
             {audio && text && <Button onClick={() => download(name + ".transcription.txt", text)}>Export transcript</Button>}

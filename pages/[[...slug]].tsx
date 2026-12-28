@@ -1,5 +1,6 @@
+import { TEXT_LIMIT } from "@utils/limits";
 import BookTranslation from "@components/BookTranslation";
-import { Button, Checkbox, Wrap, Text } from "@chakra-ui/react";
+import { Button, Wrap, Text } from "@chakra-ui/react";
 import { FaRegFileAlt, FaMicrophone, FaBookOpen } from "react-icons/fa";
 import LocalDocument from "@components/LocalDocument";
 import { useRef, useState, useCallback, useEffect, useReducer } from "react";
@@ -70,7 +71,6 @@ const Page: NextPage<Props> = (props) => {
     ] = useReducer(langReducer, initialState);
 
     const [engine, setEngine] = useState("libretranslate");
-    const previousEngine = useRef("libretranslate");
     const [models, setModels] = useState<Record<string, string>>({});
     useEffect(() => {
         if (props.type === ResponseType.HOME && props.local && typeof fetch !== "undefined")
@@ -126,7 +126,6 @@ const Page: NextPage<Props> = (props) => {
             send({ type: Actions.SET_TARGET, payload: { code: fallback } });
         }
         if (reading) return setBookEngine(next);
-        if (next === "google-scraper" && engine !== next) previousEngine.current = engine;
         setEngine(next);
         setField("translation", "");
         setField("audio", {});
@@ -139,6 +138,7 @@ const Page: NextPage<Props> = (props) => {
     const changeRoute = useCallback(async (customQuery: string, automatic = false) => {
         if (mode !== 0 || isLoading || router.isFallback)
             return;
+        if (props.type === ResponseType.HOME && props.local && customQuery.length > TEXT_LIMIT) return;
         if (!customQuery || customQuery === initialState.query)
             return;
         if (props.type === ResponseType.SUCCESS && customQuery === props.initial.query
@@ -290,11 +290,6 @@ const Page: NextPage<Props> = (props) => {
                                 {name} · {models[id] || "not configured"}
                             </option>)}
                     </select></label>
-                    {mode === 0 && models["google-scraper"] && <Checkbox
-                        colorScheme="lingva" isChecked={google} isDisabled={isLoading}
-                        onChange={event => chooseEngine(event.target.checked ? "google-scraper" : previousEngine.current)}>
-                        Google Translate
-                    </Checkbox>}
                 </Wrap>}
                 {google && <Text fontSize="sm" textAlign="center">
                     After you confirm, the server sends your text to Google over the internet.
@@ -330,6 +325,7 @@ const Page: NextPage<Props> = (props) => {
                 <Stack direction={["column", null, "row"]} w="full" display={mode === 0 ? "flex" : "none"}>
                     <TranslationArea
                         id="query"
+                        countLimit={props.type === ResponseType.HOME && props.local ? TEXT_LIMIT : undefined}
                         aria-label="Translation query"
                         placeholder="Text"
                         value={query}
@@ -346,7 +342,7 @@ const Page: NextPage<Props> = (props) => {
                             colorScheme="lingva"
                             variant="outline"
                             onClick={() => changeRoute(query)}
-                            isDisabled={isLoading}
+                            isDisabled={isLoading || (props.type === ResponseType.HOME && props.local && query.length > TEXT_LIMIT)}
                             w={["full", null, "auto"]}
                         />
                         <AutoTranslateButton

@@ -1,3 +1,4 @@
+import { FILE_TEXT_LIMIT } from "@utils/limits";
 import { unzipSync, zipSync } from "fflate";
 
 export type DocumentPlan = {
@@ -11,7 +12,7 @@ const invalid = () => new Error("Damaged document or unsupported format.");
 
 export function textPlan(text: string, format = "txt", bom = false): DocumentPlan {
     if (!["txt", "srt", "vtt"].includes(format)) throw invalid();
-    if (!text.trim() || text.includes("\0") || text.length > 500000)
+    if (!text.trim() || text.includes("\0") || text.length > FILE_TEXT_LIMIT)
         throw new Error("The text is empty, contains binary data or exceeds 500,000 characters.");
     const segments: string[] = [];
     const tokens: (number | string)[] = [];

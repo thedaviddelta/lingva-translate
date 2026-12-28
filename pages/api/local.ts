@@ -1,3 +1,4 @@
+import { TEXT_LIMIT } from "@utils/limits";
 import { googleResponse } from "@utils/googleLegacy";
 import { llmResponse } from "@utils/llm";
 import type { NextApiRequest, NextApiResponse } from "next";
@@ -12,7 +13,7 @@ export default async function translate(req: NextApiRequest, res: NextApiRespons
     if (translationProvider() !== "libretranslate")
         return res.status(503).json({ error: "Enable LibreTranslate for local translation." });
     const { source, target, text } = req.body ?? {};
-    if (typeof text !== "string" || !text.trim() || text.length > 20000 ||
+    if (typeof text !== "string" || !text.trim() || text.length > TEXT_LIMIT ||
         typeof source !== "string" || typeof target !== "string" ||
         !isValidCode(source, LanguageType.SOURCE) || !isValidCode(target, LanguageType.TARGET))
         return res.status(400).json({ error: "Invalid languages or text. Enter up to 20,000 characters." });
