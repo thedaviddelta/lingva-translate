@@ -271,3 +271,28 @@ it("blocks oversized local input without truncation", async () => {
         expect(fetchMock).not.toHaveBeenCalledWith("/api/text", expect.anything());
     } finally { global.fetch = previous; }
 });
+
+it("keeps all five configured engines independently selectable for text, documents and books", async () => {
+    const user = userEvent.setup();
+    const previous = global.fetch;
+    const models = { "google-scraper": "external", ollama: "local", lmstudio: "studio", custom: "api" };
+    global.fetch = jest.fn(async () => ({ json: async () => models })) as unknown as typeof fetch;
+    try {
+        render(<Page type={ResponseType.HOME} local />);
+        await screen.findByText("Google Translate · Online");
+        const select = screen.getByRole("combobox", { name: "Engine" });
+        const tabs = ["Translate text", "Translate files", "Translate a book"];
+        const choices = ["ollama", "custom", "lmstudio"];
+        for (const [i, name] of tabs.entries()) {
+            await user.click(screen.getByRole("button", { name }));
+            for (const id of ["libretranslate", ...Object.keys(models), choices[i]]) {
+                await user.selectOptions(select, id);
+                expect(select).toHaveValue(id);
+            }
+        }
+        for (const [i, name] of tabs.entries()) {
+            await user.click(screen.getByRole("button", { name }));
+            expect(select).toHaveValue(choices[i]);
+        }
+    } finally { global.fetch = previous; }
+}, 20000);

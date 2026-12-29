@@ -119,7 +119,7 @@ export default function LocalDocument({ engine, kind, visible, source, target }:
             accept={formats.join(",")} isDisabled={!!busy || recording}
             onChange={event => {
                 const input = event.target.files?.[0];
-                run("Reading", signal => select(input, signal));
+                run("Reading", signal => select(input, signal), false);
             }} />
         {audio && <Stack direction={["column", null, "row"]}>
             <Button isDisabled={!file || !!busy || recording} onClick={() => file && transcribe(file)}>Transcribe</Button>
