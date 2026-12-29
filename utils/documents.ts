@@ -4,6 +4,7 @@ import { unzipSync, zipSync } from "fflate";
 export type DocumentPlan = {
     original: string;
     segments: string[];
+    occurrences?: number[];
     render: (values: string[]) => { preview: string; data: Blob };
 };
 
@@ -22,10 +23,52 @@ function* linesWithSeparators(text: string) {
     yield text.slice(start);
 }
 
+// Keep one entry per distinct line. Re-read separators from the original on
+// export instead of retaining several tokens for every line of a large TXT.
+function plainPlan(text: string, bom: boolean): DocumentPlan {
+    const index = new Map<string, number>();
+    const segments: string[] = [];
+    const occurrences: number[] = [];
+    const lines = linesWithSeparators(text);
+    for (let item = lines.next(); !item.done; item = lines.next()) {
+        const line = item.value;
+        if (!letters.test(line)) continue;
+        const key = line.trim();
+        const id = index.get(key);
+        if (id !== undefined) {
+            occurrences[id]++;
+            continue;
+        }
+        if (segments.length >= 500000)
+            throw new Error("Trop de fragments pour le navigateur. Divisez le document.");
+        index.set(key, segments.length);
+        segments.push(key);
+        occurrences.push(1);
+    }
+    return { original: text, segments, occurrences, render(values) {
+        const chunks: string[] = [];
+        let chunk = "";
+        const source = linesWithSeparators(text);
+        for (let item = source.next(); !item.done; item = source.next()) {
+            const line = item.value;
+            const key = line.trim();
+            const id = index.get(key);
+            chunk += id === undefined ? line : line.replace(key, () => values[id]);
+            if (chunk.length >= 65536) {
+                chunks.push(chunk);
+                chunk = "";
+            }
+        }
+        const preview = chunks.join("") + chunk;
+        return { preview, data: new Blob([bom ? "\uFEFF" : "", preview], { type: "text/plain;charset=utf-8" }) };
+    }};
+}
+
 export function textPlan(text: string, format = "txt", bom = false): DocumentPlan {
     if (!["txt", "srt", "vtt"].includes(format)) throw invalid();
     if (!text.trim() || text.includes("\0") || new Blob([text]).size > DOCUMENT_MIB * 1024 * 1024)
         throw new Error(`Texte vide, binaire ou supérieur à ${DOCUMENT_MIB} Mio.`);
+    if (format === "txt") return plainPlan(text, bom);
     const segments: string[] = [];
     const tokens: (number | string)[] = [];
     const subtitle = format === "srt" || format === "vtt";
@@ -119,28 +162,72 @@ export function wordPlan(data: Uint8Array): DocumentPlan {
     }};
 }
 
-// Keep a single request in flight so cancellation prevents all subsequent work.
+// Keep only completed passages when resuming the same open document.
+// Batch plain lines only when the engine guarantees a one-to-one response.
 export async function translatePlan(plan: DocumentPlan, send: (text: string) => Promise<string>,
-    progress: (done: number, total: number) => void, limit = DOCUMENT_PASSAGE_LIMIT) {
-    const cache = new Map<string, string>();
-    const result: string[] = [];
-    const total = plan.segments.length;
-    progress(0, total);
-    for (const segment of plan.segments) {
-        if (!cache.has(segment)) {
-            const pieces = splitPassages(segment, limit);
-            const translated: string[] = [];
-            for (const piece of pieces) {
-                if (!letters.test(piece)) translated.push(piece);
-                else {
-                    const value = await send(piece.trim());
-                    translated.push(piece.replace(piece.trim(), () => value));
+    progress: (done: number, total: number) => void, limit = DOCUMENT_PASSAGE_LIMIT,
+    options: { cache?: Map<string, string>, batch?: boolean, signal?: AbortSignal } = {}) {
+    const cache = options.cache || new Map<string, string>();
+    const total = plan.occurrences?.reduce((sum, n) => sum + n, 0) ?? plan.segments.length;
+    const pending = new Map<string, number>();
+    let done = 0;
+    for (let i = 0; i < plan.segments.length; i++) {
+        const key = plan.segments[i];
+        const count = plan.occurrences?.[i] ?? 1;
+        if (cache.has(key)) done += count;
+        else pending.set(key, (pending.get(key) || 0) + count);
+    }
+    progress(done, total);
+    const entries = pending.keys();
+    let next = entries.next();
+    let stopped = false;
+    function remember(key: string, value: string) {
+        cache.set(key, value);
+        done += pending.get(key)!;
+        progress(done, total);
+    }
+    async function worker() {
+        try {
+            while (!next.done && !stopped) {
+                options.signal?.throwIfAborted();
+                const key = next.value;
+                next = entries.next();
+                const group = [key];
+                if (options.batch && !/[\r\n]/.test(key) && letters.test(key)) {
+                    let length = key.length;
+                    while (!next.done && group.length < 8 && length + next.value.length + 1 <= Math.min(limit, 4096)
+                        && !/[\r\n]/.test(next.value) && letters.test(next.value)) {
+                        length += next.value.length + 1;
+                        group.push(next.value);
+                        next = entries.next();
+                    }
+                }
+                if (group.length > 1) {
+                    const lines = (await send(group.join("\n"))).split("\n");
+                    if (lines.length !== group.length || lines.some(line => !line.trim())) throw invalid();
+                    group.forEach((item, index) => remember(item, lines[index]));
+                } else {
+                    const translated: string[] = [];
+                    for (const piece of splitPassages(key, limit)) {
+                        options.signal?.throwIfAborted();
+                        if (stopped) return;
+                        if (!letters.test(piece)) translated.push(piece);
+                        else {
+                            const value = await send(piece.trim());
+                            if (!value?.trim()) throw invalid();
+                            translated.push(piece.replace(piece.trim(), () => value));
+                        }
+                    }
+                    remember(key, translated.join(""));
                 }
             }
-            cache.set(segment, translated.join(""));
+        } catch (error) {
+            stopped = true;
+            throw error;
         }
-        result.push(cache.get(segment)!);
-        progress(result.length, total);
     }
-    return plan.render(result);
+    const jobs = await Promise.allSettled(options.batch ? [worker(), worker()] : [worker()]);
+    for (const job of jobs) if (job.status === "rejected") throw job.reason;
+    options.signal?.throwIfAborted();
+    return plan.render(plan.segments.map(key => cache.get(key)!));
 }
