@@ -1,3 +1,4 @@
+import { switches } from "@utils/featureSettings";
 import { isNllb } from "@utils/nllbVersions";
 import { nllbResponse } from "@utils/nllb";
 import { textLimit } from "@utils/limits";
@@ -21,6 +22,10 @@ export default async function translate(req: NextApiRequest, res: NextApiRespons
         return res.status(400).json({ error: "Langues ou texte invalides." });
 
     const { engine = "libretranslate", context } = req.body;
+    const flags = switches();
+    if (["files", "audio", "books"].includes(req.body.feature) && !flags[req.body.feature])
+        return res.status(403).json({ error: "Fonction désactivée." });
+    if (flags[engine] === false) return res.status(403).json({ error: "Moteur désactivé." });
     if (isNllb(engine)) return nllbResponse(res, source, target, text, engine);
     if (engine === "google-scraper")
         return googleResponse(res, source, target, text, req.body.googleConfirmed);

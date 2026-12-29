@@ -20,7 +20,7 @@ const storageKey = "lingva.ui.language";
 const valid = (value: string | null): value is Locale =>
     !!value && Object.prototype.hasOwnProperty.call(languages, value);
 
-function translations(locale: Locale) {
+function translations(locale: Locale, mounted = true) {
     const messages: Record<string, string> = catalogs[locale];
     const names = new Intl.DisplayNames([locale], { type: "language" });
     function t(key: string) {
@@ -28,6 +28,8 @@ function translations(locale: Locale) {
     }
     function language(code: string, fallback = code) {
         if (code === "auto") return t("Détection");
+        // Node and browsers can ship different language names in their ICU data.
+        if (!mounted) return fallback;
         try { return names.of(code.replace(/_/g, "-")) || fallback; }
         catch { return fallback; }
     }
@@ -44,6 +46,8 @@ function translations(locale: Locale) {
         const status = message.match(/^Google refuse ou limite les requêtes \((\d+)\)/);
         if (status) return t("Google refuse ou limite les requêtes (") + status[1] +
             t("). Réessayez plus tard ou sélectionnez LibreTranslate.");
+        const audio = message.match(/^Audio limité à (\d+) Mio/);
+        if (audio) return t("Audio limité à 20 Mio.").replace("20", audio[1]);
         const size = message.match(/^Texte vide, binaire ou supérieur à (\d+) Mio/);
         if (size) return [t("Texte vide, binaire ou supérieur à"), size[1], t("Mio")].join(" ");
         return t(message);
@@ -56,18 +60,20 @@ export const useUI = () => useContext(Context);
 
 export function InterfaceLanguage({ children }: PropsWithChildren) {
     const [locale, setLocale] = useState<Locale>("en");
+    const [mounted, setMounted] = useState(false);
     useEffect(() => {
+        setMounted(true);
         const saved = localGetItem(storageKey);
         if (valid(saved)) setLocale(saved);
     }, []);
     useEffect(() => { document.documentElement.lang = locale === "zh" ? "zh-Hans" : locale; }, [locale]);
     const value = useMemo(() => ({
-        ...translations(locale),
+        ...translations(locale, mounted),
         change(next: string) {
             if (!valid(next)) return;
             localSetItem(storageKey, next);
             setLocale(next);
         }
-    }), [locale]);
+    }), [locale, mounted]);
     return <Context.Provider value={value}>{children}</Context.Provider>;
 }

@@ -23,15 +23,16 @@ type Props =  {
     onSubmit?: () => void,
     readOnly?: true,
     audio?: number[],
+    speechLang?: string,
     canCopy?: boolean,
     isLoading?: boolean,
     [key: string]: any
 };
 
-const TranslationArea: FC<Props> = ({ value, onChange, onSubmit, readOnly, audio, canCopy, isLoading, pronunciation, countLimit, ...props }) => {
+const TranslationArea: FC<Props> = ({ value, onChange, onSubmit, readOnly, audio, hideSpeech, speechLang, canCopy, isLoading, pronunciation, countLimit, ...props }) => {
     const { t } = useUI();
     const { hasCopied, onCopy } = useClipboard(value);
-    const { audioExists, isAudioPlaying, onAudioClick } = useAudioFromBuffer(audio);
+    const { audioExists, isAudioPlaying, playOrSave, rate, setRate, failed } = useAudioFromBuffer(audio, speechLang, value);
     const spinnerProps = {
         size: useBreakpointValue(["lg", null, "xl"]) ?? "lg",
         color: useColorModeValue("lingva.500", "lingva.200"),
@@ -82,7 +83,7 @@ const TranslationArea: FC<Props> = ({ value, onChange, onSubmit, readOnly, audio
                         </Text>
                     </Tooltip>
                     <CharacterCount count={value.length} limit={countLimit} />
-                    <HStack flexShrink={0}>
+                    <HStack flexWrap="wrap" justify="end">
                         {canCopy && (
                             <Tooltip hasArrow shouldWrapChildren label={hasCopied ? t("Copied!") : t("Copy to clipboard")}>
                                 <IconButton
@@ -95,16 +96,27 @@ const TranslationArea: FC<Props> = ({ value, onChange, onSubmit, readOnly, audio
                                 />
                             </Tooltip>
                         )}
-                        <Tooltip hasArrow shouldWrapChildren label={isAudioPlaying ? t("Stop audio") : t("Play audio")}>
+                        {audioExists && speechLang && <>
+                            <select data-tip="help.speed" aria-label={t("Play audio") + " ×"} style={{ background: "transparent", fontSize: "0.8rem" }}
+                                value={rate} onChange={event => setRate(Number(event.target.value))}>
+                                {[0.75, 1, 1.25, 1.5, 2].map(n => <option key={n} value={n}>{n}×</option>)}
+                            </select>
+                            {!isAudioPlaying && (["mp3", "wav"] as const).map(format =>
+                                <Tooltip key={format} label={t("Télécharger") + " " + format.toUpperCase()}>
+                                    <button data-own-hint="" style={{ fontSize: "0.75rem" }} onClick={() => playOrSave(format)}>{format.toUpperCase()}</button>
+                                </Tooltip>)}
+                        </>}
+                        {failed && <Text role="alert">{t("An error occurred while retrieving the audio")}</Text>}
+                        {!hideSpeech && <Tooltip hasArrow shouldWrapChildren label={isAudioPlaying ? t("Stop audio") : t("Play audio")}>
                             <IconButton
                                 aria-label={isAudioPlaying ? t("Stop audio") : t("Play audio")}
                                 icon={isAudioPlaying ? <FaStop /> : <FaPlay />}
-                                onClick={onAudioClick}
+                                onClick={() => playOrSave()}
                                 colorScheme="lingva"
                                 variant="ghost"
                                 disabled={!audioExists}
                             />
-                        </Tooltip>
+                        </Tooltip>}
                     </HStack>
                 </HStack>
             </HStack>

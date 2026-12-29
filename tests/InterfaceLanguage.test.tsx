@@ -29,3 +29,14 @@ it("changes interface language independently from the text and language pair", (
         expect(screen.getByLabelText(catalogs[id]["Translation query"])).toBeVisible();
     }
 });
+
+it("translates every server setting, feature and help topic in all menu languages", async () => {
+    const { serverFields } = await import("../utils/serverFields");
+    const { featureNames } = await import("../utils/switches");
+    const keys = [...Object.values(serverFields).map(field => field[0]), ...Object.values(featureNames),
+        ...Object.keys(catalogs.fr).filter(key => key.startsWith("help."))];
+    for (const catalog of Object.values(catalogs)) {
+        for (const key of keys.filter(k => !["Piper", "NLLB"].includes(k)))
+            expect((catalog as Record<string, string>)[key]?.trim()).toBeTruthy();
+    }
+});

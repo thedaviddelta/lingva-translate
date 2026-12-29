@@ -1,0 +1,20 @@
+services:
+  lingva:
+    container_name: lingva
+    image: lingva-dev:local
+    build:
+      context: .
+      dockerfile: Dockerfile.local
+    restart: unless-stopped
+    environment:
+      site_domain: ""
+      force_default_theme: ""
+      default_source_lang: auto
+      default_target_lang: fr
+      LINGVA_ADMIN_TOKEN: "${LINGVA_ADMIN_TOKEN:-}"
+    ports:
+      - "3000:3000"
+    volumes:
+      - data:/home/libretranslate/.local
+volumes:
+  data:

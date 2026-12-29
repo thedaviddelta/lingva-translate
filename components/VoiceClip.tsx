@@ -1,3 +1,4 @@
+import { useVoiceRevision } from "@hooks/useVoiceRevision";
 import { Button, Stack, Text } from "@chakra-ui/react";
 import { useEffect, useState } from "react";
 import { useUI } from "../locales";
@@ -8,11 +9,14 @@ export default function VoiceClip({ text, lang, name, automatic = false }: {
     text: string, lang: string, name: string, automatic?: boolean
 }) {
     const { t } = useUI();
+    const revision = useVoiceRevision(lang);
     const [generate, setGenerate] = useState(automatic ? 1 : 0);
     const [clip, setClip] = useState<{ blob: Blob, url: string }>();
     const [failed, setFailed] = useState(false);
     useEffect(() => {
         if (!generate) return;
+        setClip(undefined);
+        setFailed(false);
         const controller = new AbortController();
         const { signal } = controller;
         let url = "";
@@ -27,7 +31,7 @@ export default function VoiceClip({ text, lang, name, automatic = false }: {
             controller.abort();
             if (url) URL.revokeObjectURL(url);
         };
-    }, [text, lang, generate]);
+    }, [text, lang, generate, revision]);
     return <Stack>
         {failed && <Text role="alert">{t("An error occurred while retrieving the audio")}</Text>}
         {clip ? <>

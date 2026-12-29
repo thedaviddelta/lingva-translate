@@ -8,6 +8,7 @@ from pathlib import Path
 
 import nllb_packages as packages
 import ctranslate2
+from accelerator import translator
 import sentencepiece
 from langdetect import detect, DetectorFactory
 
@@ -23,7 +24,7 @@ def load(version, folder):
         return
     model = sp = loaded = None
     tokenizer = sentencepiece.SentencePieceProcessor(model_file=str(folder / "sentencepiece.bpe.model"))
-    model = ctranslate2.Translator(str(folder), device="cpu", compute_type="int8", intra_threads=3)
+    model = translator(ctranslate2.Translator, "NLLB", str(folder), device="cpu", compute_type="int8", intra_threads=3)
     sp, loaded = tokenizer, version
 
 

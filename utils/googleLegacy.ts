@@ -1,11 +1,12 @@
 import { splitPassages, passageLimit } from "./limits";
 import type { NextApiResponse } from "next";
 import { LangCode } from "lingva-local";
+import { switches } from "./featureSettings";
 import { googleText } from "./googleText";
 
 export async function googleResponse(res: NextApiResponse, source: LangCode<"source">,
     target: LangCode<"target">, text: string, confirmed: unknown) {
-    if (process.env.LINGVA_ENABLE_GOOGLE_SCRAPER !== "1")
+    if (!switches()["google-scraper"])
         return res.status(503).json({ error: "Google Translate is disabled on this server." });
     if (confirmed !== true)
         return res.status(403).json({ error: "Confirm that you want to send the text to Google." });

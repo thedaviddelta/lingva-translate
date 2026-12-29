@@ -1,3 +1,5 @@
+import { switches } from "@utils/featureSettings";
+import { DOCUMENT_MIB, MEDIA_BYTES } from "@utils/limits";
 import type { NextApiRequest, NextApiResponse } from "next";
 import { reserveSpeech, finishSpeech, enqueueSpeech } from "@utils/whisperWorker";
 import { installedModels } from "../../utils/installedModels";
@@ -7,6 +9,7 @@ export const config = { api: { bodyParser: false } };
 
 export default async function transcribe(req: NextApiRequest, res: NextApiResponse) {
     res.setHeader("Cache-Control", "no-store");
+    if (!switches().audio) return res.status(403).json({ error: "Fonction désactivée." });
     if (req.method !== "POST") return res.status(405).end();
     if (req.headers["content-type"] !== "application/octet-stream") return res.status(415).end();
     const id = req.query?.model ?? "tiny";
@@ -24,7 +27,7 @@ export default async function transcribe(req: NextApiRequest, res: NextApiRespon
         let size = 0;
         for await (const chunk of req) {
             size += chunk.length;
-            if (size > 16 * 1024 * 1024) return res.status(413).json({ error: "Audio files must be 16 MiB or smaller." });
+            if (size > MEDIA_BYTES) return res.status(413).json({ error: "Audio limité à " + DOCUMENT_MIB + " Mio." });
             chunks.push(chunk);
         }
         const data = Buffer.concat(chunks);

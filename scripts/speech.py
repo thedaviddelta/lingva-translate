@@ -12,6 +12,7 @@ from piper_tts import PiperVoice, SynthesisConfig
 from piper_tts.config import PiperConfig
 
 from voice_catalog import PAIRS, selected, model_path
+from accelerator import report
 SOCKET = Path("/tmp/lingva-piper.sock")
 
 
@@ -36,7 +37,38 @@ def voice(model):
     options.inter_op_num_threads = 1
     options.add_session_config_entry("session.intra_op.allow_spinning", "0")
     options.enable_cpu_mem_arena = False
-    session = ort.InferenceSession(str(model), sess_options=options, providers=["CPUExecutionProvider"])
+    providers = ort.get_available_providers() if os.getenv("LINGVA_OPENVINO") != "0" else []
+    def create(provider):
+        names = [provider] if provider == "CPUExecutionProvider" else [provider, "CPUExecutionProvider"]
+        return ort.InferenceSession(str(model), sess_options=options, providers=names)
+
+    class Session:
+        def __init__(self):
+            for name in ("MIGraphXExecutionProvider", "ROCMExecutionProvider", "CUDAExecutionProvider"):
+                if name in providers:
+                    try:
+                        self.inner = create(name)
+                        break
+                    except Exception:
+                        report("Piper", "GPU initialization failed")
+            else:
+                self.inner = create("CPUExecutionProvider")
+            report("Piper", self.inner.get_providers()[0])
+
+        def run(self, *args, **kwargs):
+            try:
+                return self.inner.run(*args, **kwargs)
+            except Exception:
+                if self.inner.get_providers()[0] == "CPUExecutionProvider":
+                    raise
+            self.inner = create("CPUExecutionProvider")
+            report("Piper", "CPU")
+            return self.inner.run(*args, **kwargs)
+
+        def __getattr__(self, attr):
+            return getattr(self.inner, attr)
+
+    session = Session()
     if model.name.startswith("ko_KR-snap"):
         session = KoreanSession(session)
     speaker = PiperVoice(session=session, config=config)

@@ -39,7 +39,8 @@ def change(action, name):
     choice = ROOT / (lang + ".txt")
     if action == "install" and online and not installed(name):
         install(key)
-    elif action == "remove" and key in MODELS:
+        return
+    elif action == "remove" and key in MODELS and model_path(name).parent == ROOT:
         if (selected(lang) or "").split(":")[0] == key:
             choice.unlink(missing_ok=True)
         for ext in (".onnx", ".onnx.json"):
@@ -66,7 +67,7 @@ def inventory():
             size = (sum(x[0] for x in MODELS[key]["files"]) if key in MODELS else
                     path.stat().st_size + path.with_suffix(".onnx.json").stat().st_size)
             yield dict(name=name, lang=lang, male=bool(sex), size=size, online=online,
-                       installed=installed(name), selected=current == name, bundled=key not in MODELS)
+                       installed=installed(name), selected=current == name, bundled=path.parent != ROOT)
 
 
 if __name__ == "__main__":

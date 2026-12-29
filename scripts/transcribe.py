@@ -8,8 +8,9 @@ from pathlib import Path
 import av
 import numpy as np
 from faster_whisper import WhisperModel
+from accelerator import Inference
 
-LIMIT = 16 * 1024 * 1024
+LIMIT = int(os.getenv("LINGVA_DOCUMENT_MIB", "20")) * 1024 * 1024
 
 
 def transcribe(data, model, lang):
@@ -42,6 +43,10 @@ def transcribe(data, model, lang):
     peak = float(np.max(np.abs(signal)))
     if peak > 0.001:
         signal *= min(8.0, 0.92 / peak)
+    return model.run(lambda backend: recognize(signal, backend, lang))
+
+
+def recognize(signal, model, lang):
     if hasattr(model, "generate"):
         from faster_whisper.vad import get_speech_timestamps, VadOptions
         spans = get_speech_timestamps(signal, VadOptions(min_silence_duration_ms=650, speech_pad_ms=450))
@@ -64,17 +69,21 @@ def transcribe(data, model, lang):
 def load(directory):
     if not (Path(directory) / "tokenizer.json").is_file():
         raise ValueError("Missing local model")
+    ov = Path("/home/libretranslate/.local/share/openvino-turbo")
+    if not ov.is_dir():
+        ov = Path("/models/openvino-turbo")
+    intel = None
     if (os.getenv("LINGVA_OPENVINO") == "1" and Path(directory).name == "turbo"
-            and Path("/models/openvino-turbo/openvino_encoder_model.xml").is_file()):
-        try:
+            and (ov / "openvino_encoder_model.xml").is_file()):
+        def intel():
             import openvino_genai
-            return openvino_genai.WhisperPipeline("/models/openvino-turbo", "GPU",
+            return openvino_genai.WhisperPipeline(str(ov), "GPU",
                                                   CACHE_DIR="/home/libretranslate/.local/cache/lingva-ov-compiled")
-        except Exception as exc:
-            print("Intel initialization failed, using local CPU:", type(exc).__name__, file=sys.stderr)
-    return WhisperModel(directory, device="cpu", compute_type="int8",
+    def factory(**device):
+        return WhisperModel(directory, **device,
                         cpu_threads=max(1, int(os.getenv("LINGVA_WHISPER_THREADS", "2"))),
                         local_files_only=True)
+    return Inference("Whisper", factory, lambda: factory(device="cpu", compute_type="int8"), intel)
 
 
 def serve(model):

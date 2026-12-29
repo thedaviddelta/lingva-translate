@@ -23,7 +23,7 @@ async function request(body: object) {
     return res;
 }
 it("rejects unauthorized reads and writes", async () => {
-    for (const action of ["save", "unlock", "reset", "models", "disable"])
+    for (const action of ["save", "unlock", "reset", "models", "disable", "server", "saveServer"])
         expect((await request({ ...profile, action, password: "wrong" })).status).toHaveBeenCalledWith(403);
 });
 it("stores settings privately and never returns keys", async () => {
@@ -37,10 +37,53 @@ it("stores settings privately and never returns keys", async () => {
     await request({ ...profile, action: "save", key: "", url: "http://elsewhere/v1" });
     expect(engines().custom.key).toBe("");
     await request({ id: "custom", action: "disable" });
-    expect(engines().custom.url).toBe("");
+    expect(engines().custom.url).toBe("http://elsewhere/v1");
     await request({ id: "custom", action: "reset" });
     expect(engines().custom.model).toBe("initial");
 });
 it.each(["file:///tmp/x", "http://user:pass@server", "https://example.com/?token=secret"])("rejects invalid URLs %s", async url => {
     expect((await request({ ...profile, action: "save", url })).status).toHaveBeenCalledWith(400);
+});
+
+it("limits Whisper to the detected CPU allowance and persists the selection", async () => {
+    const { availableCpus, saveLimits, limits, validLimits } = await import("../utils/performance");
+    const count = availableCpus();
+    expect(count).toBeGreaterThanOrEqual(1);
+    expect(validLimits({ threads: count + 1, idle: 90 })).toBe(false);
+    expect(validLimits({ threads: 0, idle: 90 })).toBe(false);
+    expect(validLimits({ threads: count, idle: 90 })).toBe(true);
+    saveLimits({ threads: count, idle: 30 });
+    expect(limits()).toEqual({ threads: count, idle: 30 });
+});
+
+it("validates server limits and only persists known fields", async () => {
+    const { saveServer } = await import("../utils/serverSettings");
+    const { readFileSync } = await import("fs");
+    const values = (await request({ action: "server" })).json.mock.calls[0][0];
+    expect(values.LINGVA_DOCUMENT_MIB).toBe(20);
+    expect(values).not.toHaveProperty("LINGVA_ADMIN_TOKEN");
+    for (const bad of [0, 201, 2.5, "12", null])
+        expect(() => saveServer({ ...values, LINGVA_DOCUMENT_MIB: bad })).toThrow();
+    expect(() => saveServer({ ...values, LT_CHAR_LIMIT: 0 })).toThrow();
+    expect(() => saveServer({ ...values, LINGVA_PIPER: 2 })).toThrow();
+    saveServer({ ...values, LINGVA_DOCUMENT_MIB: 21, LINGVA_ADMIN_TOKEN: password });
+    const file = join(dir, "server.json");
+    expect(JSON.parse(readFileSync(file, "utf8"))).toEqual({ ...values, LINGVA_DOCUMENT_MIB: 21 });
+    if (process.platform !== "win32") expect(statSync(file).mode & 0o777).toBe(0o600);
+});
+
+it("keeps credentials on toggle and protects the last active engine", async () => {
+    await request({ ...profile, action: "save" });
+    const toggle = (id: string, enabled: boolean) => request({ action: "toggle", id, enabled });
+    expect((await request({ action: "toggle", id: "files", enabled: false, password: "wrong" })).status).toHaveBeenCalledWith(403);
+    expect((await toggle("custom", false)).json.mock.calls[0][0].custom).toBe(false);
+    expect(engines().custom.key).toBe(profile.key);
+    expect((await toggle("libretranslate", false)).status).toHaveBeenCalledWith(400);
+    expect((await toggle("custom", true)).json.mock.calls[0][0].custom).toBe(true);
+    expect((await toggle("libretranslate", false)).json.mock.calls[0][0].libretranslate).toBe(false);
+    expect((await toggle("books", false)).json.mock.calls[0][0].books).toBe(false);
+    expect((await toggle("constructor", true)).status).toHaveBeenCalledWith(400);
+    const flags = (await request({ action: "switches" })).json.mock.calls[0][0];
+    expect(flags).toMatchObject({ books: false, files: true, audio: true, custom: true });
+    expect(JSON.stringify(flags)).not.toContain(profile.key);
 });

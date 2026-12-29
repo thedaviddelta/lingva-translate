@@ -21,7 +21,9 @@ PAIRS = {
 
 def model_path(name):
     key = name.split(":")[0]
-    return (ROOT if key in MODELS else BUNDLED) / (key + ".onnx")
+    path = ROOT / (key + ".onnx")
+    legacy = BUNDLED / path.name
+    return legacy if not path.exists() and legacy.is_file() else path
 
 
 def installed(name):

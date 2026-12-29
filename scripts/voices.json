@@ -180,5 +180,31 @@
         "6b6801319e5a70aa4d75c63343515f55d1cd671ecd1ac511586bc16216812261"
       ]
     ]
+  },
+  "fr_FR-siwis-medium": {
+    "url": "https://huggingface.co/rhasspy/piper-voices/resolve/b35e8d70c72a6e090b48d2886a80bce91d8a9593/fr/fr_FR/siwis/medium/fr_FR-siwis-medium.onnx",
+    "files": [
+      [
+        63221984,
+        "b1d946fd68d0347155fa59bce0a018924abbef3c1561181db45ca463d83963ef"
+      ],
+      [
+        6369,
+        "3b3efdbcdcae930c40d8255527170ec5c87bf05e510b67f53d75fd028df40f43"
+      ]
+    ]
+  },
+  "en_US-ljspeech-high": {
+    "url": "https://huggingface.co/rhasspy/piper-voices/resolve/b35e8d70c72a6e090b48d2886a80bce91d8a9593/en/en_US/ljspeech/high/en_US-ljspeech-high.onnx",
+    "files": [
+      [
+        114199011,
+        "5d4f08ba6a2a48c44592eed3ce56bf85e9de3dd4e20df90541ae68a8310c029a"
+      ],
+      [
+        4970,
+        "7e1f4634af596d83cca997fb7a931ba80b70f8a316a2655ee69c55365e0ace14"
+      ]
+    ]
   }
 }

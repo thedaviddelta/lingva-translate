@@ -12,3 +12,9 @@ if (os.environ.get("LINGVA_SBD_THREADS") and sys.prefix == "/app/venv"
         and os.environ.get("ARGOS_CHUNK_TYPE") == "MINISBD"):
     import minisbd
     minisbd.SBDetect = partial(minisbd.SBDetect, max_threads=int(os.environ["LINGVA_SBD_THREADS"]))
+
+if sys.prefix == "/app/venv" and os.getenv("LINGVA_MANAGED") == "1":
+    import ctranslate2
+    from accelerator import translator
+    # This interpreter is dedicated to Argos. Defer device probing until after fork.
+    ctranslate2.Translator = partial(translator, ctranslate2.Translator, "Argos")

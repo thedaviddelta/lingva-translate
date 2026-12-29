@@ -1,0 +1,9 @@
+services:
+  lingva:
+    image: lingva-dev:intel
+    build:
+      context: .
+      dockerfile: Dockerfile.local
+      target: intel
+    devices:
+      - /dev/dri/renderD128:/dev/dri/renderD128

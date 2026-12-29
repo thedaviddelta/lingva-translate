@@ -5,18 +5,18 @@ COPY vendor ./vendor
 ENV CYPRESS_INSTALL_BINARY=0
 RUN yarn install --frozen-lockfile --non-interactive
 
-FROM libretranslate/libretranslate:v1.11.0
+FROM libretranslate/libretranslate:v1.11.0 AS base
 USER root
-ARG WITH_WHISPER=0
-RUN if [ "$WITH_WHISPER" = "1" ]; then python3 -m venv /opt/whisper && /opt/whisper/bin/pip install --no-cache-dir faster-whisper==1.2.1; fi
+ARG WITH_WHISPER=1
+RUN if [ "$WITH_WHISPER" = "1" ]; then apt-get update && apt-get install -y --no-install-recommends python3-venv libgomp1 && rm -rf /var/lib/apt/lists/* && python3 -m venv /opt/whisper && /opt/whisper/bin/pip install --no-cache-dir faster-whisper==1.2.1; fi
 ENV LINGVA_WHISPER_PYTHON=/opt/whisper/bin/python
 RUN apt-get update && apt-get install -y --no-install-recommends curl tini gosu libstdc++6 libatomic1 ca-certificates espeak-ng lame && rm -rf /var/lib/apt/lists/*
 COPY --from=deps /usr/local/bin/node /usr/local/bin/node
 WORKDIR /opt/lingva
 # Reuse the bundled Argos ONNX runtime without changing its dependencies.
-ARG WITH_PIPER=0
+ARG WITH_PIPER=1
 RUN if [ "$WITH_PIPER" = "1" ]; then /app/venv/bin/python -m pip install --no-cache-dir --no-deps --target=/opt/piper piper-tts==1.9.3 pathvalidate==3.3.1; fi
-ARG WITH_OPENVINO=0
+ARG WITH_OPENVINO=1
 RUN if [ "$WITH_OPENVINO" = "1" ]; then \
     apt-get update -qq && apt-get install -y --no-install-recommends intel-opencl-icd && rm -rf /var/lib/apt/lists/* && \
     /opt/whisper/bin/pip install --no-cache-dir openvino-genai==2026.5.1.0; fi
@@ -30,9 +30,30 @@ RUN grep -q -- '--max-requests 250 ' /app/scripts/entrypoint.sh \
     && sed -i 's/--max-requests 250 /--max-requests 0 /' /app/scripts/entrypoint.sh \
     && cat scripts/engine/worker_exit.py >> /app/scripts/gunicorn_conf.py \
     && chmod +x scripts/start-docker.sh && chown 1032:1032 /opt/lingva
+ENV NEXT_PUBLIC_LINGVA_MANAGER=1 LINGVA_AUDIO_MODE=local
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 LINGVA_TRANSLATION_PROVIDER=libretranslate LINGVA_DICTIONARY_MODE=local LINGVA_DICTIONARY_LANGUAGES=en,fr
-LABEL org.opencontainers.image.source="https://github.com/thedaviddelta/lingva-translate"
+ENV LINGVA_WHISPER_MODEL=/models/whisper LINGVA_WHISPER_MODELS=/models/extra LT_LOAD_ONLY=en,fr \
+    LINGVA_BUILD_CPUS=2 LINGVA_PIPER=1 LINGVA_NLLB=1 LINGVA_SBD_THREADS=1 ARGOS_INTRA_THREADS=2
 EXPOSE 3000
+VOLUME ["/home/libretranslate/.local"]
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30m CMD curl -fsS "http://127.0.0.1:${PORT:-3000}/" >/dev/null || exit 1
 ENTRYPOINT ["/usr/bin/tini", "-g", "--", "/opt/lingva/scripts/start-docker.sh"]
 CMD []
+
+FROM base AS nvidia
+RUN /app/venv/bin/python -m pip install --no-cache-dir --no-deps --target=/opt/cuda \
+    nvidia-cublas-cu12==12.8.4.1 nvidia-cuda-runtime-cu12==12.8.90 nvidia-cudnn-cu12==9.8.0.87 \
+    nvidia-cufft-cu12==11.3.3.83 nvidia-curand-cu12==10.3.9.90 nvidia-nvjitlink-cu12==12.8.93 \
+    onnxruntime-gpu==1.22.0
+RUN /app/venv/bin/python -m pip install --no-cache-dir --no-deps --target=/opt/nvrtc nvidia-cuda-nvrtc-cu12==12.8.93
+ENV LD_LIBRARY_PATH=/opt/nvrtc/nvidia/cuda_nvrtc/lib:/usr/local/nvidia/lib:/usr/local/nvidia/lib64
+
+FROM base AS amd
+RUN curl -fsSL https://github.com/OpenNMT/CTranslate2/releases/download/v4.9.5/rocm-python-wheels-Linux.zip -o /tmp/hip.zip && \
+    echo "d1e8f9b2900aadfe86b69f252829a34548a78390b755998fd77a8a0ea3907f60  /tmp/hip.zip" | sha256sum -c - && \
+    python3 -c 'import zipfile; z=zipfile.ZipFile("/tmp/hip.zip"); z.extract(next(n for n in z.namelist() if "cp311-cp311" in n), "/tmp")' && \
+    /app/venv/bin/python -m pip install --no-cache-dir --no-deps --target=/opt/hip /tmp/temp-linux/*.whl && \
+    rm /tmp/hip.zip /tmp/temp-linux/*.whl
+
+FROM base AS intel
+FROM base AS standard

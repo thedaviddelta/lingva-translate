@@ -1,25 +1,47 @@
+import { engineNames } from "@utils/switches";
+import { requestSettings } from "@utils/requestSettings";
+import { useSwitches } from "./Features";
+export { requestSettings } from "@utils/requestSettings";
+import Help from "./Help";
 import { useUI } from "../locales";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button, Checkbox, FormLabel, Input, Select, Stack, Text, Wrap } from "@chakra-ui/react";
 
 type Profile = { url: string, model: string, hasKey: boolean };
 export type Profiles = Record<string, Profile>;
-export async function requestSettings(password: string, action: string, fields = {}) {
-    const response = await fetch("/api/settings", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...fields, password, action })
-    });
-    const data = await response.json();
-    if (!response.ok) throw Error(data.error);
-    return data;
+type Props = { profiles: Profiles, password: string, update: (profiles: Profiles) => void };
+export function EngineForm(props: Props) {
+    const { t } = useUI();
+    const { values, busy, error, toggle } = useSwitches(props.password);
+    const [installed, setInstalled] = useState<string[]>([]);
+    useEffect(() => {
+        requestSettings(props.password, "installed").then(setInstalled).catch(() => setInstalled([]));
+    }, [props.password]);
+    return <Stack spacing={2}>
+        <Text fontSize="sm">{t("Application immédiate")} · {t("Les réglages s’appliquent à tous les utilisateurs.")}</Text>
+        {error && <Text role="alert">{t(error)}</Text>}
+        {Object.entries(engineNames).map(([id, label]) => {
+            const profile = props.profiles[id];
+            const ready = id.startsWith("nllb") ? installed.includes(id) : !profile || !!(profile.url && profile.model);
+            return <Stack key={id} direction="row" align="start" borderWidth="1px" rounded="md" p={3}>
+                <Checkbox data-tip={ready ? "help.engine" : "Installez ou configurez ce moteur avant de l’activer."} mt={1} aria-label={t(label)} isChecked={ready && !!values?.[id]} isDisabled={busy || !values || !ready}
+                    onChange={e => toggle(id, e.target.checked)} />
+                <details style={{ flex: 1, minWidth: 0 }}>
+                    <summary data-tip="help.details" style={{ cursor: "pointer", overflowWrap: "anywhere" }}>{t(label)}
+                        {!ready ? " · " + t("non configuré") : profile && " · " + profile.model}</summary>
+                    {profile ? <ProfileEditor {...props} id={id} /> :
+                        <Text mt={2} fontSize="sm">{id === "google-scraper" ?
+                            t("Le scraper historique envoie le texte à Google par Internet après confirmation.") :
+                            id === "libretranslate" ? t("LibreTranslate utilise un modèle Argos par sens de traduction. Installez les deux sens pour traduire dans les deux directions. Après modification, actualisez la page après une minute.") :
+                            t("Choisissez les versions à installer. Un seul modèle NLLB est chargé à la fois.")}</Text>}
+                </details>
+            </Stack>;
+        })}
+    </Stack>;
 }
 
-const names: Record<string, string> = { ollama: "Ollama", lmstudio: "LM Studio", custom: "API compatible OpenAI" };
-export function EngineForm({ profiles, password, update }: {
-    profiles: Profiles, password: string, update: (profiles: Profiles) => void
-}) {
+function ProfileEditor({ id, profiles, password, update }: Props & { id: string }) {
     const { t, error } = useUI();
-    const [id, setId] = useState("ollama");
     const [url, setUrl] = useState(profiles[id].url);
     const [model, setModel] = useState(profiles[id].model);
     const [key, setKey] = useState("");
@@ -28,7 +50,6 @@ export function EngineForm({ profiles, password, update }: {
     const [busy, setBusy] = useState(false);
     const [message, setMessage] = useState("");
     function load(next: string, source: Profiles) {
-        setId(next);
         setUrl(source[next].url);
         setModel(source[next].model);
         setKey("");
@@ -37,7 +58,6 @@ export function EngineForm({ profiles, password, update }: {
         setMessage("");
     }
     async function apply(action: string) {
-        if (action === "disable" && !confirm(t("Désactiver ce moteur pour tous les utilisateurs ?"))) return;
         if (action === "reset" && !confirm(t("Remplacer les réglages enregistrés par ceux du déploiement ?"))) return;
         setBusy(true);
         setMessage("");
@@ -55,21 +75,17 @@ export function EngineForm({ profiles, password, update }: {
         } catch (e) { setMessage(e instanceof Error ? e.message : t("Serveur indisponible.")); }
         finally { setBusy(false); }
     }
-    return <Stack spacing={3}>
-        <Text fontSize="sm">{t("LibreTranslate fonctionne localement. Google demande confirmation avant chaque envoi. Les réglages ci-dessous s’appliquent à tous les utilisateurs.")}</Text>
-        <Select aria-label={t("Moteur à configurer")} value={id} onChange={e => load(e.target.value, profiles)} isDisabled={busy}>
-            {Object.keys(names).map(k => <option key={k} value={k}>{t(names[k])} · {profiles[k].url ? profiles[k].model : t("non configuré")}</option>)}
-        </Select>
-        <FormLabel htmlFor="engine-url" mb={0}>{t("Adresse accessible depuis le serveur Lingva")}</FormLabel>
-        <Input id="engine-url" type="url" value={url} isDisabled={busy} autoComplete="off"
+    return <Stack spacing={3} mt={3}>
+        <FormLabel htmlFor={"engine-url-" + id} mb={0}>{t("Adresse accessible depuis le serveur Lingva")}</FormLabel>
+        <Input id={"engine-url-" + id} type="url" value={url} isDisabled={busy} autoComplete="off"
             placeholder={id === "ollama" ? "http://server:11434" : "http://server:1234/v1"}
             onChange={e => { setUrl(e.target.value); setKey(""); setModels([]); setMessage(""); }} />
         <Text fontSize="sm">{id === "ollama" ? t("Adresse de base sans /api.") : t("Incluez le chemin de base de l’API, généralement /v1.")} {t("Utilisez uniquement un serveur de confiance.")}</Text>
         <Input type="password" aria-label={t("Clé API")} autoComplete="new-password" value={key} isDisabled={busy || clearKey}
             placeholder={profiles[id].hasKey && url === profiles[id].url ? t("Clé enregistrée · laisser vide pour la conserver") : t("Clé API facultative")}
             onChange={e => { setKey(e.target.value); setModels([]); }} />
-        {profiles[id].hasKey && <Checkbox isChecked={clearKey} isDisabled={busy}
-            onChange={e => { setClearKey(e.target.checked); setKey(""); }}>{t("Effacer la clé enregistrée")}</Checkbox>}
+        {profiles[id].hasKey && <Help label="Effacer la clé enregistrée"><Checkbox isChecked={clearKey} isDisabled={busy}
+            onChange={e => { setClearKey(e.target.checked); setKey(""); }}>{t("Effacer la clé enregistrée")}</Checkbox></Help>}
         <Button size="sm" isDisabled={busy || !url.trim()} onClick={() => apply("models")}>{t("Tester et lister les modèles")}</Button>
         {models.length > 0 && <Select aria-label={t("Modèles disponibles")} placeholder={t("Choisir un modèle")} value={models.includes(model) ? model : ""}
             isDisabled={busy} onChange={e => setModel(e.target.value)}>
@@ -80,7 +96,6 @@ export function EngineForm({ profiles, password, update }: {
         <Wrap>
             <Button colorScheme="lingva" size="sm" isDisabled={busy || !url.trim() || !model.trim()} onClick={() => apply("save")}>{t("Enregistrer")}</Button>
             <Button size="sm" isDisabled={busy} onClick={() => apply("reset")}>{t("Réglages du déploiement")}</Button>
-            <Button size="sm" variant="outline" colorScheme="red" isDisabled={busy || !profiles[id].url} onClick={() => apply("disable")}>{t("Désactiver")}</Button>
         </Wrap>
         <Text role="status" fontSize="sm">{busy ? t("Connexion en cours…") : error(message)}</Text>
     </Stack>;

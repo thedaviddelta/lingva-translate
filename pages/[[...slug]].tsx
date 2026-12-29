@@ -1,7 +1,14 @@
-import { useUI } from "../locales";
+import { schedule } from "@utils/scheduler";
+import { languages as menuLanguages, useUI } from "../locales";
+
+const fullTarget = (code: string) => Object.prototype.hasOwnProperty.call(menuLanguages, code);
+const fullTargets = (targets: Record<string, string>) =>
+    Object.fromEntries(Object.entries(targets).filter(([code]) => fullTarget(code)));
+import { isNllb, nllbVersions } from "@utils/nllbVersions";
+import nllbCodes from "@utils/nllbLanguages.json";
 import { textLimit, requestTooLarge, requestSizeError, REQUEST_BYTES } from "@utils/limits";
 import BookTranslation from "@components/BookTranslation";
-import { Button, Wrap, Text } from "@chakra-ui/react";
+import { Button, Wrap, Text, Select, FormLabel } from "@chakra-ui/react";
 import { FaRegFileAlt, FaMicrophone, FaBookOpen } from "react-icons/fa";
 import LocalDocument from "@components/LocalDocument";
 import { useRef, useState, useCallback, useEffect, useReducer } from "react";
@@ -63,7 +70,13 @@ type Props = ({
 } | {
     type: ResponseType.HOME,
     local?: boolean
+    speech?: boolean
 }) & { availableLanguages?: AvailableLanguages };
+
+const nllbLanguages = {
+    source: Object.fromEntries(Object.entries(languageList.source).filter(([id]) => id === "auto" || id in nllbCodes)),
+    target: Object.fromEntries(Object.entries(languageList.target).filter(([id]) => id in nllbCodes))
+};
 
 const Page: NextPage<Props> = (props) => {
     const { t, error: translateError } = useUI();
@@ -72,28 +85,57 @@ const Page: NextPage<Props> = (props) => {
         dispatch
     ] = useReducer(langReducer, initialState);
 
+    const [manualExternal, setManualExternal] = useState(false);
     const [engine, setEngine] = useState("libretranslate");
     const [revisions, setRevisions] = useState<Record<string, number>>({});
+    const [flags, setFlags] = useState<Record<string, boolean>>({});
+    const [catalogFailed, setCatalogFailed] = useState(false);
+    const [catalogReady, setCatalogReady] = useState(false);
     const [models, setModels] = useState<Record<string, string>>({});
     useEffect(() => {
-        if (props.type !== ResponseType.HOME || !props.local || typeof fetch === "undefined") return;
+        if (props.type !== ResponseType.HOME || !props.local) return;
+        let sequence = 0;
+        let previous = "";
+        let whisper = "";
         const refresh = (event?: Event) => {
             const id = (event as CustomEvent<string> | undefined)?.detail;
             if (id) setRevisions(old => ({ ...old, [id]: (old[id] || 0) + 1 }));
-            fetch("/api/engines").then(r => r.json()).then(available => {
+            const request = ++sequence;
+            fetch("/api/engines", { cache: "no-store" }).then(async r => {
+                if (r.ok === false) throw Error();
+                const available = await r.json();
+                if (request !== sequence) return;
+                const options = JSON.parse(r.headers?.get("X-Lingva-Options") || "{}");
+                const voice = r.headers?.get("X-Lingva-Whisper") || "";
+                const signature = JSON.stringify([options, available, voice]);
+                if (signature === previous) return;
+                if (previous && voice !== whisper) window.dispatchEvent(new Event("lingva-whisper"));
+                previous = signature;
+                whisper = voice;
+                setFlags(options);
+                setMode(current => options[["", "files", "audio", "books"][current]] === false ? 0 : current);
                 setModels(available);
-                if (!id || available[id]) return;
-                const reset = (current?: string) => current === id ? "libretranslate" : current;
-                setEngine(current => reset(current)!);
-                setDocumentEngine(reset);
-                setBookEngine(reset);
-            }).catch(() => setModels({}));
+                setCatalogReady(true);
+                setCatalogFailed(false);
+            }).catch(() => {
+                if (request === sequence && !previous) setCatalogFailed(true);
+            });
         };
         refresh();
+        const timer = setInterval(() => { if (!document.hidden) refresh(); }, 10000);
         window.addEventListener("lingva-engines", refresh);
-        return () => window.removeEventListener("lingva-engines", refresh);
+        window.addEventListener("focus", refresh);
+        return () => {
+            sequence++;
+            clearInterval(timer);
+            window.removeEventListener("lingva-engines", refresh);
+            window.removeEventListener("focus", refresh);
+        };
     }, [props]);
     const [mode, setMode] = useState(0);
+    useEffect(() => {
+        if (window.location.hash === "#dictation") setMode(2);
+    }, []);
     const [bookEngine, setBookEngine] = useState<string>();
     const [bookLanguages, bookDispatch] = useReducer(langReducer, initialState);
     const [documentEngine, setDocumentEngine] = useState<string>();
@@ -102,7 +144,12 @@ const Page: NextPage<Props> = (props) => {
     const fileMode = reading || mode === 1;
     const fileLanguages = reading ? bookLanguages : documentLanguages;
     const fileDispatch = reading ? bookDispatch : documentDispatch;
-    const activeEngine = (reading ? bookEngine : mode === 1 ? documentEngine : engine) ?? engine;
+    const selectedEngine = (reading ? bookEngine : mode === 1 ? documentEngine : engine) ?? engine;
+    const fallback = (flags.libretranslate !== false ? "libretranslate" :
+        nllbVersions.find(v => models[v.engine])?.engine) ||
+        (models["google-scraper"] ? "google-scraper" : Object.keys(models)[0] || "");
+    const activeEngine = catalogReady && (flags[selectedEngine] === false ||
+        (selectedEngine !== "libretranslate" && !models[selectedEngine])) ? fallback : selectedEngine;
     function openMode(index: number) {
         if ((index === 3 && bookEngine === undefined) || (index === 1 && documentEngine === undefined)) {
             const setInitialEngine = index === 3 ? setBookEngine : setDocumentEngine;
@@ -113,11 +160,51 @@ const Page: NextPage<Props> = (props) => {
         setMode(index);
     }
     const google = activeEngine === "google-scraper";
+    const textJob = useRef<AbortController>();
+    useEffect(() => () => textJob.current?.abort(), []);
     const lastRequest = useRef<{ query: string, pair: string }>();
     const [localInfo, setLocalInfo] = useState<TranslationInfo | null>(null);
     const [message, setMessage] = useState("");
     const router = useRouter();
     const availableLanguages = props.availableLanguages ?? languageList;
+    const languagesFor = (id: string) => id === "libretranslate" ? availableLanguages :
+        isNllb(id) ? nllbLanguages : languageList;
+    const displayed = languagesFor(activeEngine);
+    const fileTargets = fullTargets(displayed.target);
+    const canSwapFile = fileLanguages.source in fileTargets;
+    useEffect(() => {
+        if (!fileMode || fileLanguages.target in fileTargets) return;
+        const code = Object.keys(fileTargets).find(id => id !== fileLanguages.source);
+        if (code) fileDispatch({ type: Actions.SET_TARGET, payload: { code } });
+    }, [fileMode, fileLanguages, fileDispatch, displayed]);
+    useEffect(() => {
+        if (!catalogReady) return;
+        const missing = (id?: string) => id !== undefined && (flags[id] === false || (id !== "libretranslate" && !models[id]));
+        if (missing(engine) && engine !== fallback) {
+            textJob.current?.abort();
+            setEngine(fallback);
+            setManualExternal(["ollama", "custom", "lmstudio"].includes(fallback));
+            setMessage("");
+            setLocalInfo(null);
+            lastRequest.current = undefined;
+            dispatch({ type: Actions.SET_FIELD, payload: { key: "translation", value: "" } });
+        }
+        if (missing(documentEngine)) setDocumentEngine(fallback);
+        if (missing(bookEngine)) setBookEngine(fallback);
+        if (!fallback) return;
+        const supported = languagesFor(fallback);
+        const pairs = [
+            [engine, { source, target }, dispatch],
+            [documentEngine, documentLanguages, documentDispatch],
+            [bookEngine, bookLanguages, bookDispatch]
+        ] as const;
+        for (const [id, pair, send] of pairs) {
+            if (!missing(id)) continue;
+            if (!supported.source[pair.source]) send({ type: Actions.SET_SOURCE, payload: { code: "auto" } });
+            if (!supported.target[pair.target]) send({ type: Actions.SET_TARGET,
+                payload: { code: Object.keys(supported.target)[0] as LangCode<"target"> } });
+        }
+    }, [catalogReady, fallback, flags, models, engine, source, target, documentEngine, bookEngine, documentLanguages, bookLanguages, availableLanguages]);
 
     const setField = useCallback(<T extends keyof State,>(key: T, value: State[T]) => (
         dispatch({ type: Actions.SET_FIELD, payload: { key, value }})
@@ -143,15 +230,18 @@ const Page: NextPage<Props> = (props) => {
     function chooseEngine(next: string) {
         const languages = fileMode ? fileLanguages : { source, target };
         const send = fileMode ? fileDispatch : dispatch;
-        if (next !== "google-scraper" && (!availableLanguages.source[languages.source] ||
-            !availableLanguages.target[languages.target])) {
-            const fallback = availableLanguages.target[initialState.target] ? initialState.target :
-                Object.keys(availableLanguages.target)[0] as LangCode<"target">;
-            send({ type: Actions.SET_SOURCE, payload: { code: "auto" } });
-            send({ type: Actions.SET_TARGET, payload: { code: fallback } });
+        const supported = languagesFor(next);
+        const nextSource = supported.source[languages.source] ? languages.source : "auto";
+        if (nextSource !== languages.source)
+            send({ type: Actions.SET_FIELD, payload: { key: "source", value: nextSource } });
+        if (!supported.target[languages.target]) {
+            const fallback = [initialState.target, ...Object.keys(supported.target)]
+                .find(code => code !== nextSource && code in supported.target);
+            if (fallback) send({ type: Actions.SET_FIELD, payload: { key: "target", value: fallback } });
         }
         if (reading) return setBookEngine(next);
         if (mode === 1) return setDocumentEngine(next);
+        setManualExternal(false);
         setEngine(next);
         setField("translation", "");
         setField("audio", {});
@@ -162,7 +252,7 @@ const Page: NextPage<Props> = (props) => {
     }
 
     const changeRoute = useCallback(async (customQuery: string, automatic = false) => {
-        if (mode !== 0 || isLoading || router.isFallback)
+        if (engine !== activeEngine || (automatic && (manualExternal || flags.automatic === false)) || !engine || mode !== 0 || isLoading || router.isFallback)
             return;
         if (props.type === ResponseType.HOME && props.local && customQuery.length > textLimit(engine)) return;
         if (!customQuery || customQuery === initialState.query)
@@ -179,11 +269,11 @@ const Page: NextPage<Props> = (props) => {
         }
 
         if (props.type === ResponseType.HOME && props.local) {
-            const pair = JSON.stringify([engine, source, target]);
+            const pair = JSON.stringify([engine, source, target, revisions[engine]]);
             if (automatic && lastRequest.current?.query === customQuery && lastRequest.current.pair === pair) return;
             lastRequest.current = { query: customQuery, pair };
             const key = customQuery.length > REQUEST_BYTES ? "" :
-                JSON.stringify({ source, target, query: customQuery, engine, googleConfirmed: engine === "google-scraper" });
+                JSON.stringify({ source, target, query: customQuery, deferAudio: true, engine, googleConfirmed: engine === "google-scraper" });
             if (!key || requestTooLarge(key)) {
                 setMessage(requestSizeError);
                 setField("translation", "");
@@ -198,27 +288,33 @@ const Page: NextPage<Props> = (props) => {
             setField("translation", "");
             setField("audio", {});
             setField("pronunciation", {});
+            const controller = new AbortController();
+            textJob.current?.abort();
+            textJob.current = controller;
             try {
-                const response = await fetch("/api/text", {
+                const response = await schedule(0, controller.signal, () => fetch("/api/text", {
+                    signal: controller.signal,
                     method: "POST", cache: "no-store", headers: { "Content-Type": "application/json" }, body: key
-                });
+                }));
                 if (response.status === 413) throw new Error(requestSizeError);
                 const data = await response.json();
                 if (!response.ok) throw new Error(data.error);
+                if (controller.signal.aborted) return;
                 setLocalInfo(data.info);
                 setField("translation", data.translation);
                 setField("audio", data.audio);
                 setField("pronunciation", data.info?.pronunciation || {});
             } catch (error) {
+                if (controller.signal.aborted) return;
                 setMessage(error instanceof Error ? error.message : t("Traduction impossible."));
             } finally {
-                setField("isLoading", false);
+                if (!controller.signal.aborted) setField("isLoading", false);
             }
             return;
         }
         setField("isLoading", true);
         router.push(`/${source}/${target}/${encodeURIComponent(customQuery)}`);
-    }, [engine, mode, isLoading, source, target, props, router, setField, t]);
+    }, [activeEngine, manualExternal, flags.automatic, engine, mode, isLoading, source, target, props, router, setField, t, revisions]);
 
     useEffect(() => {
         if (router.isFallback)
@@ -262,7 +358,7 @@ const Page: NextPage<Props> = (props) => {
     }, [props, router, setAllFields, availableLanguages]);
 
     useEffect(() => {
-        const timeoutId = setTimeout(() => setField("delayedQuery", query), 1000);
+        const timeoutId = setTimeout(() => setField("delayedQuery", query), 650);
         return () => clearTimeout(timeoutId);
     }, [query, setField]);
 
@@ -294,16 +390,38 @@ const Page: NextPage<Props> = (props) => {
     const canSwitch = !isLoading && (source !== "auto" || !!detectedSource);
 
     useHotkeys("ctrl+shift+s, command+shift+s, ctrl+shift+f, command+shift+f", () => (
-        fileMode ? fileLanguages.source !== "auto" && fileDispatch({ type: Actions.SWITCH_LANGS, payload: {} }) :
+        fileMode ? canSwapFile && fileDispatch({ type: Actions.SWITCH_LANGS, payload: {} }) :
             canSwitch && switchLanguages(detectedSource)
-    ), [fileMode, fileDispatch, fileLanguages.source, canSwitch, detectedSource, switchLanguages]);
+    ), [fileMode, fileDispatch, canSwapFile, canSwitch, detectedSource, switchLanguages]);
 
     // parse existing code with opposite exceptions in order to flatten to the standards
     const queryLang = source === "auto" && !!detectedSource
         ? detectedSource
         : replaceExceptedCode(LanguageType.TARGET, source);
+    const localSpeech = props.type === ResponseType.HOME && props.local && props.speech && flags.speech !== false;
     const transLang = replaceExceptedCode(LanguageType.SOURCE, target);
 
+    const autoTranslate = useCallback(() => {
+        if (query === delayedQuery) void changeRoute(query, true);
+    }, [query, delayedQuery, changeRoute]);
+    const managed = props.type === ResponseType.HOME && props.local;
+    if (managed && !catalogReady) return <>
+        <CustomHead home />
+        <Text role="status">{catalogFailed ? t("Inventaire indisponible.") : t("Chargement…")}</Text>
+    </>;
+    if (managed && flags.libretranslate === false && !Object.keys(models).length)
+        return <><CustomHead home /><Text role="status">{t("Aucun moteur disponible.")}</Text></>;
+    const engineOptions = <>
+        {flags.libretranslate !== false && <option value="libretranslate">{t("LibreTranslate · local")}</option>}
+        {nllbVersions.filter(v => models[v.engine]).map(v =>
+            <option key={v.engine} value={v.engine}>{v.name} · {t("local")}</option>)}
+        {models["google-scraper"] && <option value="google-scraper">{t("Google Traduction · en ligne")}</option>}
+        {Object.entries({ ollama: "Ollama", lmstudio: "LM Studio", custom: "API compatible OpenAI" })
+            .filter(([id]) => models[id])
+            .map(([id, name]) => <option key={id} value={id}>
+                {t(name)} · {models[id]}
+            </option>)}
+    </>;
     return (
         <>
             <CustomHead home={props.type === ResponseType.HOME} />
@@ -311,29 +429,23 @@ const Page: NextPage<Props> = (props) => {
             <VStack px={[8, null, 24, 40]} w="full">
                 {props.type === ResponseType.HOME && props.local && <Wrap justify="center" spacing={3}>
                     {["Traduire le texte", "Traduire des fichiers", "Transcrire l’audio", "Traduire un livre"].map((label, index) =>
-                        <Button key={label} aria-pressed={mode === index} variant="outline"
+                        flags[["", "files", "audio", "books"][index]] !== false && <Button key={label} aria-pressed={mode === index} variant="outline"
                             colorScheme={mode === index ? "lingva" : "gray"}
                             leftIcon={[<HiTranslate key="text" />, <FaRegFileAlt key="file" />, <FaMicrophone key="audio" />, <FaBookOpen key="book" />][index]}
                             onClick={() => openMode(index)}>{t(label)}</Button>)}
                 </Wrap>}
-                {props.type === ResponseType.HOME && props.local && <Wrap justify="center" align="center">
+                {props.type === ResponseType.HOME && props.local && mode !== 2 && <Wrap justify="center" align="center">
                     <label>{t("Moteur")} <select aria-label={t("Moteur")} disabled={isLoading} value={activeEngine}
                         style={{ background: "transparent", maxWidth: "65vw", padding: 6 }}
                         onChange={event => chooseEngine(event.target.value)}>
-                        <option value="libretranslate">{t("LibreTranslate · local")}</option>
-                        {models["google-scraper"] && <option value="google-scraper">{t("Google Traduction · en ligne")}</option>}
-                        {Object.entries({ ollama: "Ollama", lmstudio: "LM Studio", custom: "API compatible OpenAI" })
-                            .filter(([id]) => models[id])
-                            .map(([id, name]) => <option key={id} value={id}>
-                                {t(name)} · {models[id]}
-                            </option>)}
+                        {engineOptions}
                     </select></label>
                 </Wrap>}
                 {google && <Text fontSize="sm" textAlign="center">
                     {t("Le scraper historique envoie le texte à Google par Internet après confirmation.")}
                     {mode === 2 && " " + t("La transcription reste locale. Cliquez sur Traduire pour l’envoyer.")}
                 </Text>}
-                <HStack px={[1, null, 3, 4]} w="full">
+                {mode !== 2 && <HStack px={[1, null, 3, 4]} w="full">
                     <LangSelect
                         id="source" isDisabled={isLoading}
                         aria-label={t("Source language")}
@@ -341,7 +453,7 @@ const Page: NextPage<Props> = (props) => {
                         detectedSource={fileMode ? undefined : detectedSource}
                         onChange={e => fileMode ? fileDispatch({ type: Actions.SET_SOURCE, payload: { code: e.target.value } }) :
                             setLanguage(LanguageType.SOURCE, e.target.value)}
-                        langs={google ? languageList.source : availableLanguages.source}
+                        langs={displayed.source}
                     />
                     <Tooltip hasArrow shouldWrapChildren label={t("Switch languages")}>
                     <IconButton
@@ -350,7 +462,7 @@ const Page: NextPage<Props> = (props) => {
                         colorScheme="lingva"
                         variant="ghost"
                         onClick={() => fileMode ? fileDispatch({ type: Actions.SWITCH_LANGS, payload: {} }) : switchLanguages(detectedSource)}
-                        isDisabled={fileMode ? fileLanguages.source === "auto" : !canSwitch}
+                        isDisabled={fileMode ? !canSwapFile : !canSwitch}
                     />
                     </Tooltip>
                     <LangSelect
@@ -359,9 +471,9 @@ const Page: NextPage<Props> = (props) => {
                         value={fileMode ? fileLanguages.target : target}
                         onChange={e => fileMode ? fileDispatch({ type: Actions.SET_TARGET, payload: { code: e.target.value } }) :
                             setLanguage(LanguageType.TARGET, e.target.value)}
-                        langs={google ? languageList.target : availableLanguages.target}
+                        langs={fileMode ? fileTargets : displayed.target}
                     />
-                </HStack>
+                </HStack>}
                 <Stack direction={["column", null, "row"]} w="full" display={mode === 0 ? "flex" : "none"}>
                     <TranslationArea
                         id="query"
@@ -369,10 +481,24 @@ const Page: NextPage<Props> = (props) => {
                         aria-label={t("Translation query")}
                         placeholder={t("Text")}
                         value={query}
-                        onChange={e => isLoading || setField("query", e.target.value)}
+                        onChange={e => {
+                            if (isLoading && !textJob.current) return;
+                            if (textJob.current) {
+                                textJob.current.abort();
+                                textJob.current = undefined;
+                                lastRequest.current = undefined;
+                                setField("isLoading", false);
+                                setField("translation", "");
+                                setField("audio", {});
+                                setLocalInfo(null);
+                            }
+                            setField("query", e.target.value);
+                        }}
                         onSubmit={() => changeRoute(query)}
                         lang={queryLang}
+                        hideSpeech={managed && !localSpeech}
                         audio={audio.query}
+                        speechLang={localSpeech && queryLang !== "auto" ? queryLang : undefined}
                         pronunciation={pronunciation.query}
                     />
                     <Stack direction={["row", null, "column"]} justify="center" spacing={3} px={[2, null, "initial"]}>
@@ -384,18 +510,16 @@ const Page: NextPage<Props> = (props) => {
                             colorScheme="lingva"
                             variant="outline"
                             onClick={() => changeRoute(query)}
-                            isDisabled={isLoading || (props.type === ResponseType.HOME && props.local && query.length > textLimit(engine))}
+                            isDisabled={!engine || isLoading || (props.type === ResponseType.HOME && props.local && query.length > textLimit(engine))}
                             w={["full", null, "auto"]}
                         />
                         </Box>
                         </Tooltip>
-                        <AutoTranslateButton
-                            googleDisabled={engine === "google-scraper"}
-                            isDisabled={isLoading || engine === "google-scraper"}
-                            // runs on effect update
-                            onAuto={useCallback(() => changeRoute(delayedQuery, true), [delayedQuery, changeRoute])}
+                        {flags.automatic !== false && activeEngine === engine && !google && !manualExternal && <AutoTranslateButton
+                            isDisabled={isLoading}
+                            onAuto={autoTranslate}
                             w={["full", null, "auto"]}
-                        />
+                        />}
                     </Stack>
                     <TranslationArea
                         id="translation"
@@ -404,25 +528,35 @@ const Page: NextPage<Props> = (props) => {
                         value={translation ?? ""}
                         readOnly={true}
                         lang={transLang}
-                        audio={audio.translation}
+                        hideSpeech={managed && !localSpeech}
+                        audio={fullTarget(target) ? audio.translation : undefined}
+                        speechLang={localSpeech && fullTarget(target) ? target : undefined}
                         canCopy={true}
                         isLoading={isLoading}
-                        pronunciation={pronunciation.translation}
+                        pronunciation={fullTarget(target) ? pronunciation.translation : undefined}
                     />
                 </Stack>
-                {[1, 2].map(index => <div key={index} hidden={mode !== index} style={{ width: "100%" }}>
-                    <LocalDocument targets={languageList.target} revision={revisions[index === 1 ? documentEngine ?? engine : engine]}
+                {[1, 2].map(index => flags[index === 1 ? "files" : "audio"] !== false && <div key={index} hidden={mode !== index} style={{ width: "100%" }}>
+                    <LocalDocument automatic={!manualExternal && flags.automatic !== false} speechEnabled={flags.speech !== false} revision={revisions[index === 1 ? documentEngine ?? engine : engine]}
+                        engineControl={index === 2 && mode === 2 && props.type === ResponseType.HOME && props.local && <div>
+                            <FormLabel htmlFor="voice-engine" m={0} minH={6} fontSize="sm">{t("Moteur")}</FormLabel>
+                            <Select id="voice-engine" mt={1} value={activeEngine} isDisabled={isLoading}
+                                onChange={event => chooseEngine(event.target.value)}>
+                                {engineOptions}
+                            </Select>
+                        </div>}
                         engine={index === 1 ? documentEngine ?? engine : engine}
                         visible={mode === index} kind={index === 2 ? "audio" : "document"}
-                        source={index === 1 ? documentLanguages.source : source}
+                        targets={index === 2 ? fullTargets(languagesFor(engine).target) : undefined}
+                        source={index === 1 ? documentLanguages.source : "auto"}
                         target={index === 1 ? documentLanguages.target : target} />
                 </div>)}
-                {bookEngine !== undefined && <div hidden={!reading} style={{ width: "100%" }}>
-                    <BookTranslation engine={bookEngine} revision={revisions[bookEngine]}
+                {flags.books !== false && bookEngine !== undefined && <div hidden={!reading} style={{ width: "100%" }}>
+                    <BookTranslation sources={languagesFor(bookEngine).source} engine={bookEngine} revision={revisions[bookEngine]}
                         source={bookLanguages.source} target={bookLanguages.target} />
                 </div>}
                 {mode === 0 && message && <Text role="alert">{translateError(message)}</Text>}
-                {mode === 0 && details && <DictionaryDetails info={details} />}
+                {mode === 0 && fullTarget(target) && flags.dictionary !== false && details && <DictionaryDetails info={details} />}
             </VStack>
         </>
     );
@@ -445,6 +579,7 @@ export const getStaticProps: GetStaticProps<Props> = async ({ params }) => {
         return {
             props: {
                 type: ResponseType.HOME,
+                speech: process.env.LINGVA_AUDIO_MODE !== "off",
                 local: process.env.LINGVA_TRANSLATION_PROVIDER === "libretranslate" &&
                     process.env.LINGVA_DICTIONARY_MODE !== "wiktionary" &&
                     process.env.LINGVA_AUDIO_MODE !== "legacy" && process.env.LINGVA_ENABLE_LEGACY_AUDIO !== "true",
