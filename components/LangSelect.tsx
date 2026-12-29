@@ -1,3 +1,4 @@
+import { useUI } from "../locales";
 import { FC, ChangeEvent } from "react";
 import { Select } from "@chakra-ui/react";
 import { LangCode } from "lingva-local";
@@ -12,7 +13,9 @@ type Props = {
     [key: string]: any
 };
 
-const LangSelect: FC<Props> = ({ value, onChange, langs, detectedSource, ...props }) => (
+const LangSelect: FC<Props> = ({ value, onChange, langs, detectedSource, ...props }) => {
+    const { language } = useUI();
+    return (
     <Select
         value={value}
         onChange={onChange}
@@ -24,10 +27,11 @@ const LangSelect: FC<Props> = ({ value, onChange, langs, detectedSource, ...prop
     >
         {Object.entries(langs).map(([code, name]) => (
             <option value={code} key={code}>
-                {name}{code === "auto" && !!detectedSource && ` (${langs[detectedSource]})`}
+                {language(code, name)}{code === "auto" && !!detectedSource && ` (${language(detectedSource, langs[detectedSource])})`}
             </option>
         ))}
     </Select>
-);
+    );
+};
 
 export default LangSelect;
