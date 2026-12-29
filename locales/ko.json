@@ -1,4 +1,11 @@
 {
+  "Reprise locale": "이 브라우저에 번역을 저장하고 같은 파일로 재개 (24시간)",
+  "Effacer les reprises": "저장된 진행 상태 모두 삭제",
+  "Transcription progressive": "순차 전사",
+  "Historique temporaire": "임시 기록",
+  "Pause": "일시 정지",
+  "Inactivité": "유휴 시간",
+  "Arrêt après 1,8 s de silence": "1.8초 무음 후 중지",
   "Choisissez un livre EPUB ou utilisez « Traduire des fichiers ».": "EPUB 선택 또는 파일 번역 사용.",
   "Livre vide ou supérieur à 64 Mio.": "책이 비어 있거나 64 MiB 를 초과합니다.",
   "Archive EPUB illisible ou endommagée.": "읽을 수 없거나 손상된 EPUB 아카이브.",
@@ -294,5 +301,17 @@
   "Supprimer ce modèle": "이 모델 제거",
   "Choisir un fichier audio": "오디오 파일 선택",
   "Choisir un document": "문서 선택",
-  "Choisir un EPUB": "EPUB 선택"
+  "Choisir un EPUB": "EPUB 선택",
+  "Aperçu abrégé. La traduction et l’export couvrent tout le document.": "미리보기는 일부만 표시합니다. 번역 및 내보내기는 문서 전체에 적용됩니다.",
+  "Afficher tout le texte": "전체 텍스트 표시",
+  "Réduire l’aperçu": "미리보기 접기",
+  "Installer depuis le serveur": "서버에서 설치",
+  "Choisissez les versions à installer. Un seul modèle NLLB est chargé à la fois.": "설치할 버전을 선택하세요. NLLB 모델은 한 번에 하나만 불러옵니다.",
+  "Reconnaissance vocale": "음성 인식",
+  "Synthèse vocale": "음성 합성",
+  "Cœurs CPU": "CPU 코어 수",
+  "Homme": "남성",
+  "Femme": "여성",
+  "Utiliser": "사용",
+  "Voix partagées": "공유 음성"
 }

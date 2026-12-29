@@ -1,4 +1,11 @@
 {
+  "Reprise locale": "Guardar trechos traduzidos no navegador para retomar com o mesmo arquivo (24 h)",
+  "Effacer les reprises": "Apagar todo o progresso",
+  "Transcription progressive": "Transcrição progressiva",
+  "Historique temporaire": "Histórico temporário",
+  "Pause": "Pausa",
+  "Inactivité": "Inatividade",
+  "Arrêt après 1,8 s de silence": "Parar após 1,8 s de silêncio",
   "Choisissez un livre EPUB ou utilisez « Traduire des fichiers ».": "Escolha um EPUB ou use Arquivos de tradução.",
   "Livre vide ou supérieur à 64 Mio.": "O livro está vazio ou excede 64 MiB.",
   "Archive EPUB illisible ou endommagée.": "Arquivo EPUB ilegível ou danificado.",
@@ -294,5 +301,17 @@
   "Supprimer ce modèle": "Remover este modelo",
   "Choisir un fichier audio": "Escolher arquivo de áudio",
   "Choisir un document": "Escolher documento",
-  "Choisir un EPUB": "Escolher EPUB"
+  "Choisir un EPUB": "Escolher EPUB",
+  "Aperçu abrégé. La traduction et l’export couvrent tout le document.": "Prévia abreviada. A tradução e a exportação incluem todo o documento.",
+  "Afficher tout le texte": "Mostrar todo o texto",
+  "Réduire l’aperçu": "Reduzir prévia",
+  "Installer depuis le serveur": "Instalar a partir do servidor",
+  "Choisissez les versions à installer. Un seul modèle NLLB est chargé à la fois.": "Escolha as versões a instalar. Apenas um modelo NLLB é carregado de cada vez.",
+  "Reconnaissance vocale": "Reconhecimento de voz",
+  "Synthèse vocale": "Síntese de voz",
+  "Cœurs CPU": "Núcleos da CPU",
+  "Homme": "Masculina",
+  "Femme": "Feminina",
+  "Utiliser": "Usar",
+  "Voix partagées": "Vozes partilhadas"
 }
