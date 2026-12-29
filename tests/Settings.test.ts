@@ -44,3 +44,14 @@ it("stores settings privately and never returns keys", async () => {
 it.each(["file:///tmp/x", "http://user:pass@server", "https://example.com/?token=secret"])("rejects invalid URLs %s", async url => {
     expect((await request({ ...profile, action: "save", url })).status).toHaveBeenCalledWith(400);
 });
+
+it("limits Whisper to the detected CPU allowance and persists the selection", async () => {
+    const { availableCpus, saveLimits, limits, validLimits } = await import("../utils/performance");
+    const count = availableCpus();
+    expect(count).toBeGreaterThanOrEqual(1);
+    expect(validLimits({ threads: count + 1, idle: 90 })).toBe(false);
+    expect(validLimits({ threads: 0, idle: 90 })).toBe(false);
+    expect(validLimits({ threads: count, idle: 90 })).toBe(true);
+    saveLimits({ threads: count, idle: 30 });
+    expect(limits()).toEqual({ threads: count, idle: 30 });
+});

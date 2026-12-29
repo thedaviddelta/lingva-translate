@@ -1,0 +1,184 @@
+{
+  "fr_FR-tom-medium": {
+    "url": "https://huggingface.co/rhasspy/piper-voices/resolve/b35e8d70c72a6e090b48d2886a80bce91d8a9593/fr/fr_FR/tom/medium/fr_FR-tom-medium.onnx",
+    "files": [
+      [
+        63511038,
+        "bf65074ccdeeeeaa832e75edb1c0a513c01c9a972bdf085ff8a6e71ea234fd41"
+      ],
+      [
+        4959,
+        "2f7f885ad5a0aad802e3cc24e4f57239febdcb142b4876de5d238094674361cc"
+      ]
+    ]
+  },
+  "en_US-ryan-medium": {
+    "url": "https://huggingface.co/rhasspy/piper-voices/resolve/b35e8d70c72a6e090b48d2886a80bce91d8a9593/en/en_US/ryan/medium/en_US-ryan-medium.onnx",
+    "files": [
+      [
+        63221984,
+        "33b53106e049f68a51f014e4fa10bf5a04e0f7d6668692dc05228cc4554c1d71"
+      ],
+      [
+        6382,
+        "d29061675e660113d51f81650e922134d94cab750271f9ce2bcb05121f925a60"
+      ]
+    ]
+  },
+  "de_DE-kerstin-medium": {
+    "url": "https://huggingface.co/rhasspy/piper-voices/resolve/b35e8d70c72a6e090b48d2886a80bce91d8a9593/de/de_DE/kerstin/medium/de_DE-kerstin-medium.onnx",
+    "files": [
+      [
+        63221984,
+        "c56d70475fb99248a20e60dafbcd107475e60d7e01deec18ba65201d288d015d"
+      ],
+      [
+        6390,
+        "cf620f4fa16400f7e49d16b08fda3979d50f12d245870c0657e3b2e7ebf05081"
+      ]
+    ]
+  },
+  "de_DE-thorsten-medium": {
+    "url": "https://huggingface.co/rhasspy/piper-voices/resolve/b35e8d70c72a6e090b48d2886a80bce91d8a9593/de/de_DE/thorsten/medium/de_DE-thorsten-medium.onnx",
+    "files": [
+      [
+        63221984,
+        "fd270eb3d1ebf91d763f8a0f949b1b1bebdfefaea18c3aaf8577dd34536e064f"
+      ],
+      [
+        6455,
+        "e5bb7410dcbbcc0be6f4544f6bc66612b315ab5cb3099ec44bb46d860bc7cca9"
+      ]
+    ]
+  },
+  "it_IT-paola-medium": {
+    "url": "https://huggingface.co/rhasspy/piper-voices/resolve/b35e8d70c72a6e090b48d2886a80bce91d8a9593/it/it_IT/paola/medium/it_IT-paola-medium.onnx",
+    "files": [
+      [
+        63221984,
+        "f9b8658aa8c01f8280aa88488f6e7643a639b6225a81514c40440a01f6364a20"
+      ],
+      [
+        6114,
+        "10e46e8534dd2d4051f1534ba6542f189f854454acea44a6d45ff464a83260fa"
+      ]
+    ]
+  },
+  "it_IT-riccardo-x_low": {
+    "url": "https://huggingface.co/rhasspy/piper-voices/resolve/b35e8d70c72a6e090b48d2886a80bce91d8a9593/it/it_IT/riccardo/x_low/it_IT-riccardo-x_low.onnx",
+    "files": [
+      [
+        28130791,
+        "1368de15f123275a7ef951c9e5e30be0f58a032daa14a0da44037443c1d1d21b"
+      ],
+      [
+        4161,
+        "146ab9c634afe524e9fb7530f2510df7a42fb1db56b52658ca1fb3d98001a62a"
+      ]
+    ]
+  },
+  "es_ES-sharvard-medium": {
+    "url": "https://huggingface.co/rhasspy/piper-voices/resolve/b35e8d70c72a6e090b48d2886a80bce91d8a9593/es/es_ES/sharvard/medium/es_ES-sharvard-medium.onnx",
+    "files": [
+      [
+        76753841,
+        "234dc4cf0fdb53ccb76b9b2c4d7ef1330364762674c1b78c1b62d8608c528a54"
+      ],
+      [
+        6160,
+        "c3d92a576c2fb5ac5120c9feeb6dd09e6577a564e20c75b91981ee1ceb441a90"
+      ]
+    ]
+  },
+  "ja_JP-hi_fi_captain-medium": {
+    "url": "https://huggingface.co/rhasspy/piper-voices/resolve/b35e8d70c72a6e090b48d2886a80bce91d8a9593/ja/ja_JP/hi_fi_captain/medium/ja_JP-hi_fi_captain-medium.onnx",
+    "files": [
+      [
+        76753841,
+        "03353b7ccece261223ad74de482eb7fcc7477214eae481e4202350529082258c"
+      ],
+      [
+        6057,
+        "e798dc33c968722517210bf9001330db7a0bf662dc55f68732663d1e46b3e3cb"
+      ]
+    ]
+  },
+  "zh_CN-chaowen-medium": {
+    "url": "https://huggingface.co/rhasspy/piper-voices/resolve/b35e8d70c72a6e090b48d2886a80bce91d8a9593/zh/zh_CN/chaowen/medium/zh_CN-chaowen-medium.onnx",
+    "files": [
+      [
+        63221984,
+        "83a5268616ad0aa2d3e2b67158824b5e23b24e0973473ce28859c059457b824e"
+      ],
+      [
+        4360,
+        "48477042ba5f07dc1f10ac535a25f21bb6a0f9c40581d2f6d0ce5f51a1d347a6"
+      ]
+    ]
+  },
+  "zh_CN-xiao_ya-medium": {
+    "url": "https://huggingface.co/rhasspy/piper-voices/resolve/b35e8d70c72a6e090b48d2886a80bce91d8a9593/zh/zh_CN/xiao_ya/medium/zh_CN-xiao_ya-medium.onnx",
+    "files": [
+      [
+        63221984,
+        "cb2ce4ca1f5a36a7b23ae48f0651ce2c854c331ef7a804e5c5dc643d0f74f0e2"
+      ],
+      [
+        2927,
+        "e1ec027b7065959643c1463705398d413ed4fdaa626d7d8ef1d12ab87e9a0320"
+      ]
+    ]
+  },
+  "ko_KR-kss-medium": {
+    "url": "https://huggingface.co/rhasspy/piper-voices/resolve/b35e8d70c72a6e090b48d2886a80bce91d8a9593/ko/ko_KR/kss/medium/ko_KR-kss-medium.onnx",
+    "files": [
+      [
+        63221984,
+        "4c734a734ae97d708ef94f147ad920d92b625a8a195b2c045ab3064c29ee0281"
+      ],
+      [
+        6222,
+        "e48e17b31111ab49e1f2f22cd93954fb0cfdd22a5df338673ef776fd4d4d6508"
+      ]
+    ]
+  },
+  "ko_KR-snap-medium": {
+    "url": "https://huggingface.co/softguy777/snap_piper_korean_22k/resolve/1b0d6666d68a550fad817421e01661590684f9bd/snap_male11_reading_22k.onnx",
+    "files": [
+      [
+        121222690,
+        "c2a0bc733410a41a2bd8abd6d3c589d5689cda62f56f75dc2227fb15a7b99444"
+      ],
+      [
+        5111,
+        "140cca439216d932d7e3760ee3650f2458f15457329227c3c1325d103836d45c"
+      ]
+    ]
+  },
+  "pt_BR-helena-medium": {
+    "url": "https://huggingface.co/brunodbarros/piper-tts-pt_BR-helena-medium/resolve/6788f423a3b8af669f19b7155b5070df3d35c00e/pt_BR-helena-medium.onnx",
+    "files": [
+      [
+        63516051,
+        "4b0c1da4abe96fdecbf3c581d4f14d6411fdc0600838b824453680387b36a5e4"
+      ],
+      [
+        5952,
+        "092da5f6762e5533e3eea407ed5e8c5e21a589f5a11f2bcc4ef1455ffd1981d0"
+      ]
+    ]
+  },
+  "pt_BR-faber-medium": {
+    "url": "https://huggingface.co/rhasspy/piper-voices/resolve/b35e8d70c72a6e090b48d2886a80bce91d8a9593/pt/pt_BR/faber/medium/pt_BR-faber-medium.onnx",
+    "files": [
+      [
+        63221984,
+        "75e913eb463db0b6ac7ddf68d3e4c9ac19ace36dc3b710a81039b448352b8ffc"
+      ],
+      [
+        6257,
+        "6b6801319e5a70aa4d75c63343515f55d1cd671ecd1ac511586bc16216812261"
+      ]
+    ]
+  }
+}

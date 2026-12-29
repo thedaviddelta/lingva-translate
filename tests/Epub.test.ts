@@ -231,12 +231,12 @@ it("recovers a whole translated sentence after an empty marker and an unmatched 
     expect(strFromU8((await unpack(result.data))[path])).toContain("<p>La <em>maison bleue</em> est près du <strong>fleuve</strong>.</p>");
 });
 
-it("counts the entire book beyond the preview and excludes markup", async () => {
+it("counts the entire book without building previews and excludes markup", async () => {
     const plan = epubPlan(book("<p>" + "Garden ".repeat(1000) + "</p>"));
-    expect(plan.original).toHaveLength(5000);
+    expect(plan).not.toHaveProperty("original");
     expect(plan.characters).toBeGreaterThan(6900);
     const result = await plan.translate("en", "fr", async s => s.replace(/Garden/g, "Potager"), jest.fn(), signal());
-    expect(result.preview).toHaveLength(5000);
+    expect(result).not.toHaveProperty("preview");
     expect(result.characters).toBeGreaterThan(plan.characters);
 });
 
@@ -246,5 +246,5 @@ it("does not reuse EPUB passages after changing models on the same engine", asyn
     await plan.translate("en", "fr", send, jest.fn(), signal(), "ollama");
     send.mockImplementation(async value => value === "Hello" ? "Salut" : value);
     const output = await plan.translate("en", "fr", send, jest.fn(), signal(), "ollama", { revision: 1 });
-    expect(output.preview).toContain("Salut");
+    expect(strFromU8((await unpack(output.data))[path])).toContain("Salut");
 });

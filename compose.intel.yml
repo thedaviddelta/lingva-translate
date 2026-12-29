@@ -1,0 +1,11 @@
+services:
+  lingva:
+    build:
+      args:
+        WITH_OPENVINO: "1"
+    devices:
+      - /dev/dri/renderD128:/dev/dri/renderD128
+    volumes:
+      - ../openvino-turbo:/models/openvino-turbo:ro
+    environment:
+      LINGVA_OPENVINO: "1"

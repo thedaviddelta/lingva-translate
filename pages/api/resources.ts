@@ -22,6 +22,7 @@ export default async function resources(req: NextApiRequest, res: NextApiRespons
             const { stdout } = await run(python, [script, "list"], { timeout: 15000 });
             const inventory = JSON.parse(stdout);
             if (admin) return res.json({ ...inventory, busy, error, enabled: true });
+            if (busy.startsWith("nllb:")) res.setHeader("X-NLLB-Busy", "1");
             const items = inventory.items
                 .filter((item: { installed: boolean }) => item.installed === true)
                 .map(({ id, size }: { id: string, size: number }) => ({ id, size, installed: true }));
@@ -30,7 +31,7 @@ export default async function resources(req: NextApiRequest, res: NextApiRespons
             return res.status(503).json({ error: "Inventaire indisponible sur ce serveur." });
         }
     }
-    if (typeof id !== "string" || !/^(dict:[a-z]+|model:[a-zA-Z_-]+:[a-zA-Z_-]+)$/.test(id) ||
+    if (typeof id !== "string" || !/^(dict:[a-z]+|nllb:(?:600m|1\.3b|3\.3b)|model:[a-zA-Z_-]+:[a-zA-Z_-]+)$/.test(id) ||
         !["install", "remove"].includes(action)) return res.status(400).json({ error: "Commande invalide." });
     if (busy) return res.status(409).json({ error: "Une opération est déjà en cours." });
     busy = id;

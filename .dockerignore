@@ -61,3 +61,6 @@ instances.json
 
 .env
 .env.*
+
+*.tsbuildinfo
+__pycache__

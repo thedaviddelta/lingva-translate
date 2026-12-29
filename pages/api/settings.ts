@@ -40,3 +40,4 @@ export default async function settings(req: NextApiRequest, res: NextApiResponse
         return res.status(400).json({ error: "Vérifiez l’adresse HTTP(S), le modèle et les droits du volume de configuration." });
     }
 }
+

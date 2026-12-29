@@ -1,22 +1,12 @@
 export type VoiceOptions = {
-    language: "auto" | "fr" | "en";
     model: string;
     mic: string;
     punctuation: boolean;
-    translate: boolean;
     style: "off" | "clear" | "formal" | "concise";
 };
 
 export const defaults: VoiceOptions = {
-    language: "auto", model: "tiny", mic: "", punctuation: true, translate: false, style: "off"
-};
-
-export const presets: Record<string, VoiceOptions> = {
-    "Dictée fidèle": defaults,
-    "Notes": { ...defaults, style: "concise" },
-    "Courriel": { ...defaults, style: "formal" },
-    "Sous-titres": { ...defaults, punctuation: false },
-    "Traduction": { ...defaults, translate: true }
+    model: "turbo", mic: "", punctuation: true, style: "off"
 };
 
 export function punctuate(text: string, enabled: boolean) {
@@ -26,4 +16,69 @@ export function punctuate(text: string, enabled: boolean) {
         if (!value) return "";
         return value[0].toLocaleUpperCase() + value.slice(1) + (/[.!?…»”"]$/.test(value) ? "" : ".");
     }).join("\n");
+}
+
+
+export function preferredModel(models: string[]) {
+    return ["turbo", "small", "base", "tiny"].find(id => models.includes(id)) || "tiny";
+}
+
+// Keep the complete text across the pronunciation API's 200-character requests.
+export function* speechChunks(value: string) {
+    let rest = value.trim();
+    while (rest) {
+        const part = rest.slice(0, 200);
+        const boundary = Math.max(part.lastIndexOf(". "), part.lastIndexOf("? "), part.lastIndexOf("! "));
+        const space = part.lastIndexOf(" ");
+        const end = rest.length <= 200 ? part.length : boundary >= 60 ? boundary + 1 :
+            space > 0 ? space : /[\uD800-\uDBFF]$/.test(part) ? 199 : 200;
+        yield rest.slice(0, end);
+        rest = rest.slice(end).trimStart();
+    }
+}
+
+export async function fullSpeech(text: string, lang: string, signal: AbortSignal) {
+    const parts: Blob[] = [];
+    const chunks = speechChunks(text);
+    for (let next = chunks.next(); !next.done; next = chunks.next()) {
+        signal.throwIfAborted();
+        const response = await fetch("/api/speech", {
+            method: "POST", signal, headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ lang, text: next.value })
+        });
+        if (!response.ok || response.headers.get("content-type")?.split(";")[0] !== "audio/mpeg")
+            throw new Error("Speech unavailable");
+        parts.push(await response.blob());
+    }
+    signal.throwIfAborted();
+    return new Blob(parts, { type: "audio/mpeg" });
+}
+
+// Convert only on explicit export. Piper and eSpeak both produce mono speech.
+export function monoWav(samples: Float32Array, rate: number) {
+    const buffer = new ArrayBuffer(44 + samples.length * 2);
+    const view = new DataView(buffer);
+    const label = (offset: number, value: string) => {
+        for (let i = 0; i < value.length; i++) view.setUint8(offset + i, value.charCodeAt(i));
+    };
+    label(0, "RIFF");
+    view.setUint32(4, buffer.byteLength - 8, true);
+    label(8, "WAVEfmt ");
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true);
+    view.setUint16(22, 1, true);
+    view.setUint32(24, rate, true);
+    view.setUint32(28, rate * 2, true);
+    view.setUint16(32, 2, true);
+    view.setUint16(34, 16, true);
+    label(36, "data");
+    view.setUint32(40, samples.length * 2, true);
+    samples.forEach((v, i) => view.setInt16(44 + i * 2, Math.round(Math.max(-1, Math.min(1, v)) * 32767), true));
+    return new Blob([buffer], { type: "audio/wav" });
+}
+
+export async function asWav(blob: Blob) {
+    const ctx = new OfflineAudioContext(1, 1, 22050);
+    const buffer = await ctx.decodeAudioData(await blob.arrayBuffer());
+    return monoWav(buffer.getChannelData(0), buffer.sampleRate);
 }

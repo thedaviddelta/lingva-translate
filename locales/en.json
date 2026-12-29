@@ -1,4 +1,11 @@
 {
+  "Reprise locale": "Keep translated passages in this browser to resume with the same file (24 h)",
+  "Effacer les reprises": "Clear all saved progress",
+  "Transcription progressive": "Progressive transcription",
+  "Historique temporaire": "Temporary history",
+  "Pause": "Pause",
+  "Inactivité": "Idle timeout",
+  "Arrêt après 1,8 s de silence": "Stop after 1.8 s of silence",
   "Choisissez un livre EPUB ou utilisez « Traduire des fichiers ».": "Choose an EPUB or use Translate files.",
   "Livre vide ou supérieur à 64 Mio.": "The book is empty or exceeds 64 MiB.",
   "Archive EPUB illisible ou endommagée.": "Unreadable or damaged EPUB archive.",
@@ -294,5 +301,17 @@
   "Supprimer ce modèle": "Remove this model",
   "Choisir un fichier audio": "Choose audio file",
   "Choisir un document": "Choose document",
-  "Choisir un EPUB": "Choose EPUB"
+  "Choisir un EPUB": "Choose EPUB",
+  "Aperçu abrégé. La traduction et l’export couvrent tout le document.": "Short preview. Translation and export include the entire document.",
+  "Afficher tout le texte": "Show all text",
+  "Réduire l’aperçu": "Collapse preview",
+  "Installer depuis le serveur": "Install from server",
+  "Choisissez les versions à installer. Un seul modèle NLLB est chargé à la fois.": "Choose which versions to install. Only one NLLB model is loaded at a time.",
+  "Reconnaissance vocale": "Speech recognition",
+  "Synthèse vocale": "Text to speech",
+  "Cœurs CPU": "CPU cores",
+  "Homme": "Male",
+  "Femme": "Female",
+  "Utiliser": "Use",
+  "Voix partagées": "Shared voices"
 }

@@ -1,6 +1,6 @@
 import { splitPassages, passageLimit } from "./limits";
 import type { NextApiResponse } from "next";
-import { LangCode } from "lingva-scraper";
+import { LangCode } from "lingva-local";
 import { googleText } from "./googleText";
 
 export async function googleResponse(res: NextApiResponse, source: LangCode<"source">,

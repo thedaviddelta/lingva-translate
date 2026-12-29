@@ -1,4 +1,5 @@
 """Manage optional local resources. Never accept a path or URL from a client."""
+import nllb_packages
 import contextlib
 import fcntl
 import json
@@ -25,7 +26,7 @@ def inventory():
     if index.exists() and Path("/tmp/lingva-engine.pid").exists():
         for entry in json.loads(index.read_text()):
             a, b = entry.get("from_code"), entry.get("to_code")
-            if a and b and "en" in (a, b):
+            if a and b:
                 files["model:" + a + ":" + b] = (None, {a, b} <= core)
         for meta in (root / "packages").glob("*/metadata.json"):
             data = json.loads(meta.read_text())
@@ -35,10 +36,15 @@ def inventory():
     return files
 
 
+# Compressed archive sizes from Argos and Kaikki. Keep the inventory offline.
+download_sizes = json.loads(Path(__file__).with_name("download-sizes.json").read_text())
+
+
 def describe():
+    yield from nllb_packages.inventory()
     for key, (path, protected) in inventory().items():
         installed = bool(path and path.exists())
-        size = 0
+        size = download_sizes.get(key, 0)
         if installed:
             size = path.stat().st_size if path.is_file() else sum(
                 f.stat().st_size for f in path.rglob("*") if f.is_file())
@@ -46,6 +52,8 @@ def describe():
 
 
 def change(action, key):
+    if key.startswith("nllb:"):
+        return nllb_packages.change(action, key.split(":")[1], online)
     path, protected = inventory()[key]
     if action not in ("install", "remove"):
         raise ValueError()

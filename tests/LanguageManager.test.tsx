@@ -9,17 +9,17 @@ it("keeps inventory read-only before unlock and cancels changes before sending t
     const secure = Object.getOwnPropertyDescriptor(window, "isSecureContext");
     Object.defineProperty(window, "isSecureContext", { configurable: true, value: true });
     const confirm = jest.spyOn(window, "confirm").mockReturnValue(false);
-    const fetchMock = jest.fn(async (url: string) => ({ ok: true, json: async () => url === "/api/settings" ? {} :
+    const fetchMock = jest.fn(async (url: string) => ({ ok: true, json: async () => url === "/api/settings" ? { ollama: {}, lmstudio: {}, custom: {} } :
         url === "/api/engines" ? { ollama: "sample-model" } :
         url === "/api/dictation" ? { models: ["tiny"] } : {
         enabled: true, downloads: true, items: [
-            { id: "dict:ms", installed: false },
+            { id: "dict:ms", installed: false, size: 6197038 },
             { id: "model:en:de", installed: true, size: 1048576 }
         ]
     }}));
     global.fetch = fetchMock as unknown as typeof fetch;
     try {
-        render(<LanguageManager />);
+        render(process.env.NEXT_PUBLIC_LINGVA_MANAGER === "1" ? <></> : <LanguageManager />);
         const t = document.documentElement.lang === "en" ? catalogs.en : catalogs.fr;
         const button = (name: string) => screen.getByRole("button", { name });
         await user.click(button(t["Paramètres"]));
