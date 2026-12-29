@@ -120,8 +120,18 @@ it("uses the configured LibreTranslate and document budgets independently", asyn
     }
 });
 
-it("stops a dense file before building millions of browser objects", () => {
-    expect(() => textPlan("a\n".repeat(150000))).toThrow(/fragments/);
+it("handles dense TXT files without storing per-line formatting tokens", async () => {
+    const block = "  Hi\t\r\nHi\n123\r\n";
+    const plan = textPlan(block.repeat(80000) + "End");
+    expect(plan.segments).toEqual(["Hi", "End"]);
+    const progress = jest.fn();
+    const result = await translatePlan(plan, async s => s === "Hi" ? "Salut" : "Fin", progress);
+    expect(result.preview).toBe(block.replace(/Hi/g, "Salut").repeat(80000) + "Fin");
+    expect(progress).toHaveBeenLastCalledWith(160001, 160001);
+});
+
+it("limits the number of distinct TXT segments", () => {
+    expect(() => textPlan(Array.from({ length: 500001 }, (_, i) => "x" + i).join("\n"))).toThrow(/fragments/);
 });
 
 it("checks actual UTF-8 bytes including JSON overhead", async () => {
@@ -129,4 +139,16 @@ it("checks actual UTF-8 bytes including JSON overhead", async () => {
     const payload = "é".repeat(REQUEST_BYTES / 2);
     expect(requestTooLarge(payload)).toBe(false);
     expect(requestTooLarge(JSON.stringify({ query: payload }))).toBe(true);
+});
+
+it("batches lines in order, resumes completed passages and rejects missing output", async () => {
+    const cache = new Map<string, string>();
+    const plan = textPlan("One\r\nTwo\nOne");
+    const send = jest.fn(async (value: string) => value.toUpperCase());
+    const options = { batch: true, cache };
+    const first = await translatePlan(plan, send, jest.fn(), 500, options);
+    expect(first.preview).toBe("ONE\r\nTWO\nONE");
+    await translatePlan(plan, send, jest.fn(), 500, options);
+    expect(send).toHaveBeenCalledTimes(1);
+    await expect(translatePlan(plan, async () => "One", jest.fn(), 500, { batch: true })).rejects.toThrow();
 });

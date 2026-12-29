@@ -1,10 +1,16 @@
+import { schedule } from "@utils/scheduler";
 import { useEffect, useRef, useState } from "react";
 
-export async function post(url: string, body: BodyInit, type: string, signal: AbortSignal) {
+export function post(url: string, body: BodyInit, type: string, signal: AbortSignal, priority = 2) {
+    const work = () => send(url, body, type, signal);
+    return url === "/api/local" ? schedule(priority, signal, work) : work();
+}
+
+async function send(url: string, body: BodyInit, type: string, signal: AbortSignal) {
     // A long book or document may legitimately take hours. Limit each request.
     const request = new AbortController();
     const cancel = () => request.abort();
-    signal.throwIfAborted();
+    if (signal.aborted) throw new DOMException("Aborted", "AbortError");
     signal.addEventListener("abort", cancel, { once: true });
     const timer = setTimeout(cancel, url === "/api/transcribe" || url.startsWith("/api/transcribe?") ? 190000 : 130000);
     try {
@@ -33,8 +39,50 @@ export function download(name: string, content: Blob | string) {
 export function useFileJob(pair: string) {
     const [error, setError] = useState("");
     const [busy, setBusy] = useState("");
-    const [progress, setProgress] = useState<number>();
+    const [progress, updateProgress] = useState<number>();
+    const [eta, setEta] = useState<number>();
+    const started = useRef(0);
+    const first = useRef<number>();
+    function setProgress(percent?: number) {
+        updateProgress(percent);
+        if (percent === undefined) {
+            first.current = undefined;
+            setEta(undefined);
+            return;
+        }
+        if (first.current === undefined) {
+            first.current = percent;
+            started.current = Date.now();
+        }
+        const elapsed = (Date.now() - started.current) / 1000;
+        const delta = percent - first.current;
+        setEta(elapsed > 2 && delta > 0 && percent < 100 ?
+            Math.ceil(elapsed * (100 - percent) / delta) : undefined);
+    }
     const active = useRef<AbortController>();
+    const gate = useRef<{ wait: Promise<void>, resume: () => void }>();
+    const [paused, setPaused] = useState(false);
+    function togglePause() {
+        if (gate.current) {
+            gate.current.resume();
+            gate.current = undefined;
+        } else {
+            let resume!: () => void;
+            const wait = new Promise<void>(resolve => { resume = resolve; });
+            gate.current = { wait, resume };
+        }
+        setPaused(!!gate.current);
+    }
+    async function checkpoint(signal: AbortSignal) {
+        if (signal.aborted) throw new DOMException("Aborted", "AbortError");
+        if (gate.current) {
+            const { wait, resume } = gate.current;
+            signal.addEventListener("abort", resume, { once: true });
+            await wait;
+            signal.removeEventListener("abort", resume);
+        }
+        if (signal.aborted) throw new DOMException("Aborted", "AbortError");
+    }
 
     // Reading the source does not depend on the engine or language pair.
     const pairJob = useRef<AbortController>();
@@ -54,10 +102,13 @@ export function useFileJob(pair: string) {
             setError(job.signal.aborted ? "Traitement annulé ou délai dépassé." :
                 e instanceof Error ? e.message : "Traitement impossible.");
         } finally {
+            gate.current?.resume();
+            gate.current = undefined;
+            setPaused(false);
             pairJob.current = undefined;
             active.current = undefined;
             setBusy("");
         }
     }
-    return { active, error, busy, setBusy, progress, setProgress, run };
+    return { active, error, busy, paused, togglePause, checkpoint, setBusy, eta, progress, setProgress, run };
 }

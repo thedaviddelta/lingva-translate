@@ -1,4 +1,11 @@
 {
+  "Reprise locale": "訳文をブラウザーに保存し同じファイルで再開（24時間）",
+  "Effacer les reprises": "保存した進捗をすべて削除",
+  "Transcription progressive": "逐次文字起こし",
+  "Historique temporaire": "一時的な履歴",
+  "Pause": "一時停止",
+  "Inactivité": "アイドル時間",
+  "Arrêt après 1,8 s de silence": "無音が1.8秒続いたら停止",
   "Choisissez un livre EPUB ou utilisez « Traduire des fichiers ».": "EPUB を選択するか、ファイルを翻訳します。",
   "Livre vide ou supérieur à 64 Mio.": "本が空か、64 MiB を超えています。",
   "Archive EPUB illisible ou endommagée.": "読み取れないまたは破損した EPUB アーカイブ。",
@@ -294,5 +301,17 @@
   "Supprimer ce modèle": "このモデルを削除",
   "Choisir un fichier audio": "オーディオファイルを選択",
   "Choisir un document": "ドキュメントを選択",
-  "Choisir un EPUB": "EPUB を選択"
+  "Choisir un EPUB": "EPUB を選択",
+  "Aperçu abrégé. La traduction et l’export couvrent tout le document.": "プレビューは省略されています。翻訳とエクスポートの対象は文書全体です。",
+  "Afficher tout le texte": "全文を表示",
+  "Réduire l’aperçu": "プレビューを縮小",
+  "Installer depuis le serveur": "サーバーからインストール",
+  "Choisissez les versions à installer. Un seul modèle NLLB est chargé à la fois.": "インストールするバージョンを選択してください。一度に読み込む NLLB モデルは 1 つです。",
+  "Reconnaissance vocale": "音声認識",
+  "Synthèse vocale": "音声合成",
+  "Cœurs CPU": "CPU コア数",
+  "Homme": "男性",
+  "Femme": "女性",
+  "Utiliser": "使用する",
+  "Voix partagées": "共有音声"
 }
