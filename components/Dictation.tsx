@@ -1,28 +1,37 @@
+import { post } from "@hooks/useFileJob";
 import { useUI } from "../locales";
 import { useEffect, useRef, useState } from "react";
-import { Button, Checkbox, Flex, FormLabel, Grid, Input, Select, Text } from "@chakra-ui/react";
+import { Button, Checkbox, Flex, FormLabel, Grid, Select, Text } from "@chakra-ui/react";
 import { FaMicrophone, FaStop } from "react-icons/fa";
-import { presets, VoiceOptions } from "@utils/voice";
+import { preferredModel, VoiceOptions } from "@utils/voice";
 
 const names: Record<string, string> = {
     tiny: "Whisper Tiny", base: "Whisper Base", small: "Whisper Small", turbo: "Whisper Large v3 Turbo"
 };
 const storageKey = "lingva.voice.v1";
+export type RecordedPart = {
+    file: File;
+    result?: Promise<{ text: string, language: string } | null>;
+};
 type Props = {
     visible: boolean;
-    manualTranslation: boolean;
     busy: boolean;
     options: VoiceOptions;
     update: (options: VoiceOptions) => void;
-    onAudio: (file: File) => void;
+    onAudio: (file: File, previous: RecordedPart[], last?: RecordedPart) => void;
     onRecording: (value: boolean) => void;
 };
 
-export default function Dictation({ visible, manualTranslation, busy, options, update, onAudio, onRecording }: Props) {
+export default function Dictation({ visible, busy, options, update, onAudio, onRecording }: Props) {
     const { t } = useUI();
-    const [profile, setProfile] = useState(Object.keys(presets)[0]);
-    const [newName, setNewName] = useState("");
-    const [profiles, setProfiles] = useState(presets);
+    const [stopOnPause, setStopOnPause] = useState(false);
+    const [live, setLive] = useState(false);
+    const [partial, setPartial] = useState("");
+    const cut = useRef(false);
+    const hasSignal = useRef(false);
+    const startedAt = useRef(0);
+    const pending = useRef<AbortController>();
+    const meter = useRef<HTMLMeterElement>(null);
     const [models, setModels] = useState<string[]>([]);
     const [rewrite, setRewrite] = useState(false);
     const [mics, setMics] = useState<MediaDeviceInfo[]>([]);
@@ -35,38 +44,17 @@ export default function Dictation({ visible, manualTranslation, busy, options, u
     const latest = useRef(onAudio);
     latest.current = onAudio;
 
-    function save(key: string, value: VoiceOptions, remove?: string) {
-        const next = { ...profiles, [key]: value };
-        if (remove) delete next[remove];
-        setProfiles(next);
-        setProfile(key);
-        update(value);
-        try {
-            localStorage.setItem(storageKey, JSON.stringify({ key, profiles: next }));
-        } catch { setIssue("Enregistrement du profil impossible dans ce navigateur."); }
-    }
-
     useEffect(() => {
         if (!visible) return;
+        try { localStorage.removeItem(storageKey); } catch {}
         setSecure(!!navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== "undefined");
         let active = true;
         fetch("/api/dictation").then(r => r.json()).then(data => {
             if (!active) return;
             setModels(data.models);
             setRewrite(data.rewrite);
-            let saved: { key: string, profiles: Record<string, VoiceOptions> } | undefined;
-            try { saved = JSON.parse(localStorage.getItem(storageKey) || "null"); } catch {}
-            const all = { ...presets, ...saved?.profiles };
-            const key = saved && Object.keys(all).includes(saved.key) ? saved.key : Object.keys(presets)[0];
-            const restored = Object.fromEntries(Object.entries(all).map(([name, value]) => {
-                const config = { ...value, ...saved?.profiles?.[name] };
-                if (!data.models.includes(config.model)) config.model = data.models[0] || "tiny";
-                if (!data.rewrite) config.style = "off";
-                return [name, config];
-            }));
-            setProfiles(restored);
-            setProfile(key);
-            update(restored[key]);
+            if (!data.models.includes(options.model) || (!data.rewrite && options.style !== "off"))
+                update({ ...options, model: preferredModel(data.models), ...(!data.rewrite && { style: "off" }) });
         }).catch(() => setIssue("Liste des modèles indisponible."));
         return () => { active = false; };
     }, [update, visible]);
@@ -82,6 +70,9 @@ export default function Dictation({ visible, manualTranslation, busy, options, u
 
     function cancel() {
         token.current++;
+        pending.current?.abort();
+        cut.current = false;
+        setPartial("");
         const current = recorder.current;
         if (current && current.state !== "inactive") current.stop();
         current?.stream.getTracks().forEach(track => track.stop());
@@ -111,6 +102,41 @@ export default function Dictation({ visible, manualTranslation, busy, options, u
         return () => clearInterval(tick);
     }, [state]);
 
+    useEffect(() => {
+        const current = recorder.current;
+        if (!current || state !== "recording" || !window.AudioContext) return;
+        const context = new AudioContext();
+        const analyser = context.createAnalyser();
+        analyser.fftSize = 2048;
+        context.createMediaStreamSource(current.stream).connect(analyser);
+        const samples = new Float32Array(analyser.fftSize);
+        let lastSpeech = 0;
+        let started = performance.now();
+        let voiced = 0;
+        const tick = setInterval(() => {
+            analyser.getFloatTimeDomainData(samples);
+            let peak = 0, power = 0;
+            samples.forEach(x => { peak = Math.max(peak, Math.abs(x)); power += x * x; });
+            if (meter.current) meter.current.value = peak;
+            if (peak > 0.0001) hasSignal.current = true;
+            if (power / samples.length > 0.00015) {
+                lastSpeech = performance.now();
+                voiced++;
+            }
+            // Split only at a natural boundary. Avoid sending the same audio twice.
+            if (performance.now() - startedAt.current < 295000 && live && !stopOnPause && voiced >= 4 && performance.now() - started > 8000 &&
+                performance.now() - lastSpeech >= 750 && current.state === "recording") {
+                cut.current = true;
+                current.stop();
+                voiced = 0;
+                started = performance.now();
+            }
+            if (stopOnPause && voiced >= 4 && performance.now() - lastSpeech >= 1800 &&
+                current.state === "recording") current.stop();
+        }, 100);
+        return () => { clearInterval(tick); void context.close(); };
+    }, [state, stopOnPause, live]);
+
     async function start(listOnly = false) {
         const id = ++token.current;
         setIssue("");
@@ -118,8 +144,10 @@ export default function Dictation({ visible, manualTranslation, busy, options, u
         onRecording(true);
         let stream: MediaStream | undefined;
         try {
-            stream = await navigator.mediaDevices.getUserMedia({ audio: !listOnly && options.mic ?
-                { deviceId: { exact: options.mic } } : true });
+            stream = await navigator.mediaDevices.getUserMedia({ audio: listOnly ? true : {
+                ...(options.mic && { deviceId: { exact: options.mic } }),
+                channelCount: 1, echoCancellation: false, noiseSuppression: false, autoGainControl: false
+            } });
             await refresh();
             if (id !== token.current || listOnly) {
                 stream.getTracks().forEach(t => t.stop());
@@ -129,24 +157,48 @@ export default function Dictation({ visible, manualTranslation, busy, options, u
             const mimeType = ["audio/webm;codecs=opus", "audio/ogg;codecs=opus", "audio/mp4"]
                 .find(type => MediaRecorder.isTypeSupported(type));
             if (!mimeType) throw new Error();
-            const current = new MediaRecorder(stream, { mimeType, audioBitsPerSecond: 64000 });
+            const current = new MediaRecorder(stream, { mimeType, audioBitsPerSecond: 128000 });
             recorder.current = current;
             const parts: Blob[] = [];
+            const previous: RecordedPart[] = [];
+            let wait = Promise.resolve();
+            const controller = new AbortController();
+            pending.current = controller;
+            const ext = mimeType.includes("ogg") ? "ogg" : mimeType.includes("mp4") ? "m4a" : "webm";
             current.ondataavailable = event => { if (event.data.size) parts.push(event.data); };
             current.onerror = () => {
                 if (id === token.current) { cancel(); setIssue("Enregistrement interrompu."); }
             };
             current.onstop = () => {
-                current.stream.getTracks().forEach(t => t.stop());
                 if (id !== token.current) return;
+                const file = new File(parts.splice(0), "dictee." + ext, { type: mimeType });
+                if (cut.current && file.size) {
+                    cut.current = false;
+                    hasSignal.current = false;
+                    try { current.start(1000); }
+                    catch { cancel(); setIssue("Enregistrement interrompu."); return; }
+                    const result = wait.then(() => post("/api/transcribe?language=auto&model=" + options.model,
+                        file, "application/octet-stream", controller.signal)).catch(() => null);
+                    previous.push({ file, result });
+                    wait = result.then(value => {
+                        if (id === token.current && recorder.current === current && value?.text) setPartial(old => (old + " " + value.text).trim());
+                    });
+                    return;
+                }
+                current.stream.getTracks().forEach(t => t.stop());
+                pending.current = undefined;
                 recorder.current = undefined;
                 setState("idle");
+                setPartial("");
                 onRecording(false);
-                if (!parts.length) return setIssue("Aucun son enregistré.");
-                const ext = mimeType.includes("ogg") ? "ogg" : mimeType.includes("mp4") ? "m4a" : "webm";
-                latest.current(new File(parts, "dictee." + ext, { type: mimeType }));
+                if (!file.size && !previous.length) return setIssue("Aucun son enregistré.");
+                if (previous.length && !hasSignal.current) {
+                    const last = previous.pop()!;
+                    latest.current(last.file, previous, last);
+                } else latest.current(file, previous);
             };
             current.start(1000);
+            startedAt.current = performance.now();
             setElapsed(0);
             setState("recording");
         } catch {
@@ -174,48 +226,31 @@ export default function Dictation({ visible, manualTranslation, busy, options, u
     });
 
     const locked = busy || state !== "idle";
-    function select(label: string, key: "language" | "model" | "style" | "mic", items: Record<string, string>) {
+    function select(label: string, key: "model" | "style" | "mic", items: Record<string, string>) {
         return <FormLabel m={0} fontSize="sm">{t(label)}
             <Select aria-label={t(label)} mt={1} value={options[key]} isDisabled={locked}
-                onChange={event => save(profile, { ...options, [key]: event.target.value })}>
+                onChange={event => update({ ...options, [key]: event.target.value })}>
                 {Object.entries(items).map(([value, name]) => <option key={value} value={value}>{key === "mic" && value ? name : t(name)}</option>)}
             </Select>
         </FormLabel>;
     }
     return <>
         <Grid templateColumns={["1fr", "repeat(2, minmax(0, 1fr))", "repeat(3, minmax(0, 1fr))"]} gap={3}>
-            <FormLabel m={0} fontSize="sm">{t("Profil")}
-                <Select aria-label={t("Profil")} mt={1} value={profile} isDisabled={locked}
-                    onChange={e => save(e.target.value, profiles[e.target.value])}>
-                    {Object.keys(profiles).map(name => <option key={name} value={name}>{presets[name] ? t(name) : name}</option>)}
-                </Select>
-            </FormLabel>
             {select("Modèle local", "model", Object.fromEntries(models.map(id => [id, names[id]])))}
-            {select("Langue parlée", "language", { auto: "Détection automatique", fr: "Français", en: "Anglais" })}
             {select("Reformulation", "style", rewrite ? { off: "Aucune", clear: "Claire", formal: "Professionnelle", concise: "Concise" } : { off: "Aucune" })}
             {secure && select("Microphone", "mic", { "": "Par défaut", ...Object.fromEntries(mics.map(m => [m.deviceId, m.label])) })}
             {secure && <Button alignSelf="end" isDisabled={locked} onClick={() => start(true)}>{t("Lister les micros")}</Button>}
         </Grid>
         <Flex gap={4} wrap="wrap">
             <Checkbox isDisabled={locked} isChecked={options.punctuation}
-                onChange={e => save(profile, { ...options, punctuation: e.target.checked })}>{t("Ponctuation automatique")}</Checkbox>
-            <Checkbox isDisabled={locked || manualTranslation} isChecked={!manualTranslation && options.translate}
-                onChange={e => save(profile, { ...options, translate: e.target.checked })}>{t("Traduire automatiquement")}</Checkbox>
-            {presets[profile] && <Button size="sm" variant="link" isDisabled={locked}
-                onClick={() => save(profile, { ...presets[profile], ...(!rewrite && { style: "off" }) })}>{t("Réinitialiser le profil")}</Button>}
+                onChange={e => update({ ...options, punctuation: e.target.checked })}>{t("Ponctuation automatique")}</Checkbox>
+            {secure && <Checkbox isDisabled={locked || stopOnPause} isChecked={live}
+                onChange={event => setLive(event.target.checked)}>{t("Transcription progressive")}</Checkbox>}
+            {secure && <Checkbox isDisabled={locked || live} isChecked={stopOnPause}
+                onChange={e => setStopOnPause(e.target.checked)}>{t("Arrêt après 1,8 s de silence")}</Checkbox>}
         </Flex>
-        <details>
-            <summary>{t("Gérer mes profils")}</summary>
-            <Flex mt={2} gap={2} wrap="wrap">
-                <Input aria-label={t("Nom du profil")} placeholder={t("Nom du nouveau profil")} maxLength={40}
-                    w="auto" value={newName} onChange={event => setNewName(event.target.value)} />
-                <Button isDisabled={locked || !newName.trim() || newName.trim() in profiles}
-                    onClick={() => { save(newName.trim(), options); setNewName(""); }}>{t("Dupliquer le profil")}</Button>
-                {!presets[profile] && <Button isDisabled={locked} onClick={() =>
-                    save("Dictée fidèle", profiles["Dictée fidèle"], profile)}>{t("Supprimer ce profil")}</Button>}
-            </Flex>
-            <Text fontSize="sm">{t("Les réglages sont enregistrés dans ce navigateur pour chaque profil.")}</Text>
-        </details>
+        {state === "recording" && <meter ref={meter} min={0} max={1} low={0.015} high={0.96} optimum={0.45}
+            style={{ width: "100%" }} aria-label={t("Microphone")} />}
         {options.style !== "off" && <Text fontSize="sm">{t("Reformulation avec Qwen sur le serveur local. Vérifiez le résultat avec la transcription brute.")}</Text>}
         {secure ? <Flex gap={3} wrap="wrap" align="center">
             {state === "idle" ? <Button colorScheme="lingva" leftIcon={<FaMicrophone />} isDisabled={busy}
@@ -228,6 +263,7 @@ export default function Dictation({ visible, manualTranslation, busy, options, u
             <Text fontSize="sm" role="status">{state === "asking" ? t("Autorisation du micro…") :
                 state === "recording" ? "● " + t("Enregistrement") + " · " + elapsed + " s / 300 s" : t("Alt + Maj + R · Échap pour annuler")}</Text>
         </Flex> : <Text fontSize="sm">{t("La dictée requiert HTTPS ou localhost et un navigateur compatible. L’import audio reste disponible.")}</Text>}
+        {partial && <Text role="status">{partial}</Text>}
         {issue && <Text role="alert">{t(issue)}</Text>}
     </>;
 }

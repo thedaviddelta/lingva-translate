@@ -411,7 +411,7 @@ const Page: NextPage<Props> = (props) => {
                     />
                 </Stack>
                 {[1, 2].map(index => <div key={index} hidden={mode !== index} style={{ width: "100%" }}>
-                    <LocalDocument revision={revisions[index === 1 ? documentEngine ?? engine : engine]}
+                    <LocalDocument targets={languageList.target} revision={revisions[index === 1 ? documentEngine ?? engine : engine]}
                         engine={index === 1 ? documentEngine ?? engine : engine}
                         visible={mode === index} kind={index === 2 ? "audio" : "document"}
                         source={index === 1 ? documentLanguages.source : source}

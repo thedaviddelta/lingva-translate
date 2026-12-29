@@ -45,6 +45,9 @@ def check_required(required, pairs):
 def prepare():
     required, limited = selection()
     installed = installed_models()
+    if os.environ.get("LINGVA_OFFLINE") == "1":
+        check_required(required, installed)
+        return
     try:
         package.update_package_index()
         available = [model for model in package.get_available_packages() if all(pair(model))]

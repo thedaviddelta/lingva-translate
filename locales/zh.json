@@ -1,4 +1,11 @@
 {
+  "Reprise locale": "在浏览器中保留译文，用同一文件继续（24 小时）",
+  "Effacer les reprises": "删除所有进度",
+  "Transcription progressive": "分段转写",
+  "Historique temporaire": "临时历史记录",
+  "Pause": "暂停",
+  "Inactivité": "空闲时间",
+  "Arrêt après 1,8 s de silence": "静音 1.8 秒后停止",
   "Choisissez un livre EPUB ou utilisez « Traduire des fichiers ».": "选择 EPUB 或使用 Translate 文件。",
   "Livre vide ou supérieur à 64 Mio.": "书籍为空或超过 64 MiB。",
   "Archive EPUB illisible ou endommagée.": "EPUB 存档无法读取或已损坏。",
@@ -294,5 +301,17 @@
   "Supprimer ce modèle": "移除此模型",
   "Choisir un fichier audio": "选择音频文件",
   "Choisir un document": "选择文档",
-  "Choisir un EPUB": "选择 EPUB"
+  "Choisir un EPUB": "选择 EPUB",
+  "Aperçu abrégé. La traduction et l’export couvrent tout le document.": "仅预览部分内容。翻译和导出涵盖整个文档。",
+  "Afficher tout le texte": "显示全文",
+  "Réduire l’aperçu": "收起预览",
+  "Installer depuis le serveur": "从服务器安装",
+  "Choisissez les versions à installer. Un seul modèle NLLB est chargé à la fois.": "选择要安装的版本。每次只加载一个 NLLB 模型。",
+  "Reconnaissance vocale": "语音识别",
+  "Synthèse vocale": "语音合成",
+  "Cœurs CPU": "CPU 核心数",
+  "Homme": "男声",
+  "Femme": "女声",
+  "Utiliser": "使用",
+  "Voix partagées": "共享语音"
 }

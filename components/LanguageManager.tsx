@@ -1,3 +1,5 @@
+import Performance from "./Performance";
+import PiperSettings from "./PiperSettings";
 import { useUI } from "../locales";
 import { useEffect, useState } from "react";
 import { SettingsIcon } from "@chakra-ui/icons";
@@ -77,7 +79,7 @@ function Settings({ onClose }: { onClose: () => void }) {
                                 <Button type="submit" size="sm" colorScheme="lingva" isDisabled={!password || sending}>{t("Déverrouiller")}</Button>
                             </Stack>)}
                         {error && <Text role="alert">{translateError(error)}</Text>}
-                        {profiles ? <EngineForm password={password} profiles={profiles} update={setProfiles} /> : <AvailableEngines />}
+                        {profiles ? <><EngineForm password={password} profiles={profiles} update={setProfiles} /><Performance password={password} /><PiperSettings password={password} /></> : <AvailableEngines />}
                     </Stack>
                 </ModalBody>
             </ModalContent>

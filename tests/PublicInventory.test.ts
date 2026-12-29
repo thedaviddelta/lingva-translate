@@ -9,7 +9,7 @@ it("publishes only configured model names without credentials or endpoints", asy
         custom: { url: "", model: "unavailable" }, lmstudio: { url: "http://internal", model: "" }
     });
     const res = { setHeader: jest.fn(), json: jest.fn() };
-    list({ method: "GET" } as any, res as any);
+    await list({ method: "GET" } as any, res as any);
     expect(res.setHeader).toHaveBeenCalledWith("Cache-Control", "no-store");
     expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ ollama: "configured" }));
     expect(Object.keys(res.json.mock.calls[0][0])).not.toContain("custom");

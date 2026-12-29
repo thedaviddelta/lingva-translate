@@ -1,3 +1,5 @@
+import { isNllb } from "@utils/nllbVersions";
+import { nllbResponse } from "@utils/nllb";
 import { textLimit } from "@utils/limits";
 import { googleResponse } from "@utils/googleLegacy";
 import { llmResponse } from "@utils/llm";
@@ -18,6 +20,7 @@ export default async function text(req: NextApiRequest, res: NextApiResponse) {
         !isValidCode(source, LanguageType.SOURCE) || !isValidCode(target, LanguageType.TARGET))
         return res.status(400).json({ error: "Langues ou texte invalides." });
     const { engine = "libretranslate", context } = req.body;
+    if (isNllb(engine)) return nllbResponse(res, source, target, query, engine);
     if (engine === "google-scraper")
         return googleResponse(res, source, target, query, req.body.googleConfirmed);
     if (engine !== "libretranslate")
@@ -25,6 +28,7 @@ export default async function text(req: NextApiRequest, res: NextApiResponse) {
 
     try {
         const { translation, info } = await getEnrichedTranslation(source, target, query);
+        if (req.body.deferAudio === true) return res.json({ translation, info, audio: {} });
         const detected = source === "auto" ? info?.detectedSource : source;
         const [original, result] = await Promise.all([
             detected && detected !== "auto" ?

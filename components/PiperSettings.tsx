@@ -1,0 +1,52 @@
+import { useEffect, useState } from "react";
+import { Button, Stack, Text, Wrap } from "@chakra-ui/react";
+import { useUI } from "../locales";
+
+type Voice = { name: string, lang: string, male: boolean, bundled: boolean, size: number, selected: boolean, installed: boolean, online: boolean };
+export default function PiperSettings({ password }: { password: string }) {
+    const { t, locale, language } = useUI();
+    const [items, setItems] = useState<Voice[]>([]);
+    const [busy, setBusy] = useState(false);
+    const [failed, setFailed] = useState(false);
+    async function change(action: string, name = "") {
+        if (action === "remove" && !window.confirm(t("Supprimer") + " " + name.split(":")[0] +
+            (name.includes(":") ? " · " + t("Voix partagées") + " (♀ + ♂)" : "") + " ?")) return;
+        setBusy(true);
+        setFailed(false);
+        try {
+            const response = await fetch("/api/voices", !password ? {} : { method: "POST",
+                headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password, action, name }) });
+            if (!response.ok) throw Error();
+            setItems(await response.json());
+        } catch { setFailed(true); }
+        finally { setBusy(false); }
+    }
+    useEffect(() => { void change("list"); }, [password]);
+    return <Stack spacing={3}>
+        <Button size="sm" isLoading={busy} onClick={() => change("list")}>Piper ↻</Button>
+        {failed && <Text role="alert">{t("Traitement impossible.")}</Text>}
+        {Array.from(new Set(items.map(item => item.lang))).sort((a, b) =>
+            language(a).localeCompare(language(b), locale)).map(lang =>
+            <Stack key={lang} borderTopWidth="1px" pt={2}>
+                <Text fontWeight="bold">{language(lang)}
+                    {items.some(v => v.lang === lang && v.name.includes(":")) && " · " + t("Voix partagées")}
+                </Text>
+                {items.filter(item => item.lang === lang).map(item =>
+                    <Wrap key={item.name} align="center" justify="space-between">
+                        <Text fontSize="sm">{item.male ? t("Homme") : t("Femme")} · {item.name.split("-")[1]} · {(
+                            item.size / 1048576).toLocaleString(locale, { maximumFractionDigits: 1 })} {t("Mio")}</Text>
+                        <Wrap align="center">
+                            {item.selected && <Text fontSize="sm">✓ {t("Par défaut")}</Text>}
+                            {password && !item.selected && <Button size="sm" colorScheme="lingva" variant="outline"
+                                isDisabled={busy || (!item.installed && !item.online)}
+                                onClick={() => change(item.installed ? "select" : "install", item.name)}>
+                                {item.installed ? t("Utiliser") : t("Télécharger")}
+                            </Button>}
+                            {password && item.installed && !item.bundled && (!item.name.includes(":") || item.selected) &&
+                                <Button size="sm" variant="outline" colorScheme="red" isDisabled={busy}
+                                    onClick={() => change("remove", item.name)}>{t("Supprimer")}</Button>}
+                        </Wrap>
+                    </Wrap>)}
+            </Stack>)}
+    </Stack>;
+}

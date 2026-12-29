@@ -1,3 +1,4 @@
+import { isNllb } from "@utils/nllbVersions";
 import { decodeHTMLStrict, decodeXML } from "entities";
 import { unzipSync, zipSync, Zippable } from "fflate";
 import { checkZipDirectory } from "./documents";
@@ -310,11 +311,9 @@ export function epubPlan(bytes: Uint8Array) {
     const cache = new Map<string, string>();
     let lastPair = "";
     let characters = 0;
-    let original = "";
     for (const section of sections) for (const block of section.blocks) {
         const value = phrase(block);
         characters += value.length;
-        if (original.length < 5000) original = (original + (original ? "\n" : "") + value).slice(0, 5000);
     }
 
     async function translate(from: string, target: string, send: Send, progress: Progress, signal: AbortSignal,
@@ -324,13 +323,16 @@ export function epubPlan(bytes: Uint8Array) {
         if (lastPair !== pair) cache.clear();
         lastPair = pair;
         let done = 0;
-        const review: { path: string, original: string, translation: string }[] = [];
+        const review: { path: string }[] = [];
         const output: Zippable = Object.create(null);
         output.mimetype = [files.mimetype, { level: 0 }];
         for (const name of Array.from(names)) if (name !== "mimetype") output[name] = files[name];
         let translatedCharacters = 0;
-        const preview: string[] = [];
         let context = "";
+        // Only repeated names that the translator already retained verbatim.
+        // This set belongs to this single run, never to the user or server.
+        const namesInUse = new Set<string>();
+        const seen = new Set<string>();
         async function translateText(input: string) {
             if (signal.aborted) throw new DOMException("Annulé", "AbortError");
             const key = plain ? input : JSON.stringify([context, input]);
@@ -340,10 +342,16 @@ export function epubPlan(bytes: Uint8Array) {
             for (const piece of pieces) {
                 if (signal.aborted) throw new DOMException("Annulé", "AbortError");
                 if (!letters.test(piece)) { translated.push(piece); continue; }
-                const value = plain ? await send(piece.trim()) :
-                    await send(piece.trim(), useContext ? (context + translated.join("")).slice(-800) : "");
+                const recent = (context + translated.join("")).slice(-800);
+                const names = Array.from(namesInUse).filter(name => piece.includes(name)).slice(0, 8).join(", ");
+                const hint = useContext && !plain && !isNllb(engine) && names ? names.slice(0, 160) + "\n" : "";
+                const prior = useContext ? hint + recent.slice(-(800 - hint.length)) : "";
+                const partialKey = pieces.length > 1 ? JSON.stringify(["partial", piece, plain ? "" : recent]) : "";
+                const value = partialKey && cache.has(partialKey) ? cache.get(partialKey)! :
+                    plain ? await send(piece.trim()) : await send(piece.trim(), prior);
                 if (signal.aborted) throw new DOMException("Annulé", "AbortError");
                 if (!value?.trim()) throw invalid("traduction vide");
+                if (partialKey) cache.set(partialKey, value);
                 translated.push(piece.replace(piece.trim(), () => value.trim()));
             }
             const result = translated.join("");
@@ -360,14 +368,20 @@ export function epubPlan(bytes: Uint8Array) {
                 const marked = plain ? undefined : await markedBlock(block, translateText, chunkSize);
                 const aligned = marked ?? await align(block, translateText);
                 const translated = reconstruct(block, aligned.parts);
+                if (useContext && !plain && !isNllb(engine)) {
+                    for (const word of phrase(block).match(/\p{Lu}\p{Ll}{2,}/gu) || []) {
+                        if (!translated.includes(word)) continue;
+                        if (seen.has(word) && namesInUse.size < 64) namesInUse.add(word);
+                        if (seen.size < 512) seen.add(word);
+                    }
+                }
                 if (useContext) context = (context + "\n" + translated).slice(-800);
-                if (aligned.fallback) review.push({ path, original: phrase(block), translation: translated });
+                if (aligned.fallback) review.push({ path });
                 block.forEach((slot, i) => {
                     const value = slot.text.replace(slot.text.trim(), () => aligned.parts[i]);
                     copy[slot.index] = xmlEscape(value);
                 });
                 translatedCharacters += translated.length;
-                if (preview.length < 80) preview.push(translated);
                 done++;
                 if (done % 40 === 0) await new Promise(resolve => setTimeout(resolve, 0));
             }
@@ -383,7 +397,7 @@ export function epubPlan(bytes: Uint8Array) {
         const zip = zipSync(output, { level: 2 });
         checkZipDirectory(zip, names.size);
         if (zip[8] !== 0 || zip[28] !== 0 || decoder.decode(zip.slice(30, 38)) !== "mimetype") throw invalid("ordre ZIP");
-        return { characters: translatedCharacters, preview: preview.join("\n").slice(0, 5000), data: new Blob([zip], { type: mime }), fallback: review.length, review };
+        return { characters: translatedCharacters, data: new Blob([zip], { type: mime }), fallback: review.length, review };
     }
     const outline = sections.map(({ path, blocks }) => ({ path, count: blocks.length }));
     function breakdown(limit: number) {
@@ -392,5 +406,5 @@ export function epubPlan(bytes: Uint8Array) {
             chunks: blocks.reduce((sum, block) => sum + bookChunks(phrase(block), limit).length, 0)
         }));
     }
-    return { characters, outline, breakdown, title, source, fixed, original, total, chapters: spine.size, translate };
+    return { characters, outline, breakdown, title, source, fixed, total, chapters: spine.size, translate };
 }

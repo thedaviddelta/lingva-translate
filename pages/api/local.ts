@@ -1,3 +1,5 @@
+import { isNllb } from "@utils/nllbVersions";
+import { nllbResponse } from "@utils/nllb";
 import { textLimit } from "@utils/limits";
 import { googleResponse } from "@utils/googleLegacy";
 import { llmResponse } from "@utils/llm";
@@ -19,6 +21,7 @@ export default async function translate(req: NextApiRequest, res: NextApiRespons
         return res.status(400).json({ error: "Langues ou texte invalides." });
 
     const { engine = "libretranslate", context } = req.body;
+    if (isNllb(engine)) return nllbResponse(res, source, target, text, engine);
     if (engine === "google-scraper")
         return googleResponse(res, source, target, text, req.body.googleConfirmed);
     if (engine !== "libretranslate")
