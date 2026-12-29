@@ -2,7 +2,7 @@ import { readFileSync, renameSync, writeFileSync } from "fs";
 import os from "os";
 import path from "path";
 
-export type Limits = { threads: number; idle: number };
+export type Limits = { threads: number; idle: number; auto?: boolean };
 const file = () => path.join(process.env.LINGVA_SETTINGS_DIR || "/home/libretranslate/.local", "performance.json");
 export function availableCpus() {
     const count = (os as typeof os & { availableParallelism?: () => number }).availableParallelism?.() || os.cpus().length || 1;
@@ -19,12 +19,13 @@ export function validLimits(x: Limits) {
 export function limits(): Limits {
     try {
         const value = JSON.parse(readFileSync(file(), "utf8"));
+        if (value.auto === true) value.threads = availableCpus();
         if (validLimits(value)) return value;
     } catch { /* An unconfigured server uses conservative limits. */ }
-    return { threads: Math.min(4, availableCpus()), idle: 90 };
+    return { threads: availableCpus(), idle: 90, auto: true };
 }
-export function saveLimits({ threads, idle }: Limits) {
+export function saveLimits({ threads, idle, auto }: Limits) {
     const dest = file();
-    writeFileSync(dest + ".tmp", JSON.stringify({ threads, idle }), { mode: 0o600 });
+    writeFileSync(dest + ".tmp", JSON.stringify({ threads, idle, ...(auto === true && { auto }) }), { mode: 0o600 });
     renameSync(dest + ".tmp", dest);
 }

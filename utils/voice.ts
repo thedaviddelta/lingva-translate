@@ -2,11 +2,10 @@ export type VoiceOptions = {
     model: string;
     mic: string;
     punctuation: boolean;
-    style: "off" | "clear" | "formal" | "concise";
 };
 
 export const defaults: VoiceOptions = {
-    model: "turbo", mic: "", punctuation: true, style: "off"
+    model: "turbo", mic: "", punctuation: true
 };
 
 export function punctuate(text: string, enabled: boolean) {
@@ -81,4 +80,32 @@ export async function asWav(blob: Blob) {
     const ctx = new OfflineAudioContext(1, 1, 22050);
     const buffer = await ctx.decodeAudioData(await blob.arrayBuffer());
     return monoWav(buffer.getChannelData(0), buffer.sampleRate);
+}
+
+// Keep the session clock across segment boundaries, including the final silence.
+export function dictationClock() {
+    let lastVoice: number | undefined;
+    let frames = 0;
+    let segmentFrames = 0;
+    let previewAt = 0;
+    return (ms: number, loud: boolean, live: boolean, autoStop: boolean) => {
+        if (loud) {
+            if (!segmentFrames) previewAt = ms;
+            lastVoice = ms;
+            frames++;
+            segmentFrames++;
+        }
+        if (lastVoice === undefined || frames < 2) return;
+        const silence = ms - lastVoice;
+        if (autoStop && silence > 5000) return "stop";
+        if (!live || !segmentFrames) return;
+        if (silence >= 500 && ms < 295000) {
+            segmentFrames = 0;
+            return "segment";
+        }
+        if (silence < 500 && ms - previewAt >= 2000) {
+            previewAt = ms;
+            return "preview";
+        }
+    };
 }

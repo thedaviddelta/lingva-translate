@@ -1,10 +1,10 @@
+import Help from "./Help";
+import { DOCUMENT_MIB, MEDIA_BYTES } from "@utils/limits";
 import { isNllb } from "@utils/nllbVersions";
-import Recovery from "./Recovery";
-import { recover } from "@utils/recovery";
 import FilePicker from "./FilePicker";
 import { useUI } from "../locales";
 import CharacterCount from "./CharacterCount";
-import { isValidCode, LanguageType } from "lingva-local";
+import { isValidCode, LanguageType } from "lingva-scraper";
 import { epubPlan } from "@utils/epub";
 import { useMemo, useState } from "react";
 import { download, post, useFileJob } from "@hooks/useFileJob";
@@ -23,7 +23,6 @@ export default function BookTranslation({ sources, revision = 0, engine, source,
     const supportsContext = !isNllb(engine) && engine !== "libretranslate" && engine !== "google-scraper";
     const contextEnabled = supportsContext && useContext;
     const [file, setFile] = useState<File>();
-    const [persist, setPersist] = useState(false);
     const [book, setBook] = useState<ReturnType<typeof epubPlan>>();
     const outline = useMemo(() => book?.breakdown(chunkSize) ?? [], [book, chunkSize]);
     const [chapter, setChapter] = useState("");
@@ -42,7 +41,7 @@ export default function BookTranslation({ sources, revision = 0, engine, source,
         setResume("");
         if (!input) return;
         if (!/\.epub$/i.test(input.name)) throw new Error(t("Choisissez un livre EPUB ou utilisez « Traduire des fichiers »."));
-        if (!input.size || input.size > 64 * 1024 * 1024) throw new Error(t("Livre vide ou supérieur à 64 Mio."));
+        if (!input.size || input.size > MEDIA_BYTES) throw new Error(t("Livre vide ou supérieur à 20 Mio.").replace("20", String(DOCUMENT_MIB)));
         const bytes = new Uint8Array(await input.arrayBuffer());
         signal.throwIfAborted();
         try {
@@ -63,40 +62,37 @@ export default function BookTranslation({ sources, revision = 0, engine, source,
             && sources?.[book.source] ? book.source : source;
         if (from === target) throw new Error(t("Choisissez une langue cible différente de celle du livre."));
         setResume(pair);
-        const recovery = await recover(persist ? file : undefined, pair, signal);
         const output = await book.translate(from, target, async (part, context) => {
             await checkpoint(signal);
-            const send = async () => (await post("/api/local", JSON.stringify({ text: part, engine, googleConfirmed, context, source: from, target }), "application/json", signal, 3)).translation;
-            return recovery ? recovery.passage(part, context || "", send) : send();
+            const send = async () => (await post("/api/local", JSON.stringify({ feature: "books", text: part, engine, googleConfirmed, context, source: from, target }), "application/json", signal, 3)).translation;
+            return send();
         }, (done, total, path) => {
             setChapter(done + " / " + total + " · " + (path || t("Vérification de l’archive")));
             setProgress(Math.floor(done * 100 / total));
         }, signal, engine, { chunkSize, useContext: contextEnabled, revision });
         signal.throwIfAborted();
-        await recovery?.clear();
         setFallback(output.fallback);
         setResult({ pair, ...output });
         setResume("");
     }
 
     return <VStack w="full" align="stretch" spacing={4}>
-        <Text fontSize="sm">{t("EPUB sans DRM · 64 Mio maximum · 200 Mio décompressés · 10 000 entrées maximum")}</Text>
+        <Text fontSize="sm">{t("EPUB sans DRM · 20 Mio maximum · 200 Mio décompressés · 10 000 entrées maximum").replace("20", String(DOCUMENT_MIB))}</Text>
         <FilePicker filename={file?.name} aria-label={t("Livre EPUB")} type="file" p={1} accept=".epub" isDisabled={!!busy}
             onChange={event => {
                 const input = event.target.files?.[0];
                 run("Lecture", signal => select(input, signal), false);
             }} />
         <Stack direction={["column", null, "row"]} align={["stretch", null, "center"]} spacing={4}>
-            <Text as="label" htmlFor="book-size" fontSize="sm">{t("Taille maximale des passages")}</Text>
+            <Help label="Taille maximale des passages"><Text as="label" htmlFor="book-size" fontSize="sm">{t("Taille maximale des passages")}</Text></Help>
             <Select id="book-size" width={["full", null, "auto"]} size="sm" isDisabled={!!busy}
                 value={chunkSize} onChange={event => setChunkSize(Number(event.target.value))}>
                 {[600, 900, 1200].map(n => <option key={n} value={n}>{n.toLocaleString(locale)} {t("caractères")}</option>)}
             </Select>
-            {supportsContext && <Checkbox isChecked={useContext} isDisabled={!!busy}
-                onChange={event => setUseContext(event.target.checked)}>{t("Utiliser le contexte précédent")}</Checkbox>}
+            {supportsContext && <Help label="Utiliser le contexte précédent"><Checkbox isChecked={useContext} isDisabled={!!busy}
+                onChange={event => setUseContext(event.target.checked)}>{t("Utiliser le contexte précédent")}</Checkbox></Help>}
         </Stack>
         {book && <VStack align="stretch" spacing={1}>
-            <Recovery enabled={persist} change={setPersist} busy={!!busy} />
             <Text fontWeight="bold">{book.title || file?.name}</Text>
             <Text fontSize="sm">{book.chapters} {t("documents dans l’ordre de lecture ·")} {book.total} {t("blocs ·")} {outline.reduce((sum, item) => sum + item.chunks, 0)} {t("passages · Langue du livre :")} {book.source ? language(book.source) : t("inconnue")}</Text>
             <details>
@@ -116,14 +112,14 @@ export default function BookTranslation({ sources, revision = 0, engine, source,
                     </div>)}
                 </VStack>
             </details>}
-            {!busy && !persist && resume === pair && <Text fontSize="sm">{t("Reprise disponible tant que ce livre reste ouvert dans cet onglet.")}</Text>}
+            {!busy && resume === pair && <Text fontSize="sm">{t("Reprise disponible tant que ce livre reste ouvert dans cet onglet.")}</Text>}
         </VStack>}
         {book && <Stack direction={["column", null, "row"]} spacing={4}>
             <Text>{t("Original")} · <CharacterCount count={book.characters} /></Text>
             {translation && <Text>{t("Traduction")} · <CharacterCount count={translation.characters} /></Text>}
         </Stack>}
         <Stack direction={["column", null, "row"]}>
-            <Button colorScheme="lingva" isDisabled={!!busy || !book}
+            <Button colorScheme="lingva" isDisabled={!engine || !!busy || !book}
                 onClick={() => run("Traduction", translate)}>{!busy && resume === pair ? t("Reprendre") : t("Traduire")}</Button>
             {busy === "Traduction" && <Button onClick={togglePause}>{t(paused ? "Reprendre" : "Pause")}</Button>}
             {busy && <Button onClick={() => active.current?.abort()}>{t("Annuler")}</Button>}
