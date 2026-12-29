@@ -12,18 +12,24 @@ let error = "";
 export default async function resources(req: NextApiRequest, res: NextApiResponse) {
     res.setHeader("Cache-Control", "no-store");
     const token = process.env.LINGVA_ADMIN_TOKEN || "";
-    if (req.method === "GET") {
+    const admin = req.method === "POST";
+    if (!admin && req.method !== "GET") return res.status(405).end();
+    if (admin && !authorized(req))
+        return res.status(403).json({ error: "Clé d’administration incorrecte." });
+    const { action, id } = req.body ?? {};
+    if (!admin || action === "list") {
         try {
             const { stdout } = await run(python, [script, "list"], { timeout: 15000 });
-            return res.json({ ...JSON.parse(stdout), busy, error, enabled: token.length >= 24 });
+            const inventory = JSON.parse(stdout);
+            if (admin) return res.json({ ...inventory, busy, error, enabled: true });
+            const items = inventory.items
+                .filter((item: { installed: boolean }) => item.installed === true)
+                .map(({ id, size }: { id: string, size: number }) => ({ id, size, installed: true }));
+            return res.json({ items, enabled: token.length >= 24 });
         } catch {
             return res.status(503).json({ error: "Inventaire indisponible sur ce serveur." });
         }
     }
-    if (req.method !== "POST") return res.status(405).end();
-    const { action, id } = req.body ?? {};
-    if (!authorized(req))
-        return res.status(403).json({ error: "Clé d’administration incorrecte." });
     if (typeof id !== "string" || !/^(dict:[a-z]+|model:[a-zA-Z_-]+:[a-zA-Z_-]+)$/.test(id) ||
         !["install", "remove"].includes(action)) return res.status(400).json({ error: "Commande invalide." });
     if (busy) return res.status(409).json({ error: "Une opération est déjà en cours." });

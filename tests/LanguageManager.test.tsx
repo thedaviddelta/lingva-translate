@@ -1,4 +1,4 @@
-import { render, screen } from "./reactUtils";
+import { render, screen, waitFor } from "./reactUtils";
 import userEvent from "@testing-library/user-event";
 import LanguageManager from "@components/LanguageManager";
 import { catalogs } from "../locales";
@@ -9,7 +9,9 @@ it("keeps inventory read-only before unlock and cancels changes before sending t
     const secure = Object.getOwnPropertyDescriptor(window, "isSecureContext");
     Object.defineProperty(window, "isSecureContext", { configurable: true, value: true });
     const confirm = jest.spyOn(window, "confirm").mockReturnValue(false);
-    const fetchMock = jest.fn(async (url: string) => ({ ok: true, json: async () => url === "/api/settings" ? {} : {
+    const fetchMock = jest.fn(async (url: string) => ({ ok: true, json: async () => url === "/api/settings" ? {} :
+        url === "/api/engines" ? { ollama: "sample-model" } :
+        url === "/api/dictation" ? { models: ["tiny"] } : {
         enabled: true, downloads: true, items: [
             { id: "dict:ms", installed: false },
             { id: "model:en:de", installed: true, size: 1048576 }
@@ -21,8 +23,11 @@ it("keeps inventory read-only before unlock and cancels changes before sending t
         const t = document.documentElement.lang === "en" ? catalogs.en : catalogs.fr;
         const button = (name: string) => screen.getByRole("button", { name });
         await user.click(button(t["Paramètres"]));
+        await waitFor(() => expect(screen.getByText(/sample-model/)).toBeVisible());
+        expect(screen.queryByText(/LM Studio/)).toBeNull();
+        expect(screen.queryByLabelText(t["Clé API"])).toBeNull();
         await user.click(button(t["Dictionnaires"]));
-        expect(button(t["Télécharger"])).toBeDisabled();
+        expect(screen.queryByRole("button", { name: t["Télécharger"] })).toBeNull();
         await user.type(screen.getByLabelText(t["Clé d’administration"]), "example");
         await user.click(button(t["Déverrouiller"]));
         await user.click(button(t["Télécharger"]));
@@ -30,7 +35,11 @@ it("keeps inventory read-only before unlock and cancels changes before sending t
         await user.click(button(t["Modèles Argos"]));
         await user.click(button(t["Supprimer"]));
         expect(confirm).toHaveBeenLastCalledWith(expect.stringContaining(t["Supprimer ce modèle"]));
-        expect(fetchMock).toHaveBeenCalledTimes(2);
+        const requests = fetchMock.mock.calls.filter(([url]) => url === "/api/resources");
+        expect(requests).toHaveLength(2);
+        expect(requests[1]).toEqual(["/api/resources", expect.objectContaining({
+            method: "POST", body: JSON.stringify({ action: "list", password: "example" })
+        })]);
     } finally {
         global.fetch = previous;
         confirm.mockRestore();

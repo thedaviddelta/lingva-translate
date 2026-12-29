@@ -80,7 +80,14 @@ const Page: NextPage<Props> = (props) => {
         const refresh = (event?: Event) => {
             const id = (event as CustomEvent<string> | undefined)?.detail;
             if (id) setRevisions(old => ({ ...old, [id]: (old[id] || 0) + 1 }));
-            fetch("/api/engines").then(r => r.json()).then(setModels).catch(() => setModels({}));
+            fetch("/api/engines").then(r => r.json()).then(available => {
+                setModels(available);
+                if (!id || available[id]) return;
+                const reset = (current?: string) => current === id ? "libretranslate" : current;
+                setEngine(current => reset(current)!);
+                setDocumentEngine(reset);
+                setBookEngine(reset);
+            }).catch(() => setModels({}));
         };
         refresh();
         window.addEventListener("lingva-engines", refresh);
@@ -316,8 +323,9 @@ const Page: NextPage<Props> = (props) => {
                         <option value="libretranslate">{t("LibreTranslate · local")}</option>
                         {models["google-scraper"] && <option value="google-scraper">{t("Google Traduction · en ligne")}</option>}
                         {Object.entries({ ollama: "Ollama", lmstudio: "LM Studio", custom: "API compatible OpenAI" })
-                            .map(([id, name]) => <option key={id} value={id} disabled={!models[id]}>
-                                {t(name)} · {models[id] || t("non configuré")}
+                            .filter(([id]) => models[id])
+                            .map(([id, name]) => <option key={id} value={id}>
+                                {t(name)} · {models[id]}
                             </option>)}
                     </select></label>
                 </Wrap>}
