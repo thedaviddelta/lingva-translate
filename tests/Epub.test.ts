@@ -239,3 +239,12 @@ it("counts the entire book beyond the preview and excludes markup", async () => 
     expect(result.preview).toHaveLength(5000);
     expect(result.characters).toBeGreaterThan(plan.characters);
 });
+
+it("does not reuse EPUB passages after changing models on the same engine", async () => {
+    const plan = epubPlan(book("<p>Hello</p>"));
+    const send = jest.fn(async (value: string) => value === "Hello" ? "Bonjour" : value);
+    await plan.translate("en", "fr", send, jest.fn(), signal(), "ollama");
+    send.mockImplementation(async value => value === "Hello" ? "Salut" : value);
+    const output = await plan.translate("en", "fr", send, jest.fn(), signal(), "ollama", { revision: 1 });
+    expect(output.preview).toContain("Salut");
+});

@@ -16,7 +16,7 @@ const entity = /&[a-zA-Z][a-zA-Z0-9]+;/g;
 const xmlEscape = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const normalized = (s: string) => s.trim().replace(/[\r\n\t ]+/g, " ");
 const elements = (doc: Document, tag: string) => Array.from(doc.getElementsByTagNameNS("*", tag));
-const invalid = (part: string) => new Error("Invalid or unsupported EPUB · " + part);
+const invalid = (part: string) => new Error("EPUB invalide ou non pris en charge · " + part);
 
 function xml(text: string, path: string) {
     // No internal entity declarations. HTML named entities in EPUB 2 are
@@ -233,7 +233,7 @@ function encodeLike(source: Uint8Array, value: string) {
 
 // Prefer complete sentences. Fall back to word boundaries for oversized sentences.
 export function bookChunks(input: string, limit = 1200) {
-    if (![600, 900, 1200].includes(limit)) throw new RangeError("Invalid passage length");
+    if (![600, 900, 1200].includes(limit)) throw new RangeError("Taille de passage invalide");
     const pattern = new RegExp(String.raw`[\s\S]{1,${limit}}(?:\s+|$)|[\s\S]{1,${limit}}`, "gu");
     const chunks: string[] = [];
     let current = "";
@@ -264,16 +264,16 @@ export function epubPlan(bytes: Uint8Array) {
     const read = (path: string) => {
         if (!files[path] || files[path].length > 16 * 1024 * 1024) throw invalid(path);
         try { return new TextDecoder(encoding(files[path]), { fatal: true }).decode(files[path]); }
-        catch { throw invalid(path + " · unreadable XML encoding"); }
+        catch { throw invalid(path + " · encodage XML illisible"); }
     };
     if (read("mimetype") !== mime) throw invalid("mimetype");
-    if (files["META-INF/signatures.xml"]) throw invalid("digital signature");
+    if (files["META-INF/signatures.xml"]) throw invalid("signature numérique");
     const enc = "META-INF/encryption.xml";
     if (files[enc]) {
         const methods = elements(xml(read(enc), enc), "EncryptionMethod");
         const fontMethods = ["http://www.idpf.org/2008/embedding", "http://ns.adobe.com/pdf/enc#RC"];
         if (!methods.length || methods.some(m => !fontMethods.includes(m.getAttribute("Algorithm") || "")))
-            throw invalid("encrypted content");
+            throw invalid("contenu chiffré");
     }
     const container = "META-INF/container.xml";
     const roots = elements(xml(read(container), container), "rootfile");
@@ -301,12 +301,12 @@ export function epubPlan(bytes: Uint8Array) {
             if (path) spine.add(path);
         }
     }
-    if (!spine.size) throw invalid("no XHTML chapters");
+    if (!spine.size) throw invalid("aucun chapitre XHTML");
     // Manifest order need not match reading order.
     const ordered = [...Array.from(content.keys()).filter(p => !spine.has(p)), ...Array.from(spine)];
     const sections = ordered.map(path => section(path, read(path), content.get(path)!));
     const total = sections.reduce((n, s) => n + s.blocks.length, 0);
-    if (!sections.some(s => spine.has(s.path) && s.blocks.length)) throw invalid("no text");
+    if (!sections.some(s => spine.has(s.path) && s.blocks.length)) throw invalid("aucun texte");
     const cache = new Map<string, string>();
     let lastPair = "";
     let characters = 0;
@@ -318,8 +318,9 @@ export function epubPlan(bytes: Uint8Array) {
     }
 
     async function translate(from: string, target: string, send: Send, progress: Progress, signal: AbortSignal,
-        engine = "libretranslate", { chunkSize = 1200, useContext = true } = {}) {
-        const pair = JSON.stringify([engine, from, target, chunkSize, useContext]);
+        engine = "libretranslate", { chunkSize = 1200, useContext = true, revision = 0 } = {}) {
+        const plain = engine === "libretranslate" || engine === "google-scraper";
+        const pair = JSON.stringify([engine, from, target, chunkSize, useContext, revision]);
         if (lastPair !== pair) cache.clear();
         lastPair = pair;
         let done = 0;
@@ -331,18 +332,18 @@ export function epubPlan(bytes: Uint8Array) {
         const preview: string[] = [];
         let context = "";
         async function translateText(input: string) {
-            if (signal.aborted) throw new DOMException("Canceled", "AbortError");
-            const key = engine === "libretranslate" ? input : JSON.stringify([context, input]);
+            if (signal.aborted) throw new DOMException("Annulé", "AbortError");
+            const key = plain ? input : JSON.stringify([context, input]);
             if (cache.has(key)) return cache.get(key)!;
             const pieces = bookChunks(input, chunkSize);
             const translated: string[] = [];
             for (const piece of pieces) {
-                if (signal.aborted) throw new DOMException("Canceled", "AbortError");
+                if (signal.aborted) throw new DOMException("Annulé", "AbortError");
                 if (!letters.test(piece)) { translated.push(piece); continue; }
-                const value = engine === "libretranslate" ? await send(piece.trim()) :
+                const value = plain ? await send(piece.trim()) :
                     await send(piece.trim(), useContext ? (context + translated.join("")).slice(-800) : "");
-                if (signal.aborted) throw new DOMException("Canceled", "AbortError");
-                if (!value?.trim()) throw invalid("empty translation");
+                if (signal.aborted) throw new DOMException("Annulé", "AbortError");
+                if (!value?.trim()) throw invalid("traduction vide");
                 translated.push(piece.replace(piece.trim(), () => value.trim()));
             }
             const result = translated.join("");
@@ -356,7 +357,7 @@ export function epubPlan(bytes: Uint8Array) {
             if (language.length) copy[language[0]] = target.replace("_", "-");
             for (const block of blocks) {
                 progress(done, total, path);
-                const marked = engine === "libretranslate" ? undefined : await markedBlock(block, translateText, chunkSize);
+                const marked = plain ? undefined : await markedBlock(block, translateText, chunkSize);
                 const aligned = marked ?? await align(block, translateText);
                 const translated = reconstruct(block, aligned.parts);
                 if (useContext) context = (context + "\n" + translated).slice(-800);
@@ -374,14 +375,14 @@ export function epubPlan(bytes: Uint8Array) {
             xml(result, path);
             // Check every original tag, comment, CDATA block and attribute literally.
             if (copy.some((value, i) => tokens[i].startsWith("<") && value !== tokens[i]))
-                throw invalid(path + " · markup changed");
+                throw invalid(path + " · balisage modifié");
             output[path] = encodeLike(files[path], result);
         }
         progress(done, total, "");
-        if (signal.aborted) throw new DOMException("Canceled", "AbortError");
+        if (signal.aborted) throw new DOMException("Annulé", "AbortError");
         const zip = zipSync(output, { level: 2 });
         checkZipDirectory(zip, names.size);
-        if (zip[8] !== 0 || zip[28] !== 0 || decoder.decode(zip.slice(30, 38)) !== "mimetype") throw invalid("ZIP entry order");
+        if (zip[8] !== 0 || zip[28] !== 0 || decoder.decode(zip.slice(30, 38)) !== "mimetype") throw invalid("ordre ZIP");
         return { characters: translatedCharacters, preview: preview.join("\n").slice(0, 5000), data: new Blob([zip], { type: mime }), fallback: review.length, review };
     }
     const outline = sections.map(({ path, blocks }) => ({ path, count: blocks.length }));

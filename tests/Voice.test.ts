@@ -8,11 +8,11 @@ it("keeps numbers and sentence boundaries during punctuation", () => {
 });
 
 it("keeps rewriting and translation opt-in", () => {
-    expect(presets["Verbatim dictation"]).toMatchObject({ style: "off", translate: false });
-    expect(presets["Email"].style).toBe("formal");
+    expect(presets["Dictée fidèle"]).toMatchObject({ style: "off", translate: false });
+    expect(presets["Courriel"].style).toBe("formal");
     expect(presets["Notes"].style).toBe("concise");
-    expect(presets["Subtitles"].punctuation).toBe(false);
-    expect(presets["Translation"].translate).toBe(true);
+    expect(presets["Sous-titres"].punctuation).toBe(false);
+    expect(presets["Traduction"].translate).toBe(true);
 });
 
 function response() {

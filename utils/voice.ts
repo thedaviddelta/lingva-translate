@@ -12,11 +12,11 @@ export const defaults: VoiceOptions = {
 };
 
 export const presets: Record<string, VoiceOptions> = {
-    "Verbatim dictation": defaults,
+    "Dictée fidèle": defaults,
     "Notes": { ...defaults, style: "concise" },
-    "Email": { ...defaults, style: "formal" },
-    "Subtitles": { ...defaults, punctuation: false },
-    "Translation": { ...defaults, translate: true }
+    "Courriel": { ...defaults, style: "formal" },
+    "Sous-titres": { ...defaults, punctuation: false },
+    "Traduction": { ...defaults, translate: true }
 };
 
 export function punctuate(text: string, enabled: boolean) {
