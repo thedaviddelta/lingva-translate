@@ -9,3 +9,8 @@ Provision resources before offline startup. Check model and voice licenses. Remo
 The default limit is 20 MiB per document, book or audio file. Text passages go to the server. EPUB progress lasts only while the tab stays open. Lingva keeps no translation history or persistent IndexedDB passage cache.
 
 On Linux, `bash scripts/compose-auto.sh` selects a deployment profile. On the Intel test host OpenVINO improved Whisper Turbo. Argos, NLLB and Piper use CPU on that host. CUDA and ROCm still need physical GPU validation.
+
+
+## Intel Whisper
+
+Keep the matching CTranslate2 model for fallback. Provision the optional OpenVINO INT8 files separately. For tiny, base and small, use `OpenVINO/whisper-<name>-int8-ov` in `share/openvino-<name>` under the data volume. For Turbo use `OpenVINO/whisper-large-v3-turbo-int8-ov` in `share/openvino-turbo`. Selection is local with no automatic download. Initial GPU loading can be slower.

@@ -6,6 +6,29 @@ from scripts.accelerator import Inference, translator
 
 
 class DeviceTests(unittest.TestCase):
+    @patch.dict(os.environ, LINGVA_OPENVINO="1", LINGVA_WHISPER_MODEL="/models/whisper")
+    def test_whisper_selects_matching_complete_intel_model_only(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from scripts.accelerator import whisper_openvino
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+            def select(name):
+                return whisper_openvino(name, root, root / "extra")
+            for name in ("tiny", "base", "small", "turbo"):
+                folder = root / ("openvino-" + name)
+                folder.mkdir()
+                (folder / "openvino_encoder_model.xml").touch()
+                self.assertIsNone(select(name))
+                for part in ("encoder", "decoder"):
+                    for ext in ("xml", "bin"):
+                        (folder / ("openvino_" + part + "_model." + ext)).touch()
+                self.assertEqual(select(name), folder)
+            self.assertEqual(select("/models/whisper"), root / "openvino-tiny")
+            self.assertIsNone(select("unknown"))
+            with patch.dict(os.environ, LINGVA_OPENVINO="0"):
+                self.assertIsNone(select("turbo"))
+
     def setUp(self):
         self.ct = Mock()
         self.ct.get_cuda_device_count.return_value = 1
