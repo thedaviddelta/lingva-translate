@@ -12,12 +12,19 @@ if [[ "$(id -u)" == 0 ]]; then
             exit 1
         fi
     fi
-    if [[ "${LINGVA_OPENVINO:-0}" == 1 && -c /dev/dri/renderD128 ]]; then
-        render_gid=$(stat -c %g /dev/dri/renderD128)
-        getent group "$render_gid" >/dev/null || groupadd -g "$render_gid" lingva-render
+    for device in /dev/dri/renderD* /dev/kfd /dev/nvidia[0-9]* /dev/nvidiactl /dev/nvidia-uvm; do
+        [[ -c "$device" ]] || continue
+        render_gid=$(stat -c %g "$device")
+        [[ "$render_gid" != 0 ]] || continue
+        getent group "$render_gid" >/dev/null || groupadd -g "$render_gid" "lingva-render-$render_gid"
         usermod -aG "$render_gid" libretranslate
-    fi
+    done
     if [[ "${LINGVA_NLLB:-0}" == 1 ]]; then
+        if [[ ! -e /models/nllb ]]; then
+            mkdir -p /models
+            gosu libretranslate mkdir -p "$model_dir/share/nllb"
+            ln -s "$model_dir/share/nllb" /models/nllb
+        fi
         mkdir -p /models/nllb
         if ! gosu libretranslate test -w /models/nllb; then
             chown 1032:1032 /models/nllb || echo "NLLB directory is read-only" >&2
@@ -27,7 +34,43 @@ if [[ "$(id -u)" == 0 ]]; then
 fi
 # The upstream service account has /nonexistent in /etc/passwd; gosu resets HOME.
 export HOME=/home/libretranslate
+export LINGVA_MANAGED=1
+# Read only numeric settings as the service account. Never evaluate file contents.
+if [[ -f "$model_dir/server.json" ]]; then
+    settings=$(node -e '
+        const values = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
+        for (const [k,v] of Object.entries(values))
+            if (Number.isSafeInteger(v)) console.log(k+"="+v);
+    ' "$model_dir/server.json")
+    while IFS="=" read -r name value; do
+        case "$name" in
+            LINGVA_OFFLINE|LINGVA_MANUAL_DOWNLOADS|LINGVA_ENABLE_GOOGLE_SCRAPER|LINGVA_NLLB|LINGVA_PIPER|LINGVA_OPENVINO|LINGVA_DOCUMENT_MIB|LT_CHAR_LIMIT|ARGOS_INTRA_THREADS|LINGVA_SBD_THREADS|LINGVA_BUILD_CPUS)
+                [[ "$value" =~ ^-?[0-9]+$ ]] && export "$name=$value" ;;
+        esac
+    done <<< "$settings"
+fi
 
+# Preserve the original settings key across upgrades for all GPU backends.
+export LINGVA_OPENVINO="${LINGVA_OPENVINO:-1}"
+if [[ "$LINGVA_OPENVINO" == 0 ]]; then
+    export CUDA_VISIBLE_DEVICES="" HIP_VISIBLE_DEVICES="" ROCR_VISIBLE_DEVICES=""
+else
+    # Probe in a child before exposing an alternative runtime to any worker.
+    if [[ -c /dev/kfd && -d /opt/hip ]]; then
+        hip_libs="/opt/rocm/lib:/opt/rocm/lib/llvm/lib:${LD_LIBRARY_PATH:-}"
+        if LD_LIBRARY_PATH="$hip_libs" PYTHONPATH=/opt/hip /app/venv/bin/python -c 'import ctranslate2 as c; raise SystemExit(not c.get_cuda_device_count())'; then
+            export LD_LIBRARY_PATH="$hip_libs" PYTHONPATH=/opt/hip LINGVA_CT_BACKEND=ROCm
+        else
+            echo "ROCm unavailable, using CPU" >&2
+        fi
+    elif [[ -c /dev/nvidiactl && -d /opt/cuda ]]; then
+        for lib in /opt/cuda/nvidia/*/lib; do export LD_LIBRARY_PATH="$lib:${LD_LIBRARY_PATH:-}"; done
+        if PYTHONPATH=/opt/cuda /app/venv/bin/python -c 'import ctranslate2 as c, onnxruntime as ort; raise SystemExit(not (c.get_cuda_device_count() and "CUDAExecutionProvider" in ort.get_available_providers()))'; then
+            export LINGVA_PIPER_PATH=/opt/cuda
+        fi
+    fi
+fi
+translation_path="${PYTHONPATH:-}"
 nllb_pid=""
 engine_pid=""
 app_pid=""
@@ -74,8 +117,10 @@ case "$LINGVA_TRANSLATION_PROVIDER" in
             # skips installation when any two packages are already installed.
             /app/venv/bin/python /opt/lingva/scripts/prepare-libretranslate.py
             # Keep the startup selection for provisioning, load optional installed pairs too.
+            # Docker preserves /tmp across restarts but assigns a fresh PID namespace.
+            rm -f /tmp/lingva-engine.pid
             export GUNICORN_CMD_ARGS="--pid /tmp/lingva-engine.pid"
-            LT_LOAD_ONLY="" PYTHONPATH="/opt/lingva/scripts/engine:${PYTHONPATH:-}" /app/scripts/entrypoint.sh &
+            LT_LOAD_ONLY="" PYTHONPATH="/opt/lingva/scripts/engine:/opt/lingva/scripts${translation_path:+:$translation_path}" /app/scripts/entrypoint.sh &
             engine_pid=$!
             echo "Waiting for local LibreTranslate (initial model downloads can take time)..."
             deadline=$((SECONDS + ${LIBRETRANSLATE_STARTUP_TIMEOUT:-3600}))
@@ -116,17 +161,18 @@ if [[ "${LINGVA_DICTIONARY_MODE:-off}" == local ]]; then
 fi
 # Docker recreates this writable layer on image or environment changes.
 # Only reuse a completed build on restart of the same container.
-if [[ ! -s .next/BUILD_ID || ! -f .next/lingva-ready || "${LINGVA_FORCE_BUILD:-0}" == 1 ]]; then
+build_limits="${LINGVA_DOCUMENT_MIB:-20}:${LT_CHAR_LIMIT:--1}"
+if [[ ! -s .next/BUILD_ID || "$(cat .next/lingva-ready 2>/dev/null || true)" != "$build_limits" || "${LINGVA_FORCE_BUILD:-0}" == 1 ]]; then
     rm -f .next/lingva-ready
     node node_modules/next/dist/bin/next build
-    touch .next/lingva-ready
+    echo "$build_limits" > .next/lingva-ready
 fi
 if [[ "${LINGVA_PIPER:-0}" == 1 && -d /opt/piper ]]; then
-    PYTHONPATH="/opt/piper:/opt/piper-languages" /app/venv/bin/python scripts/speech.py &
+    PYTHONPATH="/opt/piper:/opt/piper-languages${LINGVA_PIPER_PATH:+:$LINGVA_PIPER_PATH}" /app/venv/bin/python scripts/speech.py &
     speech_pid=$!
 fi
 if [[ "${LINGVA_NLLB:-0}" == 1 ]]; then
-    /app/venv/bin/python scripts/nllb.py &
+    PYTHONPATH="$translation_path" /app/venv/bin/python scripts/nllb.py &
     nllb_pid=$!
 else
     export LINGVA_NLLB=0

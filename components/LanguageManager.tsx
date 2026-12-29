@@ -1,4 +1,6 @@
+import WhisperSettings from "./WhisperSettings";
 import { nllbVersions } from "@utils/nllbVersions";
+import ServerSettings from "./ServerSettings";
 import PiperSettings from "./PiperSettings";
 import Performance from "./Performance";
 import { useUI } from "../locales";
@@ -27,37 +29,6 @@ function watchVersion(engine: string) {
     }
     setTimeout(check, delay);
 }
-
-function AvailableEngines({ whisper = false }: { whisper?: boolean }) {
-    const { t } = useUI();
-    const [models, setModels] = useState<Record<string, string>>();
-    const [voice, setVoice] = useState<string[]>([]);
-    const [failed, setFailed] = useState(false);
-    useEffect(() => {
-        const controller = new AbortController();
-        const read = async (path: string) => {
-            const response = await fetch(path, { signal: controller.signal });
-            if (!response.ok) throw Error();
-            return response.json();
-        };
-        const failure = () => { if (!controller.signal.aborted) setFailed(true); };
-        if (!whisper) read("/api/engines").then(setModels).catch(failure);
-        if (whisper) read("/api/dictation").then(data => setVoice(data.models)).catch(failure);
-        return () => controller.abort();
-    }, [whisper]);
-    if (whisper) return <Text>{t("Modèles disponibles")} · {voice.join(", ") || "—"}</Text>;
-    return <Stack spacing={2}>
-        <Text fontWeight="semibold">{t("Modèles disponibles")}</Text>
-        <Text>{t("LibreTranslate · local")} · Argos</Text>
-        {nllbVersions.filter(v => models?.[v.engine]).map(v => <Text key={v.engine}>{v.name}</Text>)}
-        {models?.["google-scraper"] && <Text>{t("Google Traduction · en ligne")}</Text>}
-        {Object.entries({ ollama: "Ollama", lmstudio: "LM Studio", custom: "API compatible OpenAI" })
-            .map(([id, name]) => models?.[id] && <Text key={id} overflowWrap="anywhere">{t(name)} · {models[id]}</Text>)}
-        {!models && !failed && <Progress isIndeterminate />}
-        {failed && <Text role="alert">{t("Inventaire indisponible.")}</Text>}
-    </Stack>;
-}
-
 
 export default function LanguageManager() {
     const { t } = useUI();
@@ -140,21 +111,20 @@ function Settings({ onClose }: { onClose: () => void }) {
         finally { setSending(false); }
     }
 
-    return <Modal isOpen onClose={onClose} size="xl" scrollBehavior="inside">
+    return <Modal isOpen onClose={onClose} size="4xl" scrollBehavior="inside">
             <ModalOverlay />
             <ModalContent mx={2}>
                 <ModalHeader>{t("Paramètres de Lingva")}</ModalHeader>
                 <Tooltip hasArrow label={t("Fermer")}><ModalCloseButton aria-label={t("Fermer")} /></Tooltip>
+                {profiles && <HStack overflowX="auto" spacing={2} pb={3} mx={6} flexShrink={0}>
+                    {["engines", "model", "dict", "nllb", "whisper", "piper", "server"].map((id, i) => <Button key={id} size="sm" flex="1 0 auto"
+                        colorScheme={kind === id ? "lingva" : "gray"} aria-pressed={kind === id}
+                        onClick={() => { setKind(id); setFilter(""); setError(""); }}>
+                        {[t("Traduction"), t("Modèles Argos"), t("Dictionnaires"), "NLLB", "Whisper", "Piper", t("Serveur")][i]}</Button>)}
+                </HStack>}
                 <ModalBody pb={6}>
                     <Stack spacing={3}>
-                        <Wrap>
-                            {["engines", "model", "nllb", "dict", "whisper", "piper"].map((id, i) => <Button key={id} size="sm"
-                                colorScheme={kind === id ? "lingva" : "gray"} aria-pressed={kind === id}
-                                onClick={() => { setKind(id); setFilter(""); setError(""); }}>
-                                {[t("Traduction"), t("Modèles Argos"), "NLLB", t("Dictionnaires"), "Whisper", "Piper"][i]}</Button>)}
-                        </Wrap>
                         {!profiles && (data?.enabled === false ? <Text>{t("Administration désactivée sur ce serveur.")}</Text> :
-                            !window.isSecureContext ? <Text>{t("Ouvrez Lingva en HTTPS pour administrer le serveur.")}</Text> :
                             <Stack as="form" onSubmit={e => { e.preventDefault(); void unlock(); }}>
                                 <Text fontSize="sm">{t("Déverrouillez les réglages avec la clé d’administration du serveur (LINGVA_ADMIN_TOKEN). La fermeture de cette fenêtre les verrouille.")}</Text>
                                 <Input type="password" autoComplete="off" aria-label={t("Clé d’administration")} placeholder={t("Clé d’administration")}
@@ -162,15 +132,14 @@ function Settings({ onClose }: { onClose: () => void }) {
                                 <Button type="submit" size="sm" colorScheme="lingva" isDisabled={!password || sending}>{t("Déverrouiller")}</Button>
                             </Stack>)}
                         {error && <Text role="alert">{translateError(error)}</Text>}
-                        {kind === "whisper" ? <>
+                        {profiles && (kind === "server" ? <ServerSettings password={password} /> : kind === "whisper" ? <>
                             <Text fontWeight="bold">{t("Reconnaissance vocale")}</Text>
-                            <AvailableEngines whisper />
+                            <WhisperSettings password={password} />
                             {profiles && <Performance password={password} />}
                         </> : kind === "piper" ? <>
                             <Text fontWeight="bold">{t("Synthèse vocale")}</Text>
                             <PiperSettings password={adminKey} />
-                        </> : kind === "engines" ? profiles ? <EngineForm password={password} profiles={profiles} update={setProfiles} /> :
-                            <AvailableEngines /> : <>
+                        </> : kind === "engines" ? <EngineForm password={password} profiles={profiles} update={setProfiles} /> : <>
                         {profiles && <Text fontSize="sm">{kind === "nllb" ?
                             t("Choisissez les versions à installer. Un seul modèle NLLB est chargé à la fois.") :
                             kind === "model" ?
@@ -194,7 +163,7 @@ function Settings({ onClose }: { onClose: () => void }) {
                                     onClick={() => change(item)}>{item.installed ? t("Supprimer") : item.cached ? t("Installer depuis le serveur") : t("Télécharger")}</Button>}
                         </HStack>)}
                         {items?.length === 0 && <Text>{t("Aucun résultat.")}</Text>}
-                        </>}
+                        </>)}
                     </Stack>
                 </ModalBody>
             </ModalContent>

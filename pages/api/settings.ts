@@ -1,3 +1,7 @@
+import { switches, setSwitch } from "@utils/featureSettings";
+import { engineNames } from "@utils/switches";
+import { nllbAvailable } from "@utils/nllb";
+import { runningSettings, saveServer } from "@utils/serverSettings";
 import type { NextApiRequest, NextApiResponse } from "next";
 import { authorized, ids, configFor, publicSettings, save } from "@utils/engineSettings";
 
@@ -7,10 +11,35 @@ export default async function settings(req: NextApiRequest, res: NextApiResponse
     if (!authorized(req)) return res.status(403).json({ error: "Clé d’administration incorrecte." });
     const { action, id } = req.body;
     try {
+        if (action === "installed") return res.json((await nllbAvailable()).map(v => v.engine));
+        if (action === "switches") return res.json(switches());
+        if (action === "toggle" || action === "disable") {
+            const enabled = action === "disable" ? false : req.body.enabled;
+            if (typeof id !== "string" || typeof enabled !== "boolean") return res.status(400).end();
+            if (Object.prototype.hasOwnProperty.call(engineNames, id)) {
+                const installed = ["libretranslate", "google-scraper", ...(await nllbAvailable()).map(v => v.engine)];
+                for (const [name, profile] of Object.entries(publicSettings()))
+                    if (profile.url && profile.model) installed.push(name);
+                const flags = switches();
+                if (enabled && !installed.includes(id))
+                    return res.status(400).json({ error: "Installez ou configurez ce moteur avant de l’activer." });
+                if (!enabled && !installed.some(name => name !== id && flags[name]))
+                    return res.status(400).json({ error: "Gardez au moins un moteur de traduction actif." });
+            }
+            const result = setSwitch(id, enabled);
+            return res.json(action === "disable" ? publicSettings() : result);
+        }
         if (action === "unlock") return res.json(publicSettings());
+        if (action === "server") return res.json(runningSettings());
+        if (action === "saveServer") {
+            if (process.env.LINGVA_MANAGED !== "1") return res.status(409).json({ error: "Docker required" });
+            saveServer(req.body.values);
+            // The Docker supervisor stops the worker processes when Next exits.
+            res.once("finish", () => setTimeout(() => process.exit(0), 750));
+            return res.json({ restarting: true });
+        }
         if (!ids.includes(id)) return res.status(400).end();
         if (action === "reset") save(id);
-        else if (action === "disable") save(id, { url: "", key: "", model: "" });
         else {
             const config = configFor(id, req.body);
             if (action === "models") {
@@ -40,4 +69,3 @@ export default async function settings(req: NextApiRequest, res: NextApiResponse
         return res.status(400).json({ error: "Vérifiez l’adresse HTTP(S), le modèle et les droits du volume de configuration." });
     }
 }
-

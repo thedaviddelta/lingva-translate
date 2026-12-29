@@ -1,3 +1,4 @@
+import { useVoiceRevision } from "./useVoiceRevision";
 import { fullSpeech, asWav } from "@utils/voice";
 import { download } from "@hooks/useFileJob";
 import { useState, useEffect, useRef } from "react";
@@ -9,6 +10,7 @@ declare global {
 }
 
 const useAudioFromBuffer = (bufferArray?: number[], lang?: string, value = "") => {
+    const revision = useVoiceRevision(lang);
     const player = useRef<HTMLAudioElement>();
     const clip = useRef<Blob>();
     const request = useRef<AbortController>();
@@ -26,7 +28,7 @@ const useAudioFromBuffer = (bufferArray?: number[], lang?: string, value = "") =
             }
             clip.current = undefined;
         };
-    }, [bufferArray, lang, value]);
+    }, [bufferArray, lang, value, revision]);
 
     async function playOrSave(format?: "mp3" | "wav") {
         if (state === "loading" || state === "playing") {

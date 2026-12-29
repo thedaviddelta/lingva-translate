@@ -1,55 +1,20 @@
 services:
   lingva:
+    container_name: lingva
+    image: lingva-dev:local
     build:
       context: .
       dockerfile: Dockerfile.local
-      args:
-        WITH_WHISPER: "1"
-        WITH_OPENVINO: "${LINGVA_OPENVINO:-0}"
-        WITH_PIPER: "${LINGVA_PIPER:-1}"
-    image: lingva-dev:local
     restart: unless-stopped
-    cpus: 4
-    mem_limit: "${LINGVA_MEMORY_LIMIT:-8g}"
-    ports:
-      - "${LINGVA_BIND:-127.0.0.1}:8092:3000"
     environment:
-      LINGVA_BUILD_CPUS: "2"
-      LINGVA_PIPER: "${LINGVA_PIPER:-1}"
-      LINGVA_OFFLINE: "${LINGVA_OFFLINE:-0}"
-      LINGVA_WHISPER_MODEL: /models/whisper
-      LINGVA_WHISPER_MODELS: /models/extra
-      LINGVA_SBD_THREADS: "1"
-      ARGOS_INTRA_THREADS: "2"
-      LINGVA_NLLB: "${LINGVA_NLLB:-1}"
-      LINGVA_ENABLE_GOOGLE_SCRAPER: "${LINGVA_ENABLE_GOOGLE_SCRAPER:-0}"
-      NEXT_PUBLIC_LINGVA_MANAGER: "1"
+      site_domain: ""
+      force_default_theme: ""
+      default_source_lang: auto
+      default_target_lang: fr
       LINGVA_ADMIN_TOKEN: "${LINGVA_ADMIN_TOKEN:-}"
-      LINGVA_MANUAL_DOWNLOADS: "${LINGVA_MANUAL_DOWNLOADS:-}"
-      LINGVA_OLLAMA_URL: "${LINGVA_OLLAMA_URL:-}"
-      LINGVA_OLLAMA_MODEL: "${LINGVA_OLLAMA_MODEL:-}"
-      LINGVA_LMSTUDIO_URL: "${LINGVA_LMSTUDIO_URL:-}"
-      LINGVA_LMSTUDIO_MODEL: "${LINGVA_LMSTUDIO_MODEL:-}"
-      LINGVA_LMSTUDIO_KEY: "${LINGVA_LMSTUDIO_KEY:-}"
-      LINGVA_CUSTOM_URL: "${LINGVA_CUSTOM_URL:-}"
-      LINGVA_CUSTOM_MODEL: "${LINGVA_CUSTOM_MODEL:-}"
-      LINGVA_CUSTOM_KEY: "${LINGVA_CUSTOM_KEY:-}"
-      LT_CHAR_LIMIT: "${LT_CHAR_LIMIT:--1}"
-      LINGVA_DOCUMENT_MIB: "${LINGVA_DOCUMENT_MIB:-20}"
-      LT_LOAD_ONLY: en,fr
-      NEXT_PUBLIC_DEFAULT_TARGET_LANG: fr
-      LINGVA_DICTIONARY_LANGUAGES: en,fr
+    ports:
+      - "3000:3000"
     volumes:
       - data:/home/libretranslate/.local
-      - ../models:/models/extra:ro
-      - ../nllb:/models/nllb
-      - ../bench-nllb:/models/nllb-cache:ro
-      - ../whisper:/models/whisper:ro
-      - ../piper:/models/piper:ro
-    logging:
-      options:
-        max-size: "5m"
-        max-file: "2"
 volumes:
   data:
-    name: lingva-local-data

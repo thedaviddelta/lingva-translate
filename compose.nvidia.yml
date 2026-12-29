@@ -1,0 +1,8 @@
+services:
+  lingva:
+    image: lingva-dev:nvidia
+    build:
+      context: .
+      dockerfile: Dockerfile.local
+      target: nvidia
+    gpus: all

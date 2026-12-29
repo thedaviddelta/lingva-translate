@@ -1,14 +1,14 @@
-import { punctuate, defaults, preferredModel, speechChunks } from "../utils/voice";
+import { dictationClock, punctuate, defaults, preferredModel, speechChunks } from "../utils/voice";
 import handler from "../pages/api/transcribe";
-import rewrite from "../pages/api/rewrite";
 
 it("keeps numbers and sentence boundaries during punctuation", () => {
     expect(punctuate("prix : 2.50 euros\nça va ?", true)).toBe("Prix : 2.50 euros.\nÇa va ?");
     expect(punctuate("Prix : 2.50 euros.\nÇa va ?", false)).toBe("Prix 2.50 euros\nÇa va");
 });
 
-it("prefers accurate dictation and keeps rewriting opt-in", () => {
-    expect(defaults).toMatchObject({ style: "off", model: "turbo" });
+it("prefers accurate dictation without rewriting", () => {
+    expect(defaults).toMatchObject({ model: "turbo" });
+    expect(defaults).not.toHaveProperty("style");
     expect(preferredModel(["tiny", "small"])).toBe("small");
 });
 
@@ -20,19 +20,6 @@ it.each([{ model: "../../etc" }, { language: "xx" }, { model: ["tiny", "base"] }
     const res = response();
     await handler({ method: "POST", headers: { "content-type": "application/octet-stream" }, query } as any, res);
     expect(res.status).toHaveBeenCalledWith(400);
-});
-
-it.each([{ style: "constructor", text: "hello" }, { style: "clear", text: "a".repeat(3001) }])("refuses invalid rewrite %#", async body => {
-    const res = response();
-    const old = process.env.LINGVA_OLLAMA_URL;
-    try {
-        process.env.LINGVA_OLLAMA_URL = "http://localhost:11434";
-        await rewrite({ method: "POST", body } as any, res);
-        expect(res.status).toHaveBeenCalledWith(400);
-    } finally {
-        if (old) process.env.LINGVA_OLLAMA_URL = old;
-        else delete process.env.LINGVA_OLLAMA_URL;
-    }
 });
 
 
@@ -47,4 +34,31 @@ it("bounds the queue before accepting another recording", () => {
     const { reserveSpeech, finishSpeech } = require("../utils/whisperWorker");
     expect([reserveSpeech(), reserveSpeech(), reserveSpeech(), reserveSpeech()]).toEqual([true, true, true, false]);
     for (let i = 0; i < 3; i++) finishSpeech();
+});
+
+describe("live dictation timing", () => {
+    it("preserves the silence timer across previews and segment boundaries", () => {
+        const step = dictationClock();
+        expect(step(6000, false, true, true)).toBeUndefined();
+        step(6100, true, true, true);
+        expect(step(6200, true, true, true)).toBeUndefined();
+        expect(step(6699, false, true, true)).toBeUndefined();
+        expect(step(6700, false, true, true)).toBe("segment");
+        expect(step(7000, true, true, true)).toBeUndefined();
+        expect(step(9000, true, true, true)).toBe("preview");
+        expect(step(9500, false, true, true)).toBe("segment");
+        step(10100, true, true, true);
+        expect(step(10600, false, true, true)).toBe("segment");
+        expect(step(15100, false, true, true)).toBeUndefined();
+        expect(step(15101, false, true, true)).toBe("stop");
+    });
+    it("allows independent auto stop and live modes", () => {
+        for (const live of [true, false]) {
+            const step = dictationClock();
+            step(100, true, live, !live);
+            step(200, true, live, !live);
+            expect(step(700, false, live, !live)).toBe(live ? "segment" : undefined);
+            expect(step(5300, false, live, !live)).toBe(live ? undefined : "stop");
+        }
+    });
 });

@@ -13,7 +13,7 @@ const configured = process.env.LT_CHAR_LIMIT || "-1";
 const libreLimit = configured === "-1" ? Infinity : positive(configured, 1, 2147483647);
 export const DOCUMENT_PASSAGE_LIMIT = Math.min(libreLimit, 170000);
 export const DOCUMENT_MIB = positive(process.env.LINGVA_DOCUMENT_MIB, 20, 2048);
-export const REWRITE_LIMIT = 3000;
+export const MEDIA_BYTES = DOCUMENT_MIB * 1024 * 1024;
 
 export function textLimit(engine = "libretranslate") {
     return engine === "libretranslate" ? libreLimit : Infinity;

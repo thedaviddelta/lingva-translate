@@ -1,11 +1,9 @@
 services:
   lingva:
+    image: lingva-dev:intel
     build:
-      args:
-        WITH_OPENVINO: "1"
+      context: .
+      dockerfile: Dockerfile.local
+      target: intel
     devices:
       - /dev/dri/renderD128:/dev/dri/renderD128
-    volumes:
-      - ../openvino-turbo:/models/openvino-turbo:ro
-    environment:
-      LINGVA_OPENVINO: "1"

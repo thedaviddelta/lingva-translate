@@ -1,3 +1,4 @@
+import { switches } from "@utils/featureSettings";
 import type { NextApiRequest, NextApiResponse } from "next";
 import { isValidCode, LanguageType } from "lingva-local";
 import { getPronunciationAudio } from "@utils/speech";
@@ -6,6 +7,7 @@ export const config = { api: { bodyParser: { sizeLimit: "4kb" } } };
 
 export default async function speech(req: NextApiRequest, res: NextApiResponse) {
     res.setHeader("Cache-Control", "no-store");
+    if (!switches().speech) return res.status(403).json({ error: "Fonction désactivée." });
     if (req.method !== "POST") return res.status(405).end();
     if (req.headers["content-type"]?.split(";")[0] !== "application/json") return res.status(415).end();
     if ((process.env.LINGVA_AUDIO_MODE || "local") !== "local" ||
