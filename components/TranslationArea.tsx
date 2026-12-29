@@ -1,3 +1,4 @@
+import { useUI } from "../locales";
 import CharacterCount from "./CharacterCount";
 import { FC } from "react";
 import {
@@ -28,6 +29,7 @@ type Props =  {
 };
 
 const TranslationArea: FC<Props> = ({ value, onChange, onSubmit, readOnly, audio, canCopy, isLoading, pronunciation, countLimit, ...props }) => {
+    const { t } = useUI();
     const { hasCopied, onCopy } = useClipboard(value);
     const { audioExists, isAudioPlaying, onAudioClick } = useAudioFromBuffer(audio);
     const spinnerProps = {
@@ -82,9 +84,9 @@ const TranslationArea: FC<Props> = ({ value, onChange, onSubmit, readOnly, audio
                     <CharacterCount count={value.length} limit={countLimit} />
                     <HStack flexShrink={0}>
                         {canCopy && (
-                            <Tooltip label={hasCopied ? "Copied!" : "Copy to clipboard"}>
+                            <Tooltip hasArrow shouldWrapChildren label={hasCopied ? t("Copied!") : t("Copy to clipboard")}>
                                 <IconButton
-                                    aria-label="Copy to clipboard"
+                                    aria-label={t("Copy to clipboard")}
                                     icon={hasCopied ? <FaCheck /> : <FaCopy />}
                                     onClick={onCopy}
                                     colorScheme="lingva"
@@ -93,9 +95,9 @@ const TranslationArea: FC<Props> = ({ value, onChange, onSubmit, readOnly, audio
                                 />
                             </Tooltip>
                         )}
-                        <Tooltip label={isAudioPlaying ? "Stop audio" : "Play audio"}>
+                        <Tooltip hasArrow shouldWrapChildren label={isAudioPlaying ? t("Stop audio") : t("Play audio")}>
                             <IconButton
-                                aria-label={isAudioPlaying ? "Stop audio" : "Play audio"}
+                                aria-label={isAudioPlaying ? t("Stop audio") : t("Play audio")}
                                 icon={isAudioPlaying ? <FaStop /> : <FaPlay />}
                                 onClick={onAudioClick}
                                 colorScheme="lingva"
@@ -111,7 +113,7 @@ const TranslationArea: FC<Props> = ({ value, onChange, onSubmit, readOnly, audio
                 inset={0}
                 m="auto !important"
                 thickness="3px"
-                label="Loading translation"
+                label={t("Loading translation")}
                 {...spinnerProps}
             />}
         </VStack>

@@ -8,12 +8,12 @@ export async function post(url: string, body: BodyInit, type: string, signal: Ab
     signal.addEventListener("abort", cancel, { once: true });
     const timer = setTimeout(cancel, url === "/api/transcribe" || url.startsWith("/api/transcribe?") ? 190000 : 130000);
     try {
-        const response = await fetch(url, { method: "POST", body, signal: request.signal, headers: { "Content-Type": type } });
+        const response = await fetch(url, { method: "POST", cache: "no-store", body, signal: request.signal, headers: { "Content-Type": type } });
         const data = await response.json().catch(() => null);
-        if (!response.ok || !data) throw new Error(data?.error || "The server did not respond.");
+        if (!response.ok || !data) throw new Error(data?.error || "Le serveur ne répond pas.");
         return data;
     } catch (error) {
-        if (request.signal.aborted && !signal.aborted) throw new Error("The server took too long to respond.");
+        if (request.signal.aborted && !signal.aborted) throw new Error("Délai de réponse du serveur dépassé.");
         throw error;
     } finally {
         clearTimeout(timer);
@@ -51,8 +51,8 @@ export function useFileJob(pair: string) {
         try {
             await action(job.signal);
         } catch (e) {
-            setError(job.signal.aborted ? "Processing was canceled or timed out." :
-                e instanceof Error ? e.message : "Processing failed.");
+            setError(job.signal.aborted ? "Traitement annulé ou délai dépassé." :
+                e instanceof Error ? e.message : "Traitement impossible.");
         } finally {
             pairJob.current = undefined;
             active.current = undefined;

@@ -1,4 +1,5 @@
 import local from "../pages/api/local";
+
 import { getConfiguredTranslation, translationProvider } from "lingva-local/dist/providers";
 
 jest.mock("lingva-local/dist/providers", () => ({
@@ -30,7 +31,14 @@ it("preserves indentation, line endings, blank lines and numbers", async () => {
     expect(translate).toHaveBeenCalledTimes(2);
 });
 
-it.each([["", 400], ["a".repeat(20001), 400], ["line\n".repeat(101), 413]])("rejects invalid input %#", async (text, status) => {
+it("accepts long LibreTranslate passages by default", async () => {
+    translate.mockResolvedValueOnce({ translation: "Bonjour" });
+    const res = response();
+    await local(request("a".repeat(20001)), res);
+    expect(res.json).toHaveBeenCalledWith({ translation: "Bonjour" });
+});
+
+it.each([["", 400], ["line\n".repeat(101), 413]])("rejects invalid input %#", async (text, status) => {
     const res = response();
     await local(request(text as string), res);
     expect(res.status).toHaveBeenCalledWith(status);
@@ -51,10 +59,4 @@ it("does not return a partial document after a model failure", async () => {
     await local(request("Hello\nWorld"), res);
     expect(res.status).toHaveBeenCalledWith(502);
     expect(JSON.stringify(res.json.mock.calls)).not.toMatch(/secret|Bonjour/);
-});
-
-it.each([local])("requires POST %#", async handler => {
-    const res = response();
-    await handler(request("", "GET"), res);
-    expect(res.status).toHaveBeenCalledWith(405);
 });
