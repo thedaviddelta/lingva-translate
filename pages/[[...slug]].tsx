@@ -1,5 +1,7 @@
-import { TEXT_LIMIT } from "@utils/limits";
-import { Text } from "@chakra-ui/react";
+import { useUI } from "../locales";
+import { textLimit, requestTooLarge, requestSizeError, REQUEST_BYTES } from "@utils/limits";
+import { Button, Wrap, Text } from "@chakra-ui/react";
+import { FaRegFileAlt, FaMicrophone, FaBookOpen } from "react-icons/fa";
 import { useRef, useState, useCallback, useEffect, useReducer } from "react";
 import { GetStaticPaths, GetStaticProps, NextPage } from "next";
 import { useRouter } from "next/router";
@@ -17,7 +19,7 @@ import {
 } from "lingva-local";
 import { getEnrichedTranslation, getPronunciationAudio } from "@utils/translationServer";
 import DictionaryDetails from "@components/DictionaryDetails";
-import { HStack, IconButton, Stack, VStack } from "@chakra-ui/react";
+import { Box, Tooltip, HStack, IconButton, Stack, VStack } from "@chakra-ui/react";
 import { FaExchangeAlt } from "react-icons/fa";
 import { HiTranslate } from "react-icons/hi";
 import { useHotkeys } from "react-hotkeys-hook";
@@ -62,12 +64,14 @@ type Props = ({
 }) & { availableLanguages?: AvailableLanguages };
 
 const Page: NextPage<Props> = (props) => {
+    const { t, error: translateError } = useUI();
     const [
         { source, target, query, delayedQuery, translation, isLoading, pronunciation, audio },
         dispatch
     ] = useReducer(langReducer, initialState);
 
-    const lastRequest = useRef("");
+    const engine: string = "libretranslate";
+    const lastRequest = useRef<{ query: string, pair: string }>();
     const [localInfo, setLocalInfo] = useState<TranslationInfo | null>(null);
     const [message, setMessage] = useState("");
     const router = useRouter();
@@ -97,20 +101,32 @@ const Page: NextPage<Props> = (props) => {
     const changeRoute = useCallback(async (customQuery: string, automatic = false) => {
         if (isLoading || router.isFallback)
             return;
-        if (props.type === ResponseType.HOME && props.local && customQuery.length > TEXT_LIMIT) return;
+        if (props.type === ResponseType.HOME && props.local && customQuery.length > textLimit(engine)) return;
         if (!customQuery || customQuery === initialState.query)
             return;
         if (props.type === ResponseType.SUCCESS && customQuery === props.initial.query
          && source === props.initial.source && target === props.initial.target)
             return;
 
-        localSetItem(LanguageType.SOURCE, source);
-        localSetItem(LanguageType.TARGET, target);
+        {
+            localSetItem(LanguageType.SOURCE, source);
+            localSetItem(LanguageType.TARGET, target);
+        }
 
         if (props.type === ResponseType.HOME && props.local) {
-            const key = JSON.stringify({ source, target, query: customQuery });
-            if (automatic && lastRequest.current === key) return;
-            lastRequest.current = key;
+            const pair = JSON.stringify([engine, source, target]);
+            if (automatic && lastRequest.current?.query === customQuery && lastRequest.current.pair === pair) return;
+            lastRequest.current = { query: customQuery, pair };
+            const key = customQuery.length > REQUEST_BYTES ? "" :
+                JSON.stringify({ source, target, query: customQuery });
+            if (!key || requestTooLarge(key)) {
+                setMessage(requestSizeError);
+                setField("translation", "");
+                setLocalInfo(null);
+                setField("audio", {});
+                setField("pronunciation", {});
+                return;
+            }
             setField("isLoading", true);
             setMessage("");
             setLocalInfo(null);
@@ -119,8 +135,9 @@ const Page: NextPage<Props> = (props) => {
             setField("pronunciation", {});
             try {
                 const response = await fetch("/api/text", {
-                    method: "POST", headers: { "Content-Type": "application/json" }, body: key
+                    method: "POST", cache: "no-store", headers: { "Content-Type": "application/json" }, body: key
                 });
+                if (response.status === 413) throw new Error(requestSizeError);
                 const data = await response.json();
                 if (!response.ok) throw new Error(data.error);
                 setLocalInfo(data.info);
@@ -128,7 +145,7 @@ const Page: NextPage<Props> = (props) => {
                 setField("audio", data.audio);
                 setField("pronunciation", data.info?.pronunciation || {});
             } catch (error) {
-                setMessage(error instanceof Error ? error.message : "Translation failed.");
+                setMessage(error instanceof Error ? error.message : t("Traduction impossible."));
             } finally {
                 setField("isLoading", false);
             }
@@ -136,7 +153,7 @@ const Page: NextPage<Props> = (props) => {
         }
         setField("isLoading", true);
         router.push(`/${source}/${target}/${encodeURIComponent(customQuery)}`);
-    }, [isLoading, source, target, props, router, setField]);
+    }, [engine, isLoading, source, target, props, router, setField, t]);
 
     useEffect(() => {
         if (router.isFallback)
@@ -201,8 +218,8 @@ const Page: NextPage<Props> = (props) => {
 
     useToastOnLoad({
         status: "error",
-        title: "Unexpected error",
-        description: props.type === ResponseType.ERROR ? props.errorMsg : undefined,
+        title: t("Unexpected error"),
+        description: props.type === ResponseType.ERROR ? translateError(props.errorMsg) : undefined,
         updateDeps: props.type === ResponseType.ERROR ? props.initial : undefined
     });
 
@@ -229,34 +246,36 @@ const Page: NextPage<Props> = (props) => {
                 <HStack px={[1, null, 3, 4]} w="full">
                     <LangSelect
                         id="source" isDisabled={isLoading}
-                        aria-label="Source language"
+                        aria-label={t("Source language")}
                         value={source}
                         detectedSource={detectedSource}
                         onChange={e => setLanguage(LanguageType.SOURCE, e.target.value)}
                         langs={availableLanguages.source}
                     />
+                    <Tooltip hasArrow shouldWrapChildren label={t("Switch languages")}>
                     <IconButton
-                        aria-label="Switch languages"
+                        aria-label={t("Switch languages")}
                         icon={<FaExchangeAlt />}
                         colorScheme="lingva"
                         variant="ghost"
                         onClick={() => switchLanguages(detectedSource)}
                         isDisabled={!canSwitch}
                     />
+                    </Tooltip>
                     <LangSelect
                         id="target" isDisabled={isLoading}
-                        aria-label="Target language"
+                        aria-label={t("Target language")}
                         value={target}
                         onChange={e => setLanguage(LanguageType.TARGET, e.target.value)}
                         langs={availableLanguages.target}
                     />
                 </HStack>
-                <Stack direction={["column", null, "row"]} w="full">
+                <Stack direction={["column", null, "row"]} w="full" display={"flex"}>
                     <TranslationArea
                         id="query"
-                        countLimit={props.type === ResponseType.HOME && props.local ? TEXT_LIMIT : undefined}
-                        aria-label="Translation query"
-                        placeholder="Text"
+                        countLimit={props.type === ResponseType.HOME && props.local && Number.isFinite(textLimit(engine)) ? textLimit(engine) : undefined}
+                        aria-label={t("Translation query")}
+                        placeholder={t("Text")}
                         value={query}
                         onChange={e => isLoading || setField("query", e.target.value)}
                         onSubmit={() => changeRoute(query)}
@@ -265,16 +284,21 @@ const Page: NextPage<Props> = (props) => {
                         pronunciation={pronunciation.query}
                     />
                     <Stack direction={["row", null, "column"]} justify="center" spacing={3} px={[2, null, "initial"]}>
+                        <Tooltip hasArrow label={t("Traduire le texte saisi")}>
+                        <Box w={["full", null, "auto"]}>
                         <IconButton
-                            aria-label="Translate"
+                            aria-label={t("Translate")}
                             icon={<HiTranslate />}
                             colorScheme="lingva"
                             variant="outline"
                             onClick={() => changeRoute(query)}
-                            isDisabled={isLoading || (props.type === ResponseType.HOME && props.local && query.length > TEXT_LIMIT)}
+                            isDisabled={isLoading || (props.type === ResponseType.HOME && props.local && query.length > textLimit(engine))}
                             w={["full", null, "auto"]}
                         />
+                        </Box>
+                        </Tooltip>
                         <AutoTranslateButton
+
                             isDisabled={isLoading}
                             // runs on effect update
                             onAuto={useCallback(() => changeRoute(delayedQuery, true), [delayedQuery, changeRoute])}
@@ -283,8 +307,8 @@ const Page: NextPage<Props> = (props) => {
                     </Stack>
                     <TranslationArea
                         id="translation"
-                        aria-label="Translation result"
-                        placeholder="Translation"
+                        aria-label={t("Translation result")}
+                        placeholder={t("Translation")}
                         value={translation ?? ""}
                         readOnly={true}
                         lang={transLang}
@@ -294,7 +318,7 @@ const Page: NextPage<Props> = (props) => {
                         pronunciation={pronunciation.translation}
                     />
                 </Stack>
-                {message && <Text role="alert">{message}</Text>}
+                {message && <Text role="alert">{translateError(message)}</Text>}
                 {details && <DictionaryDetails info={details} />}
             </VStack>
         </>

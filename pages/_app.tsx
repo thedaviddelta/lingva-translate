@@ -1,3 +1,4 @@
+import { InterfaceLanguage } from "../locales";
 import { AppProps } from "next/app";
 import { FC } from "react";
 import { ChakraProvider } from "@chakra-ui/react";
@@ -6,9 +7,11 @@ import { Layout } from "@components";
 
 const App: FC<AppProps> = ({ Component, pageProps }) => (
     <ChakraProvider theme={theme}>
-        <Layout>
-            <Component {...pageProps} />
-        </Layout>
+        <InterfaceLanguage>
+            <Layout>
+                <Component {...pageProps} />
+            </Layout>
+        </InterfaceLanguage>
     </ChakraProvider>
 );
 
