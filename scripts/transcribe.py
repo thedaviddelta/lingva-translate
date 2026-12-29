@@ -8,7 +8,7 @@ from pathlib import Path
 import av
 import numpy as np
 from faster_whisper import WhisperModel
-from accelerator import Inference
+from accelerator import Inference, whisper_openvino
 
 LIMIT = int(os.getenv("LINGVA_DOCUMENT_MIB", "20")) * 1024 * 1024
 
@@ -69,12 +69,9 @@ def recognize(signal, model, lang):
 def load(directory):
     if not (Path(directory) / "tokenizer.json").is_file():
         raise ValueError("Missing local model")
-    ov = Path("/home/libretranslate/.local/share/openvino-turbo")
-    if not ov.is_dir():
-        ov = Path("/models/openvino-turbo")
+    ov = whisper_openvino(directory)
     intel = None
-    if (os.getenv("LINGVA_OPENVINO") == "1" and Path(directory).name == "turbo"
-            and (ov / "openvino_encoder_model.xml").is_file()):
+    if ov is not None:
         def intel():
             import openvino_genai
             return openvino_genai.WhisperPipeline(str(ov), "GPU",

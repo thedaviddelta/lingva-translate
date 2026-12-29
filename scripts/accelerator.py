@@ -2,6 +2,23 @@
 import os
 import sys
 from threading import RLock
+from pathlib import Path
+
+
+def whisper_openvino(directory, share=Path("/home/libretranslate/.local/share"), models=Path("/models")):
+    if os.getenv("LINGVA_OPENVINO") != "1":
+        return None
+    name = Path(directory).name
+    if name not in ("tiny", "base", "small", "turbo"):
+        if Path(directory) != Path(os.getenv("LINGVA_WHISPER_MODEL") or "/models/whisper"):
+            return None
+        name = "tiny"
+    for parent in (share, models):
+        folder = parent / ("openvino-" + name)
+        if all((folder / ("openvino_" + part + "_model." + ext)).is_file()
+               for part in ("encoder", "decoder") for ext in ("xml", "bin")):
+            return folder
+    return None
 
 
 def report(engine, backend):
