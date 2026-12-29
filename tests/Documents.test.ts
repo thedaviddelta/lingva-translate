@@ -32,11 +32,12 @@ it("deduplicates repeats and reports progress", async () => {
 });
 
 it("bounds long segments without breaking surrogate pairs", async () => {
-    const text = "😀a ".repeat(10000) + "end";
+    const text = "😀a ".repeat(85000) + "end";
     const parts: string[] = [];
     const result = await translatePlan(textPlan(text), async part => { parts.push(part); return part; }, jest.fn());
     expect(result.preview).toEqual(text);
-    expect(parts.length).toBeGreaterThan(10);
+    expect(parts).toHaveLength(3);
+    expect(parts.every(part => part.length <= 170000)).toBe(true);
 });
 
 it("stops scheduling on cancellation", async () => {
@@ -81,10 +82,51 @@ it("never processes a book or an unknown extension as plain text", () => {
     expect(() => textPlan("some text", "pdf")).toThrow();
 });
 
-it.each(["txt", "srt", "vtt"])("checks the decoded %s character limit before translation", format => {
-    const header = format === "txt" ? "" : format === "srt"
-        ? "1\n00:00:01,000 --> 00:00:02,000\n" : "WEBVTT\n\n00:01.000 --> 00:02.000\n";
-    const value = (header + "Hello").padEnd(500000, "a");
-    expect(() => textPlan(value, format)).not.toThrow();
-    expect(() => textPlan(value + "a", format)).toThrow(/500,000/);
+it("accepts documents above the old cap and checks UTF-8 bytes", () => {
+    expect(textPlan("a".repeat(500001)).segments[0]).toHaveLength(500001);
+    const atLimit = "é".repeat(10 * 1024 * 1024);
+    expect(() => textPlan(atLimit)).not.toThrow();
+    expect(() => textPlan(atLimit + "a")).toThrow(/20 Mio/);
+});
+
+it.each([600, 1200, 20000])("bounds each passage at %i UTF-16 units", async limit => {
+    const text = "a".repeat(limit - 1) + "😀word " + "b".repeat(limit);
+    const send = jest.fn(async (part: string) => part);
+    const result = await translatePlan(textPlan(text), send, jest.fn(), limit);
+    expect(result.preview).toBe(text);
+    expect(send.mock.calls.every(([part]) => part.length <= limit)).toBe(true);
+    expect(send.mock.calls[1][0]).toContain("😀");
+});
+
+it("uses the configured LibreTranslate and document budgets independently", async () => {
+    const original = process.env;
+    try {
+        process.env = { ...original, LT_CHAR_LIMIT: "2500", LINGVA_DOCUMENT_MIB: "1" };
+        const limits = await import("../utils/limits");
+        jest.isolateModules(() => {
+            const configured: typeof limits = require("../utils/limits");
+            const docs: typeof import("../utils/documents") = require("../utils/documents");
+            expect(configured.textLimit("libretranslate")).toBe(2500);
+            expect(configured.passageLimit("libretranslate")).toBe(2500);
+            expect(configured.passageLimit("ollama")).toBe(1200);
+            expect(configured.passageLimit("google-scraper")).toBe(600);
+            expect(configured.splitPassages("a".repeat(5001), configured.DOCUMENT_PASSAGE_LIMIT).map(s => s.length))
+                .toEqual([2500, 2500, 1]);
+            expect(() => docs.textPlan("é".repeat(524288))).not.toThrow();
+            expect(() => docs.textPlan("é".repeat(524289))).toThrow(/1 Mio/);
+        });
+    } finally {
+        process.env = original;
+    }
+});
+
+it("stops a dense file before building millions of browser objects", () => {
+    expect(() => textPlan("a\n".repeat(150000))).toThrow(/fragments/);
+});
+
+it("checks actual UTF-8 bytes including JSON overhead", async () => {
+    const { requestTooLarge, REQUEST_BYTES } = await import("../utils/limits");
+    const payload = "é".repeat(REQUEST_BYTES / 2);
+    expect(requestTooLarge(payload)).toBe(false);
+    expect(requestTooLarge(JSON.stringify({ query: payload }))).toBe(true);
 });

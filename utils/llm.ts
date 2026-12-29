@@ -1,13 +1,7 @@
+import { splitPassages, passageLimit } from "./limits";
 import type { NextApiResponse } from "next";
 
-// URLs and credentials are exclusively provisioned by the administrator.
-export function engines() {
-    return {
-        ollama: { url: process.env.LINGVA_OLLAMA_URL, model: process.env.LINGVA_OLLAMA_MODEL || "qwen3.5:4b", key: undefined },
-        lmstudio: { url: process.env.LINGVA_LMSTUDIO_URL, model: process.env.LINGVA_LMSTUDIO_MODEL, key: process.env.LINGVA_LMSTUDIO_KEY },
-        custom: { url: process.env.LINGVA_CUSTOM_URL, model: process.env.LINGVA_CUSTOM_MODEL, key: process.env.LINGVA_CUSTOM_KEY }
-    };
-}
+import { engines } from "./engineSettings";
 
 export async function generate(engine: string, text: string, source: string, target: string,
     context: string, signal: AbortSignal) {
@@ -44,13 +38,13 @@ export async function generate(engine: string, text: string, source: string, tar
 export async function llmResponse(res: NextApiResponse, engine: string, text: string, source: string,
     target: string, context = "") {
     if (typeof context !== "string" || context.length > 800 || typeof engine !== "string")
-        return res.status(400).json({ error: "Invalid context or engine." });
+        return res.status(400).json({ error: "Contexte ou moteur invalide." });
     const job = new AbortController();
     const cancel = () => job.abort();
     const timer = setTimeout(cancel, 115000);
     res.once("close", cancel);
     try {
-        const parts = text.match(/[\s\S]{1,1200}(?:\s+|$)|[\s\S]{1,1200}/gu)!;
+        const parts = splitPassages(text, passageLimit(engine));
         let translation = "";
         for (const part of parts) {
             if (!/\p{L}/u.test(part)) { translation += part; continue; }
@@ -59,7 +53,7 @@ export async function llmResponse(res: NextApiResponse, engine: string, text: st
         }
         return res.json({ translation, info: null, audio: {} });
     } catch {
-        return res.status(502).json({ error: "Translation incomplete or engine unavailable. Check the model and connection." });
+        return res.status(502).json({ error: "Traduction incomplète ou moteur indisponible. Vérifiez le modèle et la connexion." });
     } finally {
         clearTimeout(timer);
         res.removeListener("close", cancel);

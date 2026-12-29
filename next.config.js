@@ -1,6 +1,7 @@
 const withPWA = require("next-pwa");
 
 module.exports = withPWA({
+    env: { LT_CHAR_LIMIT: process.env.LT_CHAR_LIMIT || "-1", LINGVA_DOCUMENT_MIB: process.env.LINGVA_DOCUMENT_MIB || "20" },
     // Next 12 SWC can zero the ZIP central directory size in minified DOCX exports.
     swcMinify: false,
     ...(process.env.LINGVA_BUILD_CPUS ? { experimental: { cpus: Number(process.env.LINGVA_BUILD_CPUS) } } : {}),

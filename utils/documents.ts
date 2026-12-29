@@ -1,4 +1,4 @@
-import { FILE_TEXT_LIMIT } from "@utils/limits";
+import { DOCUMENT_MIB, splitPassages, DOCUMENT_PASSAGE_LIMIT } from "@utils/limits";
 import { unzipSync, zipSync } from "fflate";
 
 export type DocumentPlan = {
@@ -8,18 +8,35 @@ export type DocumentPlan = {
 };
 
 const letters = /\p{L}/u;
-const invalid = () => new Error("Damaged document or unsupported format.");
+const invalid = () => new Error("Document endommagé ou format non pris en charge.");
+
+function* linesWithSeparators(text: string) {
+    let start = 0;
+    const breaks = /\r\n|\n|\r/g;
+    let match: RegExpExecArray | null;
+    while ((match = breaks.exec(text))) {
+        yield text.slice(start, match.index);
+        yield match[0];
+        start = match.index! + match[0].length;
+    }
+    yield text.slice(start);
+}
 
 export function textPlan(text: string, format = "txt", bom = false): DocumentPlan {
     if (!["txt", "srt", "vtt"].includes(format)) throw invalid();
-    if (!text.trim() || text.includes("\0") || text.length > FILE_TEXT_LIMIT)
-        throw new Error("The text is empty, contains binary data or exceeds 500,000 characters.");
+    if (!text.trim() || text.includes("\0") || new Blob([text]).size > DOCUMENT_MIB * 1024 * 1024)
+        throw new Error(`Texte vide, binaire ou supérieur à ${DOCUMENT_MIB} Mio.`);
     const segments: string[] = [];
     const tokens: (number | string)[] = [];
     const subtitle = format === "srt" || format === "vtt";
     if (format === "vtt" && !/^WEBVTT(?:\s|$)/.test(text)) throw invalid();
     let cue = false, skip = false, count = 0;
-    for (const line of text.split(/(\r\n|\n|\r)/)) {
+    // Iterate instead of allocating an array for every line of a dense file.
+    const lines = linesWithSeparators(text);
+    for (let item = lines.next(); !item.done; item = lines.next()) {
+        const line = item.value;
+        if (tokens.length > 500000)
+            throw new Error("Trop de fragments pour le navigateur. Divisez le document.");
         if (subtitle) {
             if (!line.trim() && !/[\r\n]/.test(line)) cue = skip = false;
             if (!cue && /^(NOTE|STYLE|REGION|WEBVTT)(\s|$)/.test(line)) skip = true;
@@ -104,14 +121,14 @@ export function wordPlan(data: Uint8Array): DocumentPlan {
 
 // Keep a single request in flight so cancellation prevents all subsequent work.
 export async function translatePlan(plan: DocumentPlan, send: (text: string) => Promise<string>,
-    progress: (done: number, total: number) => void) {
+    progress: (done: number, total: number) => void, limit = DOCUMENT_PASSAGE_LIMIT) {
     const cache = new Map<string, string>();
     const result: string[] = [];
     const total = plan.segments.length;
     progress(0, total);
     for (const segment of plan.segments) {
         if (!cache.has(segment)) {
-            const pieces = segment.match(/[\s\S]{1,1200}(?:\s+|$)|[\s\S]{1,1200}/gu)!;
+            const pieces = splitPassages(segment, limit);
             const translated: string[] = [];
             for (const piece of pieces) {
                 if (!letters.test(piece)) translated.push(piece);

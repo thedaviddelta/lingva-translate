@@ -22,9 +22,9 @@ it("loads the layout correctly", async () => {
 
     expect(screen.getByRole("link", { name: /skip to content/i })).toBeEnabled();
     expect(await screen.findByRole("img", { name: /logo/i })).toBeVisible();
-    expect(screen.getByRole("button", { name: /toggle color mode/i })).toBeEnabled();
+    expect(screen.getByRole("button", { name: /switch to (dark|light) mode/i })).toBeEnabled();
     expect(screen.getByRole("link", { name: /github/i })).toBeEnabled();
-    expect(screen.getByText(/\xA9 2021 thedaviddelta & contributors/)).toBeVisible();
+    expect(screen.getByText(/\xA9 2021 thedaviddelta and contributors/)).toBeVisible();
 });
 
 it("switches the page on translate button click", async () => {
@@ -33,7 +33,7 @@ it("switches the page on translate button click", async () => {
 
     const query = screen.getByRole("textbox", { name: /translation query/i });
     await waitFor(() => user.type(query, "Random query"));
-    const translate = screen.getByRole("button", { name: /translate/i });
+    const translate = screen.getByRole("button", { name: /^translate$/i });
     await waitFor(() => user.click(translate));
 
     expect(routerMock.push).toHaveBeenCalledTimes(1);
@@ -44,7 +44,7 @@ it("doesn't switch the page if nothing has changed", async () => {
     const user = userEvent.setup();
     render(<Page type={ResponseType.SUCCESS} initial={initialMock} translation={translationMock} info={simpleInfoMock} audio={audioMock} />);
 
-    const translate = screen.getByRole("button", { name: /translate/i });
+    const translate = screen.getByRole("button", { name: /^translate$/i });
     await waitFor(() => user.click(translate));
 
     expect(routerMock.push).not.toHaveBeenCalled();
@@ -55,7 +55,7 @@ it("stores auto state in localStorage", async () => {
     const user = userEvent.setup();
     render(<Page type={ResponseType.HOME} />);
 
-    const switchAuto = screen.getByRole("button", { name: /switch auto/i });
+    const switchAuto = screen.getByRole("button", { name: /automatic translation/i });
 
     await waitFor(() => user.click(switchAuto));
     expect(localStorageSetMock).toHaveBeenLastCalledWith("isauto", "true");
@@ -69,7 +69,7 @@ it("switches the page on query change if auto is enabled", async () => {
     const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
     render(<Page type={ResponseType.HOME} />);
 
-    const switchAuto = screen.getByRole("button", { name: /switch auto/i });
+    const switchAuto = screen.getByRole("button", { name: /automatic translation/i });
     await waitFor(() => user.click(switchAuto));
     const query = screen.getByRole("textbox", { name: /translation query/i });
     await waitFor(() => user.type(query, "Random query"));
@@ -91,7 +91,7 @@ it("switches the page on language change if auto is enabled", async () => {
     const user = userEvent.setup();
     render(<Page type={ResponseType.SUCCESS} translation={translationMock} initial={initialAutoMock} info={simpleInfoMock} audio={audioMock} />);
 
-    const switchAuto = screen.getByRole("button", { name: /switch auto/i });
+    const switchAuto = screen.getByRole("button", { name: /automatic translation/i });
     await waitFor(() => user.click(switchAuto));
 
     const source = screen.getByRole("combobox", { name: /source language/i });
@@ -108,7 +108,7 @@ it("doesn't switch the page on language change on the start page", async () => {
     const user = userEvent.setup();
     render(<Page type={ResponseType.HOME} />);
 
-    const switchAuto = screen.getByRole("button", { name: /switch auto/i });
+    const switchAuto = screen.getByRole("button", { name: /automatic translation/i });
     await waitFor(() => user.click(switchAuto));
 
     const source = screen.getByRole("combobox", { name: /source language/i });
@@ -124,7 +124,7 @@ it("switches languages & translations", async () => {
     const user = userEvent.setup();
     render(<Page type={ResponseType.SUCCESS} translation={translationMock} initial={initialMock} info={fullInfoMock} audio={audioMock} />);
 
-    const switchAuto = screen.getByRole("button", { name: /switch auto/i });
+    const switchAuto = screen.getByRole("button", { name: /automatic translation/i });
     await waitFor(() => user.click(switchAuto));
 
     const btnSwitch = screen.getByRole("button", { name: /switch languages/i });
@@ -224,7 +224,7 @@ it("isolates EPUB import and book settings from ordinary files", async () => {
 it("offers Google only in the engine selector and waits for explicit translation", async () => {
     const user = userEvent.setup();
     const previous = global.fetch;
-    const fetchMock = jest.fn(async () => ({ json: async () => ({ "google-scraper": "external", ollama: "local" }) }));
+    const fetchMock = jest.fn(async () => ({ json: async () => ({ "google-scraper": "externe", ollama: "local" }) }));
     global.fetch = fetchMock as unknown as typeof fetch;
     try {
         render(<Page type={ResponseType.HOME} local />);
@@ -234,10 +234,10 @@ it("offers Google only in the engine selector and waits for explicit translation
         expect(screen.queryByRole("checkbox", { name: /Google/i })).toBeNull();
         await user.selectOptions(engine, "google-scraper");
         expect(engine).toHaveValue("google-scraper");
-        expect(screen.getByText(/After you confirm/)).toBeVisible();
+        expect(screen.getByText(/legacy scraper/i)).toBeVisible();
         expect(screen.queryByRole("checkbox", { name: /Google/i })).toBeNull();
         await user.selectOptions(engine, "ollama");
-        expect(screen.queryByText(/After you confirm/)).toBeNull();
+        expect(screen.queryByText(/legacy scraper/i)).toBeNull();
         expect(engine).toHaveValue("ollama");
         await user.selectOptions(engine, "libretranslate");
         expect(engine).toHaveValue("libretranslate");
@@ -245,14 +245,7 @@ it("offers Google only in the engine selector and waits for explicit translation
     } finally { global.fetch = previous; }
 });
 
-
-it("keeps local tools out of the default upstream home page", () => {
-    render(<Page type={ResponseType.HOME} />);
-    expect(screen.queryByRole("button", { name: "Translate files" })).toBeNull();
-    expect(screen.queryByLabelText("Engine")).toBeNull();
-});
-
-it("blocks oversized local input without truncation", async () => {
+it("allows more than 20000 characters by default", async () => {
     const { fireEvent } = await import("@testing-library/react");
     const previous = global.fetch;
     const fetchMock = jest.fn(async () => ({ json: async () => ({}) }));
@@ -266,16 +259,15 @@ it("blocks oversized local input without truncation", async () => {
         const value = "a".repeat(20001);
         fireEvent.change(input, { target: { value } });
         expect(input).toHaveValue(value);
-        expect(button).toBeDisabled();
+        expect(button).toBeEnabled();
         expect(document.querySelector('[data-count="20001"]')).toBeVisible();
         expect(fetchMock).not.toHaveBeenCalledWith("/api/text", expect.anything());
     } finally { global.fetch = previous; }
 });
-
 it("keeps all five configured engines independently selectable for text, documents and books", async () => {
     const user = userEvent.setup();
     const previous = global.fetch;
-    const models = { "google-scraper": "external", ollama: "local", lmstudio: "studio", custom: "api" };
+    const models = { "google-scraper": "externe", ollama: "local", lmstudio: "studio", custom: "api" };
     global.fetch = jest.fn(async () => ({ json: async () => models })) as unknown as typeof fetch;
     try {
         render(<Page type={ResponseType.HOME} local />);
@@ -296,3 +288,9 @@ it("keeps all five configured engines independently selectable for text, documen
         }
     } finally { global.fetch = previous; }
 }, 20000);
+
+it("keeps local tools out of the default upstream home page", () => {
+    render(<Page type={ResponseType.HOME} />);
+    expect(screen.queryByRole("button", { name: "Translate files" })).toBeNull();
+    expect(screen.queryByLabelText("Engine")).toBeNull();
+});
