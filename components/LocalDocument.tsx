@@ -75,7 +75,7 @@ export default function LocalDocument({ source, target }: Props) {
             accept={documents.join(",")} isDisabled={!!busy}
             onChange={event => {
                 const input = event.target.files?.[0];
-                run("Reading", signal => select(input, signal));
+                run("Reading", signal => select(input, signal), false);
             }} />
         {word && <Text fontSize="sm">Text preview. The exported DOCX retains its layout.</Text>}
         <Stack direction={["column", null, "row"]}>
