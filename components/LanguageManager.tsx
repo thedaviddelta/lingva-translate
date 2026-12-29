@@ -1,9 +1,39 @@
 import { useUI } from "../locales";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { SettingsIcon } from "@chakra-ui/icons";
 import { EngineForm, Profiles, requestSettings } from "./EngineForm";
 import { Button, Tooltip, IconButton, useColorModeValue, Input, Modal, ModalBody, ModalCloseButton, ModalContent, ModalHeader,
-    ModalOverlay, Stack, Text, useDisclosure } from "@chakra-ui/react";
+    ModalOverlay, Progress, Stack, Text, useDisclosure } from "@chakra-ui/react";
+
+function AvailableEngines() {
+    const { t } = useUI();
+    const [models, setModels] = useState<Record<string, string>>();
+    const [voice, setVoice] = useState<string[]>([]);
+    const [failed, setFailed] = useState(false);
+    useEffect(() => {
+        const controller = new AbortController();
+        const read = async (path: string) => {
+            const response = await fetch(path, { signal: controller.signal });
+            if (!response.ok) throw Error();
+            return response.json();
+        };
+        const failure = () => { if (!controller.signal.aborted) setFailed(true); };
+        read("/api/engines").then(setModels).catch(failure);
+        read("/api/dictation").then(data => setVoice(data.models)).catch(failure);
+        return () => controller.abort();
+    }, []);
+    return <Stack spacing={2}>
+        <Text fontWeight="semibold">{t("Modèles disponibles")}</Text>
+        <Text>{t("LibreTranslate · local")} · Argos</Text>
+        {models?.["google-scraper"] && <Text>{t("Google Traduction · en ligne")}</Text>}
+        {Object.entries({ ollama: "Ollama", lmstudio: "LM Studio", custom: "API compatible OpenAI" })
+            .map(([id, name]) => models?.[id] && <Text key={id} overflowWrap="anywhere">{t(name)} · {models[id]}</Text>)}
+        {voice.length > 0 && <Text>Whisper · {voice.join(", ")}</Text>}
+        {!models && !failed && <Progress isIndeterminate />}
+        {failed && <Text role="alert">{t("Inventaire indisponible.")}</Text>}
+    </Stack>;
+}
+
 
 export default function LanguageManager() {
     const { t } = useUI();
@@ -47,7 +77,7 @@ function Settings({ onClose }: { onClose: () => void }) {
                                 <Button type="submit" size="sm" colorScheme="lingva" isDisabled={!password || sending}>{t("Déverrouiller")}</Button>
                             </Stack>)}
                         {error && <Text role="alert">{translateError(error)}</Text>}
-                        {profiles && <EngineForm password={password} profiles={profiles} update={setProfiles} />}
+                        {profiles ? <EngineForm password={password} profiles={profiles} update={setProfiles} /> : <AvailableEngines />}
                     </Stack>
                 </ModalBody>
             </ModalContent>
