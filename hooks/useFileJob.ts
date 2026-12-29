@@ -36,10 +36,14 @@ export function useFileJob(pair: string) {
     const [progress, setProgress] = useState<number>();
     const active = useRef<AbortController>();
 
-    useEffect(() => () => active.current?.abort(), [pair]);
+    // Reading the source does not depend on the engine or language pair.
+    const pairJob = useRef<AbortController>();
+    useEffect(() => () => pairJob.current?.abort(), [pair]);
+    useEffect(() => () => active.current?.abort(), []);
 
-    async function run(label: string, action: (signal: AbortSignal) => Promise<void>) {
+    async function run(label: string, action: (signal: AbortSignal) => Promise<void>, dependsOnPair = true) {
         const job = new AbortController();
+        pairJob.current = dependsOnPair ? job : undefined;
         active.current = job;
         setBusy(label);
         setError("");
@@ -50,6 +54,7 @@ export function useFileJob(pair: string) {
             setError(job.signal.aborted ? "Processing was canceled or timed out." :
                 e instanceof Error ? e.message : "Processing failed.");
         } finally {
+            pairJob.current = undefined;
             active.current = undefined;
             setBusy("");
         }
