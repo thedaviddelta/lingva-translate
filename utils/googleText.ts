@@ -1,4 +1,4 @@
-import { LangCode, mapGoogleCode } from "lingva-scraper";
+import { LangCode, mapGoogleCode } from "lingva-local";
 import request, { Endpoint } from "lingva-scraper/dist/utils/request";
 
 // Lingva's information RPC already returns the translated sentences. Use it
