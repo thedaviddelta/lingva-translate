@@ -1,30 +1,40 @@
 import { render, screen } from "./reactUtils";
 import userEvent from "@testing-library/user-event";
 import LanguageManager from "@components/LanguageManager";
+import { catalogs } from "../locales";
 
-it("describes shared changes in English and does not send canceled requests", async () => {
+it("keeps inventory read-only before unlock and cancels changes before sending them", async () => {
     const user = userEvent.setup();
     const previous = global.fetch;
+    const secure = Object.getOwnPropertyDescriptor(window, "isSecureContext");
+    Object.defineProperty(window, "isSecureContext", { configurable: true, value: true });
     const confirm = jest.spyOn(window, "confirm").mockReturnValue(false);
-    const fetchMock = jest.fn(async () => ({ ok: true, json: async () => ({
+    const fetchMock = jest.fn(async (url: string) => ({ ok: true, json: async () => url === "/api/settings" ? {} : {
         enabled: true, downloads: true, items: [
             { id: "dict:ms", installed: false },
             { id: "model:en:de", installed: true, size: 1048576 }
         ]
-    }) }));
+    }}));
     global.fetch = fetchMock as unknown as typeof fetch;
     try {
         render(<LanguageManager />);
-        await user.click(screen.getByRole("button", { name: "Manage languages" }));
-        await user.type(await screen.findByLabelText("Admin key"), "example");
-        await user.click(screen.getByRole("button", { name: "Download" }));
-        expect(confirm).toHaveBeenLastCalledWith("Download the Malay dictionary from the internet?");
-        await user.click(screen.getByRole("button", { name: "Argos models" }));
-        await user.click(screen.getByRole("button", { name: "Remove" }));
-        expect(confirm).toHaveBeenLastCalledWith("Remove the English → German model for all users?");
-        expect(fetchMock).toHaveBeenCalledTimes(1);
+        const t = document.documentElement.lang === "en" ? catalogs.en : catalogs.fr;
+        const button = (name: string) => screen.getByRole("button", { name });
+        await user.click(button(t["Paramètres"]));
+        await user.click(button(t["Dictionnaires"]));
+        expect(button(t["Télécharger"])).toBeDisabled();
+        await user.type(screen.getByLabelText(t["Clé d’administration"]), "example");
+        await user.click(button(t["Déverrouiller"]));
+        await user.click(button(t["Télécharger"]));
+        expect(confirm).toHaveBeenLastCalledWith(expect.stringContaining(t["Télécharger ce dictionnaire"]));
+        await user.click(button(t["Modèles Argos"]));
+        await user.click(button(t["Supprimer"]));
+        expect(confirm).toHaveBeenLastCalledWith(expect.stringContaining(t["Supprimer ce modèle"]));
+        expect(fetchMock).toHaveBeenCalledTimes(2);
     } finally {
         global.fetch = previous;
         confirm.mockRestore();
+        if (secure) Object.defineProperty(window, "isSecureContext", secure);
+        else Reflect.deleteProperty(window, "isSecureContext");
     }
 });
