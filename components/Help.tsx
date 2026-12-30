@@ -3,7 +3,7 @@ import { ReactNode, useEffect, useState } from "react";
 import { FaRegQuestionCircle } from "react-icons/fa";
 import { useUI } from "../locales";
 
-export default function Help({ label, children }: { label: string, children: ReactNode }) {
+export default function Help({ label, hint, children }: { label: string, hint?: string, children: ReactNode }) {
     const { t } = useUI();
     const [open, setOpen] = useState(false);
     useEffect(() => {
@@ -25,7 +25,7 @@ export default function Help({ label, children }: { label: string, children: Rea
             }
         }}>
         {children}
-        <Tooltip hasArrow isOpen={open} label={t("help." + label)} maxW="min(21rem, 90vw)" p={3}>
+        <Tooltip hasArrow isOpen={open} label={t(hint ?? "help." + label)} maxW="min(21rem, 90vw)" p={3}>
             <IconButton type="button" aria-label={t("Aide") + " · " + t(label)}
                 icon={<FaRegQuestionCircle />} variant="ghost" size="xs" flexShrink={0}
                 onClick={event => { event.currentTarget.focus(); setOpen(true); }} />

@@ -2,6 +2,7 @@
 import nllb_packages
 import contextlib
 import fcntl
+import transfer
 import json
 import os
 from pathlib import Path
@@ -12,16 +13,13 @@ import sys
 root = Path.home() / ".local/share/argos-translate"
 directory = Path(os.environ["LINGVA_DICTIONARY_DIR"])
 dictionary = runpy.run_path("node_modules/lingva-local/scripts/dictionary.py")
-core = set(os.environ.get("LT_LOAD_ONLY", "").split(","))
-required = set(os.environ.get("LINGVA_DICTIONARY_LANGUAGES", "").split(","))
-online = os.getenv("LINGVA_OFFLINE") != "1" or os.getenv("LINGVA_MANUAL_DOWNLOADS") == "1"
 
 
 def inventory():
     files = {}
     if os.getenv("LINGVA_DICTIONARY_MODE") == "local":
         for code in dictionary["EDITIONS"]:
-            files["dict:" + code] = (directory / (code + ".sqlite3"), code in required)
+            files["dict:" + code] = (directory / (code + ".sqlite3"), False)
     index = root / "index.json"
     # The bundled catalog is available even before the first installation.
     directions = {key for key in download_sizes if key.startswith("model:")}
@@ -32,12 +30,12 @@ def inventory():
                 directions.add(f"model:{a}:{b}")
     for key in sorted(directions):
         _, a, b = key.split(":")
-        files[key] = (None, {a, b} <= core)
+        files[key] = (None, False)
     for meta in (root / "packages").glob("*/metadata.json"):
         data = json.loads(meta.read_text())
         a, b = data.get("from_code"), data.get("to_code")
         if a and b:
-            files[f"model:{a}:{b}"] = (meta.parent, {a, b} <= core)
+            files[f"model:{a}:{b}"] = (meta.parent, False)
     return files
 
 
@@ -58,18 +56,27 @@ def describe():
 
 def change(action, key):
     if key.startswith("nllb:"):
-        return nllb_packages.change(action, key.split(":")[1], online)
+        return nllb_packages.change(action, key.split(":")[1], True)
     path, protected = inventory()[key]
     if action not in ("install", "remove"):
         raise ValueError()
     install = action == "install"
-    if install and (not online or (path and path.exists())):
+    if install and (path and path.exists()):
         raise ValueError()
     if not install and (protected or not path or not path.exists()):
         raise ValueError()
     if key.startswith("dict:"):
         if install:
-            dictionary["install"](directory, key.split(":")[1])
+            # Scope the instrumented reader to the scraper loaded by runpy.
+            from functools import partial
+            install_dict = dictionary["install"]
+            namespace = install_dict.__globals__
+            opener = namespace["urlopen"]
+            try:
+                namespace["urlopen"] = partial(transfer.measured_response, opener)
+                install_dict(directory, key.split(":")[1])
+            finally:
+                namespace["urlopen"] = opener
         else:
             path.unlink()
         return
@@ -85,7 +92,7 @@ def change(action, key):
         for code in (source, target):
             if code in models.list_models():
                 models.get_model_file(code)
-        model.install()
+        transfer.install_argos(package, model)
     else:
         if model.package_path.resolve() != path.resolve():
             raise ValueError()
@@ -105,7 +112,7 @@ def change(action, key):
 
 if __name__ == "__main__":
     if sys.argv[1] == "list":
-        print(json.dumps(dict(items=list(describe()), downloads=online)))
+        print(json.dumps(dict(items=list(describe()), downloads=True)))
     else:
         with open("/tmp/lingva-manager.lock", "a") as lock, contextlib.redirect_stdout(sys.stderr):
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)

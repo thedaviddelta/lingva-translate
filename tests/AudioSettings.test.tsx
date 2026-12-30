@@ -25,7 +25,7 @@ it("shows every permitted CPU count and saves the chosen value", async () => {
 it("selects a shared Piper speaker without a second download", async () => {
     const user = userEvent.setup();
     const api = jest.fn(async (_url: string, _options: RequestInit) => ({
-        ok: true, json: async () => [0, 1].map(id => ({
+        ok: true, json: async () => JSON.parse(String(_options.body)).action === "progress" ? null : [0, 1].map(id => ({
             name: "ja_JP-hi_fi_captain-medium:" + id, lang: "ja", male: !!id,
             selected: !id, installed: true, size: 76753841, online: true
         }))
@@ -33,7 +33,7 @@ it("selects a shared Piper speaker without a second download", async () => {
     global.fetch = api as unknown as typeof fetch;
     render(<PiperSettings password="test" />);
     await user.click(await screen.findByRole("button", { name: "Use" }));
-    expect(JSON.parse(String(api.mock.calls[1][1].body))).toMatchObject({
-        action: "select", name: "ja_JP-hi_fi_captain-medium:1"
-    });
+    expect(api.mock.calls.map(([, options]) => JSON.parse(String(options.body)))).toContainEqual(
+        expect.objectContaining({ action: "select", name: "ja_JP-hi_fi_captain-medium:1" })
+    );
 });

@@ -1,5 +1,6 @@
 """Versioned NLLB packages. Only the pinned files below can be managed."""
 import contextlib
+import transfer
 import hashlib
 import os
 from pathlib import Path
@@ -64,7 +65,7 @@ def locked(version, exclusive=False):
         yield folder
 
 
-def copy_checked(source, dest, size, digest):
+def copy_checked(source, dest, size, digest, meter=None):
     h = hashlib.sha256()
     with dest.open("xb") as out:
         while block := source.read(1024 * 1024):
@@ -72,6 +73,8 @@ def copy_checked(source, dest, size, digest):
                 raise ValueError("Unexpected file size")
             out.write(block)
             h.update(block)
+            if meter:
+                meter.add(len(block))
         if out.tell() != size or h.hexdigest() != digest:
             raise ValueError("Invalid NLLB download")
 
@@ -92,10 +95,12 @@ def change(action, version, online):
         raise ValueError("Invalid installation")
     if shutil.disk_usage(ROOT).free < sum(size for size, _ in files.values()):
         raise OSError("Insufficient space")
+    meter = transfer.Meter(sum(v[0] for v in files.values()), "copy" if cached else "download")
     with tempfile.TemporaryDirectory(dir=ROOT, prefix=".download-") as tmp:
         for name, expected in files.items():
             source = (CACHE / cache / name).open("rb") if cached else urllib.request.urlopen(
                 f"https://huggingface.co/{repo}/{name}?download=true", timeout=90)
             with source:
-                copy_checked(source, Path(tmp) / name, *expected)
+                copy_checked(source, Path(tmp) / name, *expected, meter=meter)
+        meter.report("install")
         Path(tmp).rename(ROOT / version)

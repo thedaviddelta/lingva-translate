@@ -1,3 +1,4 @@
+import Help from "../components/Help";
 import { schedule } from "@utils/scheduler";
 import { languages as menuLanguages, useUI } from "../locales";
 
@@ -502,7 +503,7 @@ const Page: NextPage<Props> = (props) => {
                         speechLang={localSpeech && queryLang !== "auto" ? queryLang : undefined}
                         pronunciation={pronunciation.query}
                     />
-                    <Stack direction={["row", null, "column"]} justify="center" spacing={3} px={[2, null, "initial"]}>
+                    <Stack direction={["row", null, "column"]} flexShrink={0} justify="center" spacing={3} px={[2, null, "initial"]}>
                         <Tooltip hasArrow label={t("Traduire le texte saisi")}>
                         <Box w={["full", null, "auto"]}>
                         <IconButton
@@ -540,7 +541,7 @@ const Page: NextPage<Props> = (props) => {
                 {[1, 2].map(index => flags[index === 1 ? "files" : "audio"] !== false && <div key={index} hidden={mode !== index} style={{ width: "100%" }}>
                     <LocalDocument model={models[index === 1 ? documentEngine ?? engine : engine]} automatic={!manualExternal && flags.automatic !== false} speechEnabled={flags.speech !== false} revision={revisions[index === 1 ? documentEngine ?? engine : engine]}
                         engineControl={index === 2 && mode === 2 && props.type === ResponseType.HOME && props.local && <div>
-                            <FormLabel htmlFor="voice-engine" m={0} minH={6} fontSize="sm">{t("Moteur")}</FormLabel>
+                            <Help label="Moteur"><FormLabel htmlFor="voice-engine" m={0} fontSize="sm">{t("Moteur")}</FormLabel></Help>
                             <Select id="voice-engine" mt={1} value={activeEngine} isDisabled={isLoading}
                                 onChange={event => chooseEngine(event.target.value)}>
                                 {engineOptions}

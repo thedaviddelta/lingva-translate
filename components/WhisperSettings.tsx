@@ -1,3 +1,4 @@
+import { TransferPanel } from "./ResourceStats";
 import { useEffect, useState } from "react";
 import { Button, Stack, Text, Wrap } from "@chakra-ui/react";
 import { useUI } from "../locales";
@@ -24,6 +25,7 @@ export default function WhisperSettings({ password }: { password: string }) {
     }
     useEffect(() => { void change("list"); }, [password]);
     return <Stack>
+        {password && <TransferPanel password={password} endpoint="whisper" active={!!busy} />}
         {failed && <Text role="alert">{t("Traitement impossible.")}</Text>}
         {items.map(item => <Wrap key={item.name} align="center" justify="space-between">
             <Text>{names[item.name]} · {(item.size / 1048576).toLocaleString(locale, { maximumFractionDigits: 1 })} {t("Mio")}</Text>

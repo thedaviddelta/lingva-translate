@@ -1,6 +1,7 @@
 """Install only catalogued Piper voices after verifying both files."""
 import fcntl
 import hashlib
+import transfer
 import json
 import os
 import sys
@@ -10,11 +11,11 @@ from urllib.request import urlopen
 from voice_catalog import MODELS, ROOT, PAIRS, installed, selected, model_path
 
 ROOT.mkdir(exist_ok=True, parents=True)
-online = os.getenv("LINGVA_OFFLINE") != "1" or os.getenv("LINGVA_MANUAL_DOWNLOADS") == "1"
 
 
 def install(key):
     model = MODELS[key]
+    meter = transfer.Meter(sum(v[0] for v in model["files"]))
     with tempfile.TemporaryDirectory(dir=ROOT) as folder:
         for suffix, (size, digest) in zip(("", ".json"), model["files"]):
             dest = Path(folder) / (key + ".onnx" + suffix)
@@ -25,8 +26,10 @@ def install(key):
                         raise ValueError("Invalid size")
                     sha.update(chunk)
                     out.write(chunk)
+                    meter.add(len(chunk))
             if dest.stat().st_size != size or sha.hexdigest() != digest:
                 raise ValueError("Invalid voice")
+        meter.report("install")
         for item in Path(folder).iterdir():
             item.replace(ROOT / item.name)
 
@@ -37,7 +40,7 @@ def change(action, name):
         raise ValueError()
     key = name.split(":")[0]
     choice = ROOT / (lang + ".txt")
-    if action == "install" and online and not installed(name):
+    if action == "install" and not installed(name):
         install(key)
         return
     elif action == "remove" and key in MODELS and model_path(name).parent == ROOT:
@@ -66,7 +69,7 @@ def inventory():
             path = model_path(name)
             size = (sum(x[0] for x in MODELS[key]["files"]) if key in MODELS else
                     path.stat().st_size + path.with_suffix(".onnx.json").stat().st_size)
-            yield dict(name=name, lang=lang, male=bool(sex), size=size, online=online,
+            yield dict(name=name, lang=lang, male=bool(sex), size=size, online=True,
                        installed=installed(name), selected=current == name, bundled=path.parent != ROOT)
 
 

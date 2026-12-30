@@ -1,6 +1,4 @@
 export const serverFields = {
-    LINGVA_OFFLINE: ["Démarrage sans téléchargement", 0],
-    LINGVA_MANUAL_DOWNLOADS: ["Autoriser les téléchargements manuels hors ligne", 0],
     LINGVA_ENABLE_GOOGLE_SCRAPER: ["Google Traduction (service externe)", 0],
     LINGVA_NLLB: ["NLLB", 1],
     LINGVA_PIPER: ["Piper", 1],
