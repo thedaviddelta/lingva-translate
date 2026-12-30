@@ -22,7 +22,7 @@ export function EngineForm(props: Props) {
         {error && <Text role="alert">{t(error)}</Text>}
         {Object.entries(engineNames).map(([id, label]) => {
             const profile = props.profiles[id];
-            const ready = id.startsWith("nllb") ? installed.includes(id) : !profile || !!(profile.url && profile.model);
+            const ready = id === "libretranslate" || id.startsWith("nllb") ? installed.includes(id) : !profile || !!(profile.url && profile.model);
             return <Stack key={id} direction="row" align="start" borderWidth="1px" rounded="md" p={3}>
                 <Checkbox data-tip={ready ? "help.engine" : "Installez ou configurez ce moteur avant de l’activer."} mt={1} aria-label={t(label)} isChecked={ready && !!values?.[id]} isDisabled={busy || !values || !ready}
                     onChange={e => toggle(id, e.target.checked)} />

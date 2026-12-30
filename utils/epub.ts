@@ -251,7 +251,97 @@ export function bookChunks(input: string, limit = 1200) {
     return chunks;
 }
 
-export function epubPlan(bytes: Uint8Array) {
+export const bookTokenSizes = [300, 450, 800];
+type Measure = (text: string) => number;
+type Fragment = { slot: Slot; text: string; block: number };
+const formatPassage = (items: Fragment[]) => items.map(({ text, block }, i) =>
+    (i ? (block === items[i - 1].block ? "" : "\n\n") + "[[T" + i + "]]" : "") + text).join("").trim();
+
+// Keep XHTML out of the model. Project sentence boundaries back onto the
+// original text nodes, so even a sentence with nested emphasis stays intact.
+function passages(blocks: Slot[][], limit: number, measure: Measure) {
+    const groups: Fragment[][] = [];
+    let current: Fragment[] = [];
+    function flush() {
+        if (current.length) groups.push(current);
+        current = [];
+    }
+    function add(items: Fragment[]) {
+        const size = measure(formatPassage(items));
+        if (current.length && (size > limit || measure(formatPassage([...current, ...items])) > limit)) flush();
+        for (const item of items) current.push(item);
+    }
+    const segmenter = new Intl.Segmenter("en", { granularity: "sentence" });
+    blocks.forEach((slots, block) => {
+        const items = slots.map(slot => ({ slot, block, text: slot.text }));
+        const text = items.map(s => s.text).join("");
+        if (measure(formatPassage(items)) <= limit) return add(items);
+        flush();
+        let cursor = 0, offset = 0, start = 0;
+        for (const { index, segment } of Array.from(segmenter.segment(text))) {
+            const end = index + segment.length;
+            if (end < text.length && /\b(?:Mr|Mrs|Ms|Dr|Prof|St|Mme|M|Jr|Sr|e\.g|i\.e)\.\s*$/iu.test(segment)) continue;
+            const sentence: Fragment[] = [];
+            while (cursor < slots.length && offset < end) {
+                const slot = slots[cursor];
+                const value = slot.text.slice(Math.max(0, start - offset), end - offset);
+                if (value) sentence.push({ slot, block, text: value });
+                if (offset + slot.text.length > end) break;
+                offset += slot.text.length;
+                cursor++;
+            }
+            start = end;
+            // A single sentence can exceed the target. Never cut a word or marker.
+            if (sentence.length) add(sentence);
+        }
+        flush();
+    });
+    flush();
+    return groups;
+}
+
+async function renderPassage(items: Fragment[], send: Send, output: Map<number, string>, signal: AbortSignal): Promise<boolean> {
+    if (signal.aborted) throw new DOMException("Annulé", "AbortError");
+    const input = formatPassage(items);
+    const append = (item: Fragment, value: string) =>
+        output.set(item.slot.index, (output.get(item.slot.index) || "") + value);
+    if (!letters.test(items.map(item => item.text).join(""))) {
+        items.forEach(item => append(item, item.text));
+        return false;
+    }
+    if (input.length > 8192) throw invalid("phrase de plus de 8 192 caractères");
+    const literal = items.some(item => /\[\[T\d+\]\]/.test(item.text));
+    let answer = "";
+    if (!literal || items.length === 1) {
+        try { answer = await send(input); }
+        catch (error) {
+            if (!(error instanceof Error) || error.message !== "EPUB_MARKERS" || items.length === 1) throw error;
+        }
+    }
+    const parts = literal ? [answer] : answer.split(/\[\[T\d+\]\]/);
+    const markers = answer.match(/\[\[T\d+\]\]/g) || [];
+    if (parts.length === items.length && (literal || markers.every((m, i) => m === "[[T" + (i + 1) + "]]")) &&
+        parts.every((part, i) => (!letters.test(items[i].text) || letters.test(part)) && !/<[^>]+>/.test(part))) {
+        items.forEach((item, i) => append(item, item.text.trim() ?
+            item.text.replace(item.text.trim(), () => parts[i].trim()) : item.text));
+        return false;
+    }
+    if (items.length === 1) throw invalid("traduction non valide");
+    // Discard the whole malformed response. Retry at paragraph boundaries first.
+    const split = items.findIndex((item, i) => i > 0 && item.block !== items[0].block);
+    if (split > 0) {
+        await renderPassage(items.slice(0, split), send, output, signal);
+        await renderPassage(items.slice(split), send, output, signal);
+    } else {
+        const slots = items.map(({ slot, text }) => ({ ...slot, text }));
+        const { parts } = await align(slots, send);
+        items.forEach((item, i) => append(item, item.text.replace(item.text.trim(), () => parts[i])));
+    }
+    return true;
+}
+
+export function epubPlan(bytes: Uint8Array, measure?: Measure) {
+
     let size = 0;
     const names = new Set<string>();
     const files = unzipSync(bytes, { filter(entry) {
@@ -318,6 +408,8 @@ export function epubPlan(bytes: Uint8Array) {
 
     async function translate(from: string, target: string, send: Send, progress: Progress, signal: AbortSignal,
         engine = "libretranslate", { chunkSize = 1200, useContext = true, revision = 0 } = {}) {
+        const grouped = !!measure && !isNllb(engine) && engine !== "libretranslate" && engine !== "google-scraper" && engine !== "google-cloud";
+        const count = bookTokenSizes.includes(chunkSize) ? measure : (s: string) => s.length;
         const plain = engine === "libretranslate" || engine === "google-scraper";
         const pair = JSON.stringify([engine, from, target, chunkSize, useContext, revision]);
         if (lastPair !== pair) cache.clear();
@@ -337,7 +429,7 @@ export function epubPlan(bytes: Uint8Array) {
             if (signal.aborted) throw new DOMException("Annulé", "AbortError");
             const key = plain ? input : JSON.stringify([context, input]);
             if (cache.has(key)) return cache.get(key)!;
-            const pieces = bookChunks(input, chunkSize);
+            const pieces = grouped ? [input] : bookChunks(input, chunkSize);
             const translated: string[] = [];
             for (const piece of pieces) {
                 if (signal.aborted) throw new DOMException("Annulé", "AbortError");
@@ -363,7 +455,25 @@ export function epubPlan(bytes: Uint8Array) {
             context = "";
             const copy = tokens.slice();
             if (language.length) copy[language[0]] = target.replace("_", "-");
-            for (const block of blocks) {
+            if (grouped && count) {
+                const output = new Map<number, string>();
+                let last = -1;
+                for (const items of passages(blocks, chunkSize, count)) {
+                    progress(done, total, path);
+                    if (await renderPassage(items, translateText, output, signal)) review.push({ path });
+                    const ids = Array.from(new Set(items.map(item => item.slot.index)));
+                    const recent = ids.map(id => output.get(id)!).join("");
+                    if (useContext) context = (context + "\n" + recent).slice(-800);
+                    const next = items[items.length - 1].block;
+                    done += next - last;
+                    last = next;
+                }
+                output.forEach((value, index) => {
+                    copy[index] = xmlEscape(value);
+                    translatedCharacters += value.trim().length;
+                });
+            } else for (const block of blocks) {
+
                 progress(done, total, path);
                 const marked = plain ? undefined : await markedBlock(block, translateText, chunkSize);
                 const aligned = marked ?? await align(block, translateText);
@@ -400,10 +510,11 @@ export function epubPlan(bytes: Uint8Array) {
         return { characters: translatedCharacters, data: new Blob([zip], { type: mime }), fallback: review.length, review };
     }
     const outline = sections.map(({ path, blocks }) => ({ path, count: blocks.length }));
-    function breakdown(limit: number) {
+    function breakdown(limit: number, grouped = bookTokenSizes.includes(limit)) {
+        const count = bookTokenSizes.includes(limit) ? measure : (s: string) => s.length;
         return sections.map(({ path, blocks }) => ({
             path, count: blocks.length,
-            chunks: blocks.reduce((sum, block) => sum + bookChunks(phrase(block), limit).length, 0)
+            chunks: grouped && count ? passages(blocks, limit, count).length : blocks.reduce((sum, block) => sum + bookChunks(phrase(block), limit).length, 0)
         }));
     }
     return { characters, outline, breakdown, title, source, fixed, total, chapters: spine.size, translate };

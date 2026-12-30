@@ -7,6 +7,11 @@ services:
       dockerfile: Dockerfile.local
     restart: unless-stopped
     environment:
+      LINGVA_TRANSLATION_PROVIDER: "${LINGVA_TRANSLATION_PROVIDER:-google-scraper}"
+      LINGVA_ENABLE_GOOGLE_SCRAPER: "${LINGVA_ENABLE_GOOGLE_SCRAPER:-1}"
+      LT_LOAD_ONLY: "${LT_LOAD_ONLY:-}"
+      LINGVA_DICTIONARY_LANGUAGES: "${LINGVA_DICTIONARY_LANGUAGES:-}"
+      LINGVA_LIBRETRANSLATE_URL: "${LINGVA_LIBRETRANSLATE_URL:-}"
       site_domain: ""
       force_default_theme: ""
       default_source_lang: auto

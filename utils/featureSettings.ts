@@ -8,7 +8,7 @@ export function switches(): Switches {
     try { saved = JSON.parse(readFileSync(location(), "utf8")); }
     catch (error) { if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error; }
     return Object.fromEntries([...Object.keys(featureNames), ...Object.keys(engineNames)].map(id => [
-        id, saved[id] ?? (id !== "google-scraper" || process.env.LINGVA_ENABLE_GOOGLE_SCRAPER === "1")
+        id, saved[id] ?? (id !== "google-scraper" || (process.env.LINGVA_ENABLE_GOOGLE_SCRAPER ?? (process.env.LINGVA_DEFAULT_ENGINE === "google-scraper" ? "1" : "0")) === "1")
     ]));
 }
 export function setSwitch(id: string, enabled: boolean) {

@@ -9,6 +9,7 @@ export default async function list(req: NextApiRequest, res: NextApiResponse) {
     if (req.method !== "GET") return res.status(405).end();
     const available: Record<string, string> = {};
     const flags = switches();
+    flags.libretranslate = flags.libretranslate && process.env.LINGVA_TRANSLATION_PROVIDER === "libretranslate";
     const whisper = flags.audio ? Object.keys(installedModels()) : [];
     flags.audio = whisper.length > 0;
     flags.speech = flags.speech && process.env.LINGVA_AUDIO_MODE !== "off";

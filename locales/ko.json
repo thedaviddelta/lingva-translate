@@ -131,7 +131,7 @@
   "Clé d’administration": "관리자 키",
   "Déverrouiller": "잠금 해제",
   "Configurez l’adresse, la clé API et le modèle pour Ollama, LM Studio et les serveurs compatibles OpenAI.": "Ollama, LM Studio 및 OpenAI 호환 서버의 주소, API 키 및 모델을 설정합니다.",
-  "LibreTranslate utilise un modèle Argos par sens de traduction. Installez les deux sens pour traduire dans les deux directions. Après modification, actualisez la page après une minute.": "LibreTranslate 는 방향당 하나의 Argos 모델을 사용합니다. 양방향 번역을 위해 두 개 모두 설치하세요. 변경 후 1 분 기다린 후 새로고침하세요.",
+  "LibreTranslate utilise un modèle Argos par sens de traduction. Installez les deux sens pour traduire dans les deux directions. Après modification, actualisez la page après une minute.": "LibreTranslate는 선택 사항입니다. 번역 방향마다 Argos 모델을 하나씩 설치하세요. 첫 모델 설치 또는 마지막 모델 삭제 후 Lingva를 다시 시작하세요.",
   "Les dictionnaires ajoutent des définitions et des exemples aux mots. Ils ne sont pas nécessaires pour traduire.": "사전은 정의와 예시를 추가합니다. 번역은 사전 없이도 가능합니다.",
   "Les ressources requises au démarrage sont protégées.": "시작 시 필요한 리소스는 보호됩니다.",
   "Filtrer les langues": "언어 필터",
@@ -306,7 +306,7 @@
   "help.Ponctuation automatique": "각 줄 첫 글자를 대문자로 바꾸고 필요하면 마침표를 붙입니다. 끄면 공백 앞과 끝의 문장 부호를 지웁니다.",
   "help.Transcription en temps réel": "Whisper 속도에 따라 약 2초마다 미리 봅니다. 0.5초 쉬면 구간이 끝납니다. 자동 정지를 끌 수 있습니다.",
   "help.Arrêt après 5 s de silence": "말한 후 5초 넘게 조용하면 종료합니다. 다시 말하면 시간을 새로 셉니다.",
-  "help.Taille maximale des passages": "요청당 최대 글자 수입니다. 짧을수록 요청이 늘어납니다.",
+  "help.Taille maximale des passages": "언어 모델은 선택한 크기에 따라 문단을 묶습니다. 긴 문장을 자르지 않고 태그를 보존합니다。",
   "help.Utiliser le contexte précédent": "용어 통일을 위해 이전 번역 일부를 사용합니다.",
   "help.Effacer la clé enregistrée": "설정 저장 시 이 엔진의 API 키를 지웁니다.",
   "Modèle vocal": "음성 모델",
@@ -380,5 +380,9 @@
   "help.resume": "처리한 구간을 활용해 번역을 계속합니다.",
   "help.record": "선택한 마이크로 받아쓰기를 시작합니다. Esc로 녹음을 취소합니다.",
   "help.export": "결과를 기기에 저장합니다.",
-  "help.speed": "음성 재생 속도를 변경합니다."
+  "help.speed": "음성 재생 속도를 변경합니다.",
+  "tokens": "토큰",
+  "Vision indisponible. Vérifiez le modèle et son encodeur d’images.": "이미지를 처리할 수 없습니다. 모델과 이미지 인코더를 확인하세요.",
+  "Aucun texte détecté dans l’image.": "이미지에서 텍스트를 찾을 수 없습니다.",
+  "Images PNG, JPEG ou WebP · traduction en TXT avec Index Translate Omni": "PNG, JPEG 또는 WebP 이미지 · Index Translate Omni를 사용하여 TXT로 번역"
 }

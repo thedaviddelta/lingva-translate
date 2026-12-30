@@ -11,13 +11,14 @@ export default async function settings(req: NextApiRequest, res: NextApiResponse
     if (!authorized(req)) return res.status(403).json({ error: "Clé d’administration incorrecte." });
     const { action, id } = req.body;
     try {
-        if (action === "installed") return res.json((await nllbAvailable()).map(v => v.engine));
+        const libre = process.env.LINGVA_TRANSLATION_PROVIDER === "libretranslate" ? ["libretranslate"] : [];
+        if (action === "installed") return res.json([...libre, ...(await nllbAvailable()).map(v => v.engine)]);
         if (action === "switches") return res.json(switches());
         if (action === "toggle" || action === "disable") {
             const enabled = action === "disable" ? false : req.body.enabled;
             if (typeof id !== "string" || typeof enabled !== "boolean") return res.status(400).end();
             if (Object.prototype.hasOwnProperty.call(engineNames, id)) {
-                const installed = ["libretranslate", "google-scraper", ...(await nllbAvailable()).map(v => v.engine)];
+                const installed = [...libre, "google-scraper", ...(await nllbAvailable()).map(v => v.engine)];
                 for (const [name, profile] of Object.entries(publicSettings()))
                     if (profile.url && profile.model) installed.push(name);
                 const flags = switches();
