@@ -5,7 +5,7 @@ import FilePicker from "./FilePicker";
 import { useUI } from "../locales";
 import CharacterCount from "./CharacterCount";
 import { isValidCode, LanguageType } from "lingva-scraper";
-import { epubPlan } from "@utils/epub";
+import { epubPlan, bookTokenSizes } from "@utils/epub";
 import { useMemo, useState } from "react";
 import { download, post, useFileJob } from "@hooks/useFileJob";
 import { Button, Checkbox,  Select, Progress, Stack, Text, VStack } from "@chakra-ui/react";
@@ -18,13 +18,14 @@ type Result = {
 
 export default function BookTranslation({ sources, revision = 0, engine, source, target }: Props) {
     const { t, locale, language, error: translateError } = useUI();
-    const [chunkSize, setChunkSize] = useState(1200);
+    const [size, setChunkSize] = useState(450);
     const [useContext, setUseContext] = useState(true);
-    const supportsContext = !isNllb(engine) && engine !== "libretranslate" && engine !== "google-scraper";
+    const supportsContext = !isNllb(engine) && engine !== "libretranslate" && engine !== "google-scraper" && engine !== "google-cloud";
+    const chunkSize = !supportsContext && bookTokenSizes.includes(size) ? 1200 : size;
     const contextEnabled = supportsContext && useContext;
     const [file, setFile] = useState<File>();
     const [book, setBook] = useState<ReturnType<typeof epubPlan>>();
-    const outline = useMemo(() => book?.breakdown(chunkSize) ?? [], [book, chunkSize]);
+    const outline = useMemo(() => book?.breakdown(chunkSize, supportsContext) ?? [], [book, chunkSize, supportsContext]);
     const [chapter, setChapter] = useState("");
     const [resume, setResume] = useState("");
     const [fallback, setFallback] = useState(0);
@@ -45,7 +46,9 @@ export default function BookTranslation({ sources, revision = 0, engine, source,
         const bytes = new Uint8Array(await input.arrayBuffer());
         signal.throwIfAborted();
         try {
-            setBook(epubPlan(bytes));
+            const { countTokens } = await import("gpt-tokenizer/encoding/cl100k_base");
+            signal.throwIfAborted();
+            setBook(epubPlan(bytes, text => countTokens(text, { disallowedSpecial: new Set<string>() })));
         } catch (error) {
             if (error instanceof Error && error.message.startsWith("EPUB")) throw error;
             throw new Error(t("Archive EPUB illisible ou endommagée."));
@@ -87,6 +90,7 @@ export default function BookTranslation({ sources, revision = 0, engine, source,
             <Help label="Taille maximale des passages"><Text as="label" htmlFor="book-size" fontSize="sm">{t("Taille maximale des passages")}</Text></Help>
             <Select id="book-size" width={["full", null, "auto"]} size="sm" isDisabled={!!busy}
                 value={chunkSize} onChange={event => setChunkSize(Number(event.target.value))}>
+                {supportsContext && bookTokenSizes.map(n => <option key={n} value={n}>{n} {t("tokens")} · cl100k_base</option>)}
                 {[600, 900, 1200].map(n => <option key={n} value={n}>{n.toLocaleString(locale)} {t("caractères")}</option>)}
             </Select>
             {supportsContext && <Help label="Utiliser le contexte précédent"><Checkbox isChecked={useContext} isDisabled={!!busy}

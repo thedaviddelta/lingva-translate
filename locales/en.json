@@ -131,7 +131,7 @@
   "Clé d’administration": "Admin key",
   "Déverrouiller": "Unlock",
   "Configurez l’adresse, la clé API et le modèle pour Ollama, LM Studio et les serveurs compatibles OpenAI.": "Set the address, API key and model for Ollama, LM Studio and OpenAI-compatible servers.",
-  "LibreTranslate utilise un modèle Argos par sens de traduction. Installez les deux sens pour traduire dans les deux directions. Après modification, actualisez la page après une minute.": "LibreTranslate uses one Argos model per direction. Install both for two-way translation. Wait one minute after changes, then refresh.",
+  "LibreTranslate utilise un modèle Argos par sens de traduction. Installez les deux sens pour traduire dans les deux directions. Après modification, actualisez la page après une minute.": "LibreTranslate is optional. Install one Argos model per direction. Restart Lingva after installing the first model or removing the last one.",
   "Les dictionnaires ajoutent des définitions et des exemples aux mots. Ils ne sont pas nécessaires pour traduire.": "Dictionaries add definitions and examples. Translation works without them.",
   "Les ressources requises au démarrage sont protégées.": "Resources required at startup are protected.",
   "Filtrer les langues": "Filter languages",
@@ -306,7 +306,7 @@
   "help.Ponctuation automatique": "Capitalizes each line and adds a period if needed. When off, removes punctuation before whitespace and at the end.",
   "help.Transcription en temps réel": "Previews roughly every 2 s depending on Whisper speed. A 0.5 s pause ends a segment. Automatic stop is enabled too and can be turned off.",
   "help.Arrêt après 5 s de silence": "After speech, more than 5 s of silence ends dictation. Speaking resets the timer.",
-  "help.Taille maximale des passages": "Maximum characters per request. Shorter segments require more requests.",
+  "help.Taille maximale des passages": "Language models group paragraphs up to the selected size. Longer sentences stay intact. Tags are preserved.",
   "help.Utiliser le contexte précédent": "Includes part of the previous translation to keep terminology consistent.",
   "help.Effacer la clé enregistrée": "Deletes this engine’s API key when you save settings.",
   "Modèle vocal": "Voice model",
@@ -380,5 +380,9 @@
   "help.resume": "Resume translation using the segments already processed.",
   "help.record": "Start dictation with the selected microphone. Escape cancels recording.",
   "help.export": "Save the result to your device.",
-  "help.speed": "Change voice playback speed."
+  "help.speed": "Change voice playback speed.",
+  "tokens": "tokens",
+  "Vision indisponible. Vérifiez le modèle et son encodeur d’images.": "Vision unavailable. Check the model and its image encoder.",
+  "Aucun texte détecté dans l’image.": "No text detected in the image.",
+  "Images PNG, JPEG ou WebP · traduction en TXT avec Index Translate Omni": "PNG, JPEG or WebP images · translate to TXT with Index Translate Omni"
 }

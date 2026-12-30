@@ -126,10 +126,12 @@ export function checkZipDirectory(bytes: Uint8Array, count: number) {
 
 export function wordPlan(data: Uint8Array): DocumentPlan {
     let size = 0, entries = 0;
-    const files = unzipSync(data, { filter(entry) {
+    const names = new Set<string>();
+    const files: Record<string, Uint8Array> = unzipSync(data, { filter(entry) {
         size += entry.originalSize;
-        if (++entries > 1500 || size > 40000000 || /(^|[/\\])\.\.([/\\]|$)|vbaProject|^__proto__$|^[/\\]/i.test(entry.name))
+        if (names.has(entry.name) || /^[a-z]:|\0/i.test(entry.name) || ++entries > 1500 || size > 40000000 || /(^|[/\\])\.\.([/\\]|$)|vbaProject|^__proto__$|^[/\\]/i.test(entry.name))
             throw invalid();
+        names.add(entry.name);
         return true;
     }});
     if (!files["word/document.xml"] || !files["[Content_Types].xml"]) throw invalid();
