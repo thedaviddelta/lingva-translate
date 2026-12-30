@@ -314,7 +314,7 @@ const Page: NextPage<Props> = (props) => {
                         audio={audio.query}
                         pronunciation={pronunciation.query}
                     />
-                    <Stack direction={["row", null, "column"]} justify="center" spacing={3} px={[2, null, "initial"]}>
+                    <Stack direction={["row", null, "column"]} flexShrink={0} justify="center" spacing={3} px={[2, null, "initial"]}>
                         <Tooltip hasArrow label={t("Traduire le texte saisi")}>
                         <Box w={["full", null, "auto"]}>
                         <IconButton

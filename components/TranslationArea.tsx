@@ -41,6 +41,8 @@ const TranslationArea: FC<Props> = ({ value, onChange, onSubmit, readOnly, audio
     return (
         <VStack
             w="full"
+            minW={0}
+            flex={[null, null, "1 1 0%"]}
             h={useBreakpointValue([44, null, 80]) ?? 44}
             align="stretch"
             spacing={0}
