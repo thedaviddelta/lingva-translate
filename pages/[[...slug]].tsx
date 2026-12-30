@@ -556,8 +556,7 @@ const Page: NextPage<Props> = (props) => {
                         target={index === 1 ? documentLanguages.target : target} />
                 </div>)}
                 {flags.books !== false && bookEngine !== undefined && <div hidden={!reading} style={{ width: "100%" }}>
-                    <BookTranslation visible={reading} automatic={!manualExternal && flags.automatic !== false}
-                        sources={languagesFor(bookEngine).source} engine={bookEngine} revision={revisions[bookEngine]}
+                    <BookTranslation sources={languagesFor(bookEngine).source} engine={bookEngine} revision={revisions[bookEngine]}
                         source={bookLanguages.source} target={bookLanguages.target} />
                 </div>}
                 {mode === 0 && message && <Text role="alert">{translateError(message)}</Text>}
