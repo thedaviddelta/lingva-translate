@@ -1,3 +1,4 @@
+import { TransferPanel } from "./ResourceStats";
 import { useEffect, useState } from "react";
 import { Button, Select, Stack, Text, Wrap } from "@chakra-ui/react";
 import { useUI } from "../locales";
@@ -25,6 +26,7 @@ export default function PiperSettings({ password }: { password: string }) {
     useEffect(() => { void change("list"); }, [password]);
     return <Stack spacing={3}>
         <Button data-tip="help.refresh" size="sm" isLoading={busy} onClick={() => change("list")}>Piper ↻</Button>
+        {password && <TransferPanel password={password} endpoint="voices" active={!!busy} />}
         {failed && <Text role="alert">{t("Traitement impossible.")}</Text>}
         {Array.from(new Set(items.map(item => item.lang))).sort((a, b) =>
             language(a).localeCompare(language(b), locale)).map(lang =>

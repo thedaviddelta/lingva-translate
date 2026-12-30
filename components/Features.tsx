@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import Help from "./Help";
 import { Checkbox, Stack, Text } from "@chakra-ui/react";
 import { useUI } from "../locales";
 import { featureNames, Switches } from "@utils/switches";
@@ -29,8 +30,12 @@ export function Features({ password }: { password: string }) {
     return <Stack spacing={2} borderBottomWidth="1px" pb={4}>
         <Text fontWeight="bold">{t("Fonctions")} · {t("Application immédiate")}</Text>
         {Object.entries(featureNames).map(([id, label]) =>
-            <Checkbox data-tip="help.feature" key={id} isChecked={!!values?.[id]} isDisabled={!values || busy}
-                onChange={event => toggle(id, event.target.checked)}>{t(label)}</Checkbox>)}
+            <Help key={id} label={label} hint={id === "speech" ? "help.readAloud" : id === "automatic" ? "help.autoText" : "help." + label}>
+                <Checkbox isChecked={!!values?.[id]} isDisabled={!values || busy}
+                onChange={event => toggle(id, event.target.checked)}>
+                    {t(label)}{id === "audio" ? " (Whisper)" : id === "speech" ? " (Piper)" : ""}
+                </Checkbox>
+            </Help>)}
         {error && <Text role="alert">{t(error)}</Text>}
     </Stack>;
 }

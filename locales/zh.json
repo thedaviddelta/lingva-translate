@@ -384,5 +384,19 @@
   "tokens": "词元",
   "Vision indisponible. Vérifiez le modèle et son encodeur d’images.": "视觉功能不可用。请检查模型和图像编码器。",
   "Aucun texte détecté dans l’image.": "未检测到图片中的文字。",
-  "Images PNG, JPEG ou WebP · traduction en TXT avec Index Translate Omni": "PNG、JPEG 或 WebP 图片 · 用 Index Translate Omni 翻译为 TXT"
+  "Images PNG, JPEG ou WebP · traduction en TXT avec Index Translate Omni": "PNG、JPEG 或 WebP 图片 · 用 Index Translate Omni 翻译为 TXT",
+  "Performances du serveur": "服务器性能",
+  "help.readAloud": "启动或停止 Piper 朗读服务。在 Piper 选项卡中选择语音。",
+  "help.autoText": "如果引擎支持，暂停输入后自动翻译。",
+  "help.ltLimit": "每次向 LibreTranslate 发送的字符数上限。−1 表示不限。文件大小限制仍然有效。",
+  "storage.title": "资源存储",
+  "storage.total": "资源总计",
+  "storage.free": "数据卷可用空间",
+  "GiB": "GiB",
+  "transfer.prepare": "准备中",
+  "transfer.download": "正在下载",
+  "transfer.copy": "本地复制",
+  "transfer.index": "正在建立词典索引",
+  "transfer.install": "正在安装",
+  "transfer.eta": "剩余传输时间"
 }

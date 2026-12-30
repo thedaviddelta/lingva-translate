@@ -1,6 +1,7 @@
 """Install only pinned Whisper snapshots, never remote code."""
 import fcntl
 import hashlib
+import transfer
 import json
 import os
 from pathlib import Path
@@ -10,11 +11,11 @@ from urllib.request import urlopen
 
 ROOT = Path("/home/libretranslate/.local/share/lingva-whisper")
 CATALOG = json.loads(Path(__file__).with_name("whisper-models.json").read_text())
-online = os.getenv("LINGVA_OFFLINE") != "1" or os.getenv("LINGVA_MANUAL_DOWNLOADS") == "1"
 
 
 def install(name):
     model = CATALOG[name]
+    meter = transfer.Meter(sum(v[0] for v in model["files"].values()))
     with tempfile.TemporaryDirectory(dir=ROOT) as folder:
         stage = Path(folder) / name
         stage.mkdir()
@@ -27,8 +28,10 @@ def install(name):
                         raise ValueError("Invalid size")
                     sha.update(chunk)
                     stream.write(chunk)
+                    meter.add(len(chunk))
             if dest.stat().st_size != size or sha.hexdigest() != digest:
                 raise ValueError("Invalid Whisper file")
+        meter.report("install")
         stage.rename(ROOT / name)
 
 
@@ -45,7 +48,7 @@ def inventory():
         path = directory(name)
         yield dict(name=name, size=sum(v[0] for v in model["files"].values()),
                    installed=all((path / f).is_file() for f in model["files"]),
-                   bundled=path.parent != ROOT and path.is_dir(), online=online)
+                   bundled=path.parent != ROOT and path.is_dir(), online=True)
 
 
 if __name__ == "__main__":
@@ -56,7 +59,7 @@ if __name__ == "__main__":
             raise ValueError()
         with (ROOT / ".lock").open("a") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            if action == "install" and online and not directory(name).exists():
+            if action == "install" and not directory(name).exists():
                 install(name)
             elif action == "remove" and (ROOT / name).is_dir():
                 with tempfile.TemporaryDirectory(dir=ROOT) as folder:

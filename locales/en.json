@@ -384,5 +384,19 @@
   "tokens": "tokens",
   "Vision indisponible. Vérifiez le modèle et son encodeur d’images.": "Vision unavailable. Check the model and its image encoder.",
   "Aucun texte détecté dans l’image.": "No text detected in the image.",
-  "Images PNG, JPEG ou WebP · traduction en TXT avec Index Translate Omni": "PNG, JPEG or WebP images · translate to TXT with Index Translate Omni"
+  "Images PNG, JPEG ou WebP · traduction en TXT avec Index Translate Omni": "PNG, JPEG or WebP images · translate to TXT with Index Translate Omni",
+  "Performances du serveur": "Server performance",
+  "help.readAloud": "Piper reads text aloud. This switch starts or stops the service. Choose voices in the Piper tab.",
+  "help.autoText": "Translate after a typing pause if supported by the engine.",
+  "help.ltLimit": "Maximum characters per LibreTranslate request. Use −1 for no limit. File limits still apply.",
+  "storage.title": "Resource storage",
+  "storage.total": "Total resources",
+  "storage.free": "Free space on data volume",
+  "GiB": "GiB",
+  "transfer.prepare": "Preparing",
+  "transfer.download": "Downloading",
+  "transfer.copy": "Copying locally",
+  "transfer.index": "Indexing dictionary",
+  "transfer.install": "Installing",
+  "transfer.eta": "Transfer time left"
 }

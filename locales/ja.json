@@ -384,5 +384,19 @@
   "tokens": "トークン",
   "Vision indisponible. Vérifiez le modèle et son encodeur d’images.": "画像を処理できません。モデルと画像エンコーダーを確認してください。",
   "Aucun texte détecté dans l’image.": "画像内にテキストが検出されませんでした。",
-  "Images PNG, JPEG ou WebP · traduction en TXT avec Index Translate Omni": "PNG、JPEG、WebP 画像 · Index Translate Omni で TXT に翻訳"
+  "Images PNG, JPEG ou WebP · traduction en TXT avec Index Translate Omni": "PNG、JPEG、WebP 画像 · Index Translate Omni で TXT に翻訳",
+  "Performances du serveur": "サーバー性能",
+  "help.readAloud": "Piperの読み上げサービスを起動または停止します。音声はPiperタブで選択します。",
+  "help.autoText": "対応エンジンでは入力が止まると翻訳します。",
+  "help.ltLimit": "LibreTranslate に一度に送る文字数です。−1 で無制限。ファイルサイズ制限は変わりません。",
+  "storage.title": "リソースの保存容量",
+  "storage.total": "リソースの合計",
+  "storage.free": "データ領域の空き容量",
+  "GiB": "GiB",
+  "transfer.prepare": "準備中",
+  "transfer.download": "ダウンロード中",
+  "transfer.copy": "ローカルコピー中",
+  "transfer.index": "辞書の索引を作成中",
+  "transfer.install": "インストール中",
+  "transfer.eta": "残り転送時間"
 }

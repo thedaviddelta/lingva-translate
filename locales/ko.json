@@ -384,5 +384,19 @@
   "tokens": "토큰",
   "Vision indisponible. Vérifiez le modèle et son encodeur d’images.": "이미지를 처리할 수 없습니다. 모델과 이미지 인코더를 확인하세요.",
   "Aucun texte détecté dans l’image.": "이미지에서 텍스트를 찾을 수 없습니다.",
-  "Images PNG, JPEG ou WebP · traduction en TXT avec Index Translate Omni": "PNG, JPEG 또는 WebP 이미지 · Index Translate Omni를 사용하여 TXT로 번역"
+  "Images PNG, JPEG ou WebP · traduction en TXT avec Index Translate Omni": "PNG, JPEG 또는 WebP 이미지 · Index Translate Omni를 사용하여 TXT로 번역",
+  "Performances du serveur": "서버 성능",
+  "help.readAloud": "Piper 읽기 서비스를 시작하거나 중지합니다. Piper 탭에서 음성을 선택하세요.",
+  "help.autoText": "지원되는 엔진에서는 입력이 멈추면 번역합니다.",
+  "help.ltLimit": "LibreTranslate 요청당 문자 수입니다. −1은 무제한이며 파일 크기 제한은 유지됩니다.",
+  "storage.title": "리소스 저장 공간",
+  "storage.total": "전체 리소스",
+  "storage.free": "데이터 볼륨 여유 공간",
+  "GiB": "GiB",
+  "transfer.prepare": "준비 중",
+  "transfer.download": "다운로드 중",
+  "transfer.copy": "로컬 복사 중",
+  "transfer.index": "사전 색인 생성 중",
+  "transfer.install": "설치 중",
+  "transfer.eta": "남은 전송 시간"
 }

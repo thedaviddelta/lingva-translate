@@ -44,7 +44,7 @@ if [[ -f "$model_dir/server.json" ]]; then
     ' "$model_dir/server.json")
     while IFS="=" read -r name value; do
         case "$name" in
-            LINGVA_OFFLINE|LINGVA_MANUAL_DOWNLOADS|LINGVA_ENABLE_GOOGLE_SCRAPER|LINGVA_NLLB|LINGVA_PIPER|LINGVA_OPENVINO|LINGVA_DOCUMENT_MIB|LT_CHAR_LIMIT|ARGOS_INTRA_THREADS|LINGVA_SBD_THREADS|LINGVA_BUILD_CPUS)
+            LINGVA_ENABLE_GOOGLE_SCRAPER|LINGVA_NLLB|LINGVA_PIPER|LINGVA_OPENVINO|LINGVA_DOCUMENT_MIB|LT_CHAR_LIMIT|ARGOS_INTRA_THREADS|LINGVA_SBD_THREADS|LINGVA_BUILD_CPUS)
                 [[ "$value" =~ ^-?[0-9]+$ ]] && export "$name=$value" ;;
         esac
     done <<< "$settings"
@@ -180,7 +180,7 @@ if [[ ! -s .next/BUILD_ID || "$(cat .next/lingva-ready 2>/dev/null || true)" != 
     echo "$build_limits" > .next/lingva-ready
 fi
 if [[ "${LINGVA_PIPER:-0}" == 1 && -d /opt/piper ]]; then
-    PYTHONPATH="/opt/piper:/opt/piper-languages${LINGVA_PIPER_PATH:+:$LINGVA_PIPER_PATH}" /app/venv/bin/python scripts/speech.py &
+    PYTHONPATH="/opt/piper:/opt/piper-languages${LINGVA_PIPER_PATH:+:$LINGVA_PIPER_PATH}" /app/venv/bin/python scripts/speech_control.py &
     speech_pid=$!
 fi
 if [[ "${LINGVA_NLLB:-0}" == 1 ]]; then
