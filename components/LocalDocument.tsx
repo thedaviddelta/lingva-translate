@@ -25,7 +25,7 @@ export default function LocalDocument({ model, automatic = true, speechEnabled =
     const { t, locale, language, error: translateError } = useUI();
     const audio = kind === "audio";
     const { enabled: autoEnabled, toggle } = useAutomaticTranslation(
-        audio ? "auto-audio" : "auto-files", automatic);
+        "auto-audio", audio && automatic);
     const [chosen, setChosen] = useState("");
     const [detected, setDetected] = useState("");
     const target = audio && targets ? (targets[chosen] ? chosen :
@@ -209,20 +209,17 @@ export default function LocalDocument({ model, automatic = true, speechEnabled =
 
     // A completed or cancelled attempt must not trigger another request on its own.
     const attempted = useRef("");
-    const requestKey = audio ? JSON.stringify([pair, text, detected]) : pair;
-    function startTranslation() {
-        attempted.current = requestKey;
-        return run("Traduction", queue.length ? translateQueue : signal => translate(text, signal));
-    }
     useEffect(() => {
-        if (!autoEnabled || !engine || !visible || recording || busy || tooLarge ||
-            translation || attempted.current === requestKey || (needsVision && !vision)) return;
-        if (queue.length ? finished.filter(f => f.pair === pair).length === queue.length :
-            !image && !text.trim()) return;
-        const timer = setTimeout(startTranslation, 500);
+        if (!audio || !autoEnabled || !engine || !visible || recording || busy ||
+            tooLarge || !text.trim() || translation) return;
+        const key = JSON.stringify([pair, text, detected]);
+        if (attempted.current === key) return;
+        const timer = setTimeout(() => {
+            attempted.current = key;
+            void run("Traduction", signal => translate(text, signal));
+        }, 500);
         return () => clearTimeout(timer);
-    }, [autoEnabled, visible, recording, busy, tooLarge, requestKey, translation, needsVision,
-        vision, queue, finished, image, text, file]);
+    }, [audio, autoEnabled, engine, visible, recording, busy, tooLarge, pair, text, detected, translation]);
 
     const picker = <>
         <Text fontSize="sm">{audio ? t("WAV, MP3, FLAC, M4A ou OGG · 5 minutes · 20 Mio maximum").replace("20", String(DOCUMENT_MIB)) :
@@ -247,11 +244,7 @@ export default function LocalDocument({ model, automatic = true, speechEnabled =
                     return;
                 }
                 const input = inputs[0];
-                if (audio && input && formats.includes("." + input.name.split(".").pop()?.toLowerCase()) &&
-                    input.size && input.size <= MEDIA_BYTES) {
-                    setDictated(false);
-                    void transcribe(input);
-                } else void run("Lecture", signal => select(input, signal), false);
+                void run("Lecture", signal => select(input, signal), false);
             }} />
     </>;
 
@@ -333,11 +326,9 @@ export default function LocalDocument({ model, automatic = true, speechEnabled =
         <Stack direction={["column", null, "row"]}>
             {queue.length > 0 && <Button colorScheme="lingva"
                 isDisabled={!engine || (needsVision && !vision) || !!busy || finished.filter(f => f.pair === pair).length === queue.length}
-                onClick={startTranslation}>{t(finished.some(f => f.pair === pair) ? "Reprendre" : "Traduire")}</Button>}
+                onClick={() => run("Traduction", translateQueue)}>{t(finished.some(f => f.pair === pair) ? "Reprendre" : "Traduire")}</Button>}
             {!queue.length && !audio && <Button colorScheme="lingva" isDisabled={!engine || !!busy || recording || (image ? !vision : !text.trim()) || tooLarge}
-                onClick={startTranslation}>{!audio && resume.current.pair === pair && resume.current.cache.size ? t("Reprendre") : t("Traduire")}</Button>}
-            {!audio && automatic && <AutoTranslateButton enabled={autoEnabled} isDisabled={!!busy}
-                toggle={value => { attempted.current = ""; toggle(value); }} />}
+                onClick={() => run("Traduction", signal => translate(text, signal))}>{!audio && resume.current.pair === pair && resume.current.cache.size ? t("Reprendre") : t("Traduire")}</Button>}
             {!audio && !image && busy === "Traduction" && <Button onClick={togglePause}>{t(paused ? "Reprendre" : "Pause")}</Button>}
             {busy && <Button onClick={() => active.current?.abort()}>{t("Annuler")}</Button>}
             {!audio && translation && outputName && <Button onClick={() => download(outputName, translation.data)}>{t("Exporter la traduction")}</Button>}
