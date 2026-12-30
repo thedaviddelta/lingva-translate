@@ -31,7 +31,7 @@ export function EngineForm(props: Props) {
                         {!ready ? " · " + t("non configuré") : profile && " · " + profile.model}</summary>
                     {profile ? <ProfileEditor {...props} id={id} /> :
                         <Text mt={2} fontSize="sm">{id === "google-scraper" ?
-                            t("Le scraper historique envoie le texte à Google par Internet après confirmation.") :
+                            t("google.text") :
                             id === "libretranslate" ? t("LibreTranslate utilise un modèle Argos par sens de traduction. Installez les deux sens pour traduire dans les deux directions. Après modification, actualisez la page après une minute.") :
                             t("Choisissez les versions à installer. Un seul modèle NLLB est chargé à la fois.")}</Text>}
                 </details>

@@ -24,7 +24,7 @@ export default async function text(req: NextApiRequest, res: NextApiResponse) {
     if (flags[engine] === false) return res.status(403).json({ error: "Moteur désactivé." });
     if (isNllb(engine)) return nllbResponse(res, source, target, query, engine);
     if (engine === "google-scraper")
-        return googleResponse(res, source, target, query, req.body.googleConfirmed);
+        return googleResponse(res, source, target, query);
     if (engine !== "libretranslate")
         return llmResponse(res, engine, query, source, target, context);
 

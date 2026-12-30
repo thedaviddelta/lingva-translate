@@ -16,12 +16,10 @@ beforeEach(() => {
 });
 afterEach(() => { process.env = original; });
 
-it("requires both opt-in on the server and explicit confirmation", async () => {
+it("respects the server switch", async () => {
     const res = response();
-    await googleResponse(res, "en", "fr", "Hello", false);
-    expect(res.status).toHaveBeenCalledWith(403);
     delete process.env.LINGVA_ENABLE_GOOGLE_SCRAPER;
-    await googleResponse(res, "en", "fr", "Hello", true);
+    await googleResponse(res, "en", "fr", "Hello");
     expect(res.status).toHaveBeenCalledWith(503);
     expect(transport).not.toHaveBeenCalled();
 });
@@ -29,7 +27,7 @@ it("uses the historical Lingva transport without switching the process provider"
     const res = response();
     const send = jest.fn((_params: { body: string }) => ({ promise: Promise.resolve({ data: rpc([["Bonjour & salut"]]) }) }));
     transport.mockReturnValue({ with: send });
-    await googleResponse(res, "auto", "fr", "  Hello & hi!  ", true);
+    await googleResponse(res, "auto", "fr", "  Hello & hi!  ");
     expect(transport).toHaveBeenCalledWith("info");
     const body = send.mock.calls[0][0].body;
     const frame = JSON.parse(decodeURIComponent(body.slice(6)))[0][0];
@@ -41,7 +39,7 @@ it("uses the historical Lingva transport without switching the process provider"
 it.each([403, 429, 502])("stops at the first rejection and does not echo the query (%i)", async status => {
     const res = response();
     transport.mockReturnValue({ with: () => ({ promise: Promise.reject({ response: { status } }) }) });
-    await googleResponse(res, "en", "fr", "secret ".repeat(200), true);
+    await googleResponse(res, "en", "fr", "secret ".repeat(200));
     expect(res.status).toHaveBeenCalledWith(status);
     expect(transport).toHaveBeenCalledTimes(1);
     expect(JSON.stringify(res.json.mock.calls)).not.toContain("secret");
@@ -49,7 +47,7 @@ it.each([403, 429, 502])("stops at the first rejection and does not echo the que
 it("rejects a response without a translation", async () => {
     const res = response();
     transport.mockReturnValue({ with: () => ({ promise: Promise.resolve({ data: "<html>Unavailable</html>" }) }) });
-    await googleResponse(res, "en", "fr", "Hello", true);
+    await googleResponse(res, "en", "fr", "Hello");
     expect(res.status).toHaveBeenCalledWith(502);
 });
 
@@ -61,13 +59,13 @@ it("joins translated sentences and keeps line breaks", async () => {
     const res = response();
     const data = rpc([["Bonjour !"], ["Ça va ?", null, true], ["\nOui."]]);
     transport.mockReturnValue({ with: () => ({ promise: Promise.resolve({ data }) }) });
-    await googleResponse(res, "en", "fr", "Hi! How are you?\nYes.", true);
+    await googleResponse(res, "en", "fr", "Hi! How are you?\nYes.");
     expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ translation: "Bonjour ! Ça va ?\nOui." }));
 });
 it("never exports a partial translation for a malformed sentence", async () => {
     const res = response();
     const data = rpc([["Bonjour"], [null]]);
     transport.mockReturnValue({ with: () => ({ promise: Promise.resolve({ data }) }) });
-    await googleResponse(res, "en", "fr", "Hi. How are you?", true);
+    await googleResponse(res, "en", "fr", "Hi. How are you?");
     expect(res.status).toHaveBeenCalledWith(502);
 });
