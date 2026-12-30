@@ -10,7 +10,7 @@ const password = "admin-for-this-test-only-0000";
 const profile = { id: "custom", url: "http://internal:5678/v1", model: "test", key: "private-token" };
 
 beforeAll(() => {
-    process.env = { ...old, LINGVA_SETTINGS_DIR: dir, LINGVA_ADMIN_TOKEN: password, LINGVA_CUSTOM_MODEL: "initial" };
+    process.env = { ...old, LINGVA_TRANSLATION_PROVIDER: "libretranslate", LINGVA_SETTINGS_DIR: dir, LINGVA_ADMIN_TOKEN: password, LINGVA_CUSTOM_MODEL: "initial" };
 });
 afterAll(() => {
     process.env = old;

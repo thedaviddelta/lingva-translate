@@ -1,3 +1,4 @@
+import { imageFormats, imageType, isOmni } from "@utils/indexOmni";
 import VoiceClip from "./VoiceClip";
 import LangSelect from "./LangSelect";
 import FilePicker from "./FilePicker";
@@ -11,14 +12,14 @@ import { download, post, useFileJob } from "@hooks/useFileJob";
 import { Button,  Progress, Stack, Text, Textarea, VStack } from "@chakra-ui/react";
 import { DocumentPlan, textPlan, translatePlan, wordPlan } from "@utils/documents";
 
-type Props = { automatic?: boolean, speechEnabled?: boolean, engineControl?: React.ReactNode, targets?: Record<string, string>, revision?: number, engine: string, kind: "document" | "audio", visible: boolean, source: string, target: string };
+type Props = { model?: string, automatic?: boolean, speechEnabled?: boolean, engineControl?: React.ReactNode, targets?: Record<string, string>, revision?: number, engine: string, kind: "document" | "audio", visible: boolean, source: string, target: string };
 type Result = {
     pair: string, preview: string, data: Blob,
 };
 const audioTypes = [".wav", ".mp3", ".flac", ".m4a", ".ogg"];
 const documents = [".txt", ".srt", ".vtt", ".docx"];
 
-export default function LocalDocument({ automatic = true, speechEnabled = true, engineControl, revision = 0, engine, kind, visible, source, target: originalTarget, targets }: Props) {
+export default function LocalDocument({ model, automatic = true, speechEnabled = true, engineControl, revision = 0, engine, kind, visible, source, target: originalTarget, targets }: Props) {
     const { t, locale, language, error: translateError } = useUI();
     const audio = kind === "audio";
     const [chosen, setChosen] = useState("");
@@ -26,7 +27,8 @@ export default function LocalDocument({ automatic = true, speechEnabled = true, 
     const target = audio && targets ? (targets[chosen] ? chosen :
         targets[originalTarget] ? originalTarget : Object.keys(targets)[0]) : originalTarget;
     const fileInput = useRef<HTMLInputElement>(null);
-    const formats = audio ? audioTypes : documents;
+    const vision = !audio && isOmni(engine, model);
+    const formats = audio ? audioTypes : vision ? documents.concat(imageFormats) : documents;
     const [options, setOptions] = useState(defaults);
     const [recording, setRecording] = useState(false);
     const [dictated, setDictated] = useState(false);
@@ -44,7 +46,9 @@ export default function LocalDocument({ automatic = true, speechEnabled = true, 
     const { active, error, busy, paused, togglePause, checkpoint, progress, eta, setBusy, setProgress, run } = useFileJob(pair);
     const translation = result?.pair === pair ? result : undefined;
     const name = file?.name.replace(/\.[^.]+$/, "") || "document";
-    const outputName = audio ? name + "." + target + ".txt" : file?.name;
+    const image = !audio && imageType(file);
+    const needsVision = image || queue.some(imageType);
+    const outputName = audio || image ? name + "." + target + ".txt" : file?.name;
     const format = audio ? "txt" : file?.name.split(".").pop()?.toLowerCase() || "txt";
 
     async function select(input: File | undefined, signal: AbortSignal) {
@@ -65,6 +69,7 @@ export default function LocalDocument({ automatic = true, speechEnabled = true, 
         if (!audio && ext === ".epub") throw new Error(t("Ouvrez cet EPUB dans « Traduire un livre »."));
         if (!formats.includes(ext) || !input.size || input.size > MEDIA_BYTES)
             throw new Error(t("Format invalide, fichier vide ou trop volumineux."));
+        if (vision && imageType(input)) { setFile(input); return; }
         if (!audio) {
             const bytes = new Uint8Array(await input.arrayBuffer());
             signal.throwIfAborted();
@@ -92,7 +97,20 @@ export default function LocalDocument({ automatic = true, speechEnabled = true, 
         setFile(input);
     }
 
+    async function translateImage(input: File, signal: AbortSignal) {
+        if (!vision) throw Error(t("Sélectionnez Index Translate Omni pour traduire cette image."));
+        const params = new URLSearchParams({ engine, source, target });
+        const { translation: preview } = await post("/api/image?" + params, input, "application/octet-stream", signal);
+        signal.throwIfAborted();
+        return { pair, preview, data: new Blob([preview], { type: "text/plain;charset=utf-8" }) };
+    }
+
     async function translate(value: string, signal: AbortSignal) {
+        if (image && file) {
+            setResult(undefined);
+            setResult(await translateImage(file, signal));
+            return;
+        }
         if (audio && detected === target) {
             setResult({ pair, preview: value, data: new Blob([value], { type: "text/plain;charset=utf-8" }) });
             return;
@@ -130,6 +148,13 @@ export default function LocalDocument({ automatic = true, speechEnabled = true, 
             await checkpoint(signal);
             if (googleConfirmed && !window.confirm(input.name + "\n" +
                 t("Envoyer les passages de ce document à Google ? Le fichier lui-même reste local."))) return;
+            if (imageType(input)) {
+                const output = await translateImage(input, signal);
+                done.push({ file: input, data: output.data, pair });
+                setFinished([...done]);
+                setProgress(Math.floor(done.length * 100 / queue.length));
+                continue;
+            }
             const bytes = new Uint8Array(await input.arrayBuffer());
             signal.throwIfAborted();
             const ext = input.name.split(".").pop()!.toLowerCase();
@@ -205,6 +230,7 @@ export default function LocalDocument({ automatic = true, speechEnabled = true, 
         <Text fontSize="sm">{audio ? t("WAV, MP3, FLAC, M4A ou OGG · 5 minutes · 20 Mio maximum").replace("20", String(DOCUMENT_MIB)) :
             [DOCUMENT_MIB + " " + t("Mio maximum"), passageLimit(engine).toLocaleString(locale) + " " +
                 t("caractères par requête maximum"), t("TXT, SRT, VTT en UTF-8 ou DOCX (40 Mo décompressés, 1 500 entrées)")].join(" · ")}</Text>
+        {vision && <Text fontSize="sm">{t("Images PNG, JPEG ou WebP · traduction en TXT avec Index Translate Omni")}</Text>}
         {dictated && <Text fontSize="sm">{t("Source actuelle · Dernière dictée")}</Text>}
         <FilePicker filename={file?.name} ref={fileInput} key={dictated ? "micro" : "file"} aria-label={audio ? t("Fichier audio") : t("Fichier texte")} type="file" p={1}
             multiple={!audio} accept={formats.join(",")} isDisabled={!!busy || recording}
@@ -213,7 +239,7 @@ export default function LocalDocument({ automatic = true, speechEnabled = true, 
                 if (!audio && inputs.length > 1) {
                     void run("Lecture", async signal => {
                         await select(undefined, signal);
-                        if (inputs.some(f => !documents.includes("." + f.name.split(".").pop()?.toLowerCase()) ||
+                        if (inputs.some(f => !formats.includes("." + f.name.split(".").pop()?.toLowerCase()) ||
                             !f.size || f.size > DOCUMENT_MIB * 1048576) ||
                             inputs.reduce((n, f) => n + f.size, 0) > Math.max(64, DOCUMENT_MIB) * 1048576)
                             throw new Error(t("Format invalide, fichier vide ou trop volumineux.") + " (Σ " + Math.max(64, DOCUMENT_MIB) + " " + t("Mio") + ")");
@@ -236,14 +262,16 @@ export default function LocalDocument({ automatic = true, speechEnabled = true, 
             const output = finished.find(entry => entry.file === item && entry.pair === pair);
             return <Stack key={index} direction="row" align="center">
                 <Text>{index + 1}. {item.name}</Text>
-                {output && <Button size="sm" onClick={() => download(item.name, output.data)}>{t("Exporter la traduction")}</Button>}
+                {output && <Button size="sm" onClick={() => download(imageType(item) ? item.name.replace(/\.[^.]+$/, "") + "." + target + ".txt" : item.name, output.data)}>{t("Exporter la traduction")}</Button>}
             </Stack>;
         })}
         {!audio && (file || text || queue.length > 0) && <Button isDisabled={!!busy} onClick={() => {
             if (fileInput.current) fileInput.current.value = "";
             void run("Fermer", signal => select(undefined, signal), false);
         }}>{t("Fermer le document et effacer la traduction")}</Button>}
-        {!audio && file && <Stack direction={["column", null, "row"]} spacing={4}>
+        {needsVision && !vision && <Text role="alert">{t("Sélectionnez Index Translate Omni pour traduire cette image.")}</Text>}
+        {image && translation && <Textarea aria-label={t("Traduction locale")} readOnly minH="14rem" value={translation.preview} />}
+        {!audio && !image && file && <Stack direction={["column", null, "row"]} spacing={4}>
             <Text>{t("Original")} · <CharacterCount count={text.length} /></Text>
             {translation && <Text>{t("Traduction")} · <CharacterCount count={translation.preview.length} /></Text>}
         </Stack>}
@@ -287,16 +315,16 @@ export default function LocalDocument({ automatic = true, speechEnabled = true, 
         </>}
         <Stack direction={["column", null, "row"]}>
             {queue.length > 0 && <Button colorScheme="lingva"
-                isDisabled={!engine || !!busy || finished.filter(f => f.pair === pair).length === queue.length}
+                isDisabled={!engine || (needsVision && !vision) || !!busy || finished.filter(f => f.pair === pair).length === queue.length}
                 onClick={() => run("Traduction", translateQueue)}>{t(finished.some(f => f.pair === pair) ? "Reprendre" : "Traduire")}</Button>}
-            {!queue.length && (!automatic || !audio || engine === "google-scraper" || !!error) && <Button colorScheme="lingva" isDisabled={!engine || !!busy || recording || !text.trim() || tooLarge}
+            {!queue.length && (!automatic || !audio || engine === "google-scraper" || !!error) && <Button colorScheme="lingva" isDisabled={!engine || !!busy || recording || (image ? !vision : !text.trim()) || tooLarge}
                 onClick={() => run("Traduction", signal => translate(text, signal))}>{!audio && resume.current.pair === pair && resume.current.cache.size ? t("Reprendre") : t("Traduire")}</Button>}
-            {!audio && busy === "Traduction" && <Button onClick={togglePause}>{t(paused ? "Reprendre" : "Pause")}</Button>}
+            {!audio && !image && busy === "Traduction" && <Button onClick={togglePause}>{t(paused ? "Reprendre" : "Pause")}</Button>}
             {busy && <Button onClick={() => active.current?.abort()}>{t("Annuler")}</Button>}
             {!audio && translation && outputName && <Button onClick={() => download(outputName, translation.data)}>{t("Exporter la traduction")}</Button>}
         </Stack>
         {busy && <>
-            <Progress aria-label={t(busy)} value={progress} isIndeterminate={progress === undefined} />
+            <Progress colorScheme="lingva" size="sm" aria-label={t(busy)} value={progress} isIndeterminate={progress === undefined} />
             <Text role="status">{t(busy)} {progress === undefined ? t("en cours…") : progress + " %"}{eta && " · ≈ " + eta + " s"}</Text>
         </>}
         {error && <Text role="alert">{translateError(error)}</Text>}

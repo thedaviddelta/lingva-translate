@@ -131,7 +131,7 @@
   "Clé d’administration": "管理キー",
   "Déverrouiller": "ロック解除",
   "Configurez l’adresse, la clé API et le modèle pour Ollama, LM Studio et les serveurs compatibles OpenAI.": "Ollama、LM Studio および OpenAI 互換サーバーのアドレス、API キー、モデルを設定します。",
-  "LibreTranslate utilise un modèle Argos par sens de traduction. Installez les deux sens pour traduire dans les deux directions. Après modification, actualisez la page après une minute.": "LibreTranslate は方向ごとに 1 つの Argos モデルを使用します。両方をインストールして双方向翻訳を行ってください。変更後 1 分待ってからリフレッシュしてください。",
+  "LibreTranslate utilise un modèle Argos par sens de traduction. Installez les deux sens pour traduire dans les deux directions. Après modification, actualisez la page après une minute.": "LibreTranslate は任意です。翻訳方向ごとに Argos モデルをインストールし、最初のモデルの追加後または最後のモデルの削除後に Lingva を再起動してください。",
   "Les dictionnaires ajoutent des définitions et des exemples aux mots. Ils ne sont pas nécessaires pour traduire.": "辞書は定義と例を追加します。翻訳はこれなしでも動作します。",
   "Les ressources requises au démarrage sont protégées.": "起動時に必要なリソースは保護されています。",
   "Filtrer les langues": "言語をフィルタリング",
@@ -306,7 +306,7 @@
   "help.Ponctuation automatique": "各行の先頭を大文字にし、必要ならピリオドを追加します。オフでは空白前と末尾の句読点を削除します。",
   "help.Transcription en temps réel": "Whisper の速度に応じて約2秒ごとに表示します。0.5秒の無音で区切ります。自動停止はオフにできます。",
   "help.Arrêt après 5 s de silence": "発話後に無音が5秒を超えると終了します。話すとタイマーがリセットされます。",
-  "help.Taille maximale des passages": "1回に送る最大文字数です。短くすると送信回数が増えます。",
+  "help.Taille maximale des passages": "言語モデルでは指定した長さに合わせて段落をまとめます。長い文は分割せず、タグを保持します。",
   "help.Utiliser le contexte précédent": "用語を統一するため直前の訳文の一部を使います。",
   "help.Effacer la clé enregistrée": "設定の保存時にこのエンジンのAPIキーを削除します。",
   "Modèle vocal": "音声モデル",
@@ -380,5 +380,9 @@
   "help.resume": "処理済みの区間を利用して翻訳を再開します。",
   "help.record": "選択したマイクで録音します。Esc で取り消します。",
   "help.export": "結果を端末に保存します。",
-  "help.speed": "読み上げ速度を変更します。"
+  "help.speed": "読み上げ速度を変更します。",
+  "tokens": "トークン",
+  "Vision indisponible. Vérifiez le modèle et son encodeur d’images.": "画像を処理できません。モデルと画像エンコーダーを確認してください。",
+  "Aucun texte détecté dans l’image.": "画像内にテキストが検出されませんでした。",
+  "Images PNG, JPEG ou WebP · traduction en TXT avec Index Translate Omni": "PNG、JPEG、WebP 画像 · Index Translate Omni で TXT に翻訳"
 }

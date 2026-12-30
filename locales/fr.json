@@ -131,7 +131,7 @@
   "Clé d’administration": "Clé d’administration",
   "Déverrouiller": "Déverrouiller",
   "Configurez l’adresse, la clé API et le modèle pour Ollama, LM Studio et les serveurs compatibles OpenAI.": "Configurez l’adresse, la clé API et le modèle pour Ollama, LM Studio et les serveurs compatibles OpenAI.",
-  "LibreTranslate utilise un modèle Argos par sens de traduction. Installez les deux sens pour traduire dans les deux directions. Après modification, actualisez la page après une minute.": "LibreTranslate utilise un modèle Argos par sens de traduction. Installez les deux sens pour traduire dans les deux directions. Après modification, actualisez la page après une minute.",
+  "LibreTranslate utilise un modèle Argos par sens de traduction. Installez les deux sens pour traduire dans les deux directions. Après modification, actualisez la page après une minute.": "LibreTranslate est facultatif. Installez un modèle Argos par sens de traduction. Redémarrez Lingva après la première installation ou la suppression du dernier modèle.",
   "Les dictionnaires ajoutent des définitions et des exemples aux mots. Ils ne sont pas nécessaires pour traduire.": "Les dictionnaires ajoutent des définitions et des exemples aux mots. Ils ne sont pas nécessaires pour traduire.",
   "Les ressources requises au démarrage sont protégées.": "Les ressources requises au démarrage sont protégées.",
   "Filtrer les langues": "Filtrer les langues",
@@ -306,7 +306,7 @@
   "help.Ponctuation automatique": "Met une majuscule au début de chaque ligne et ajoute un point si nécessaire. Désactivée, cette option retire les signes de ponctuation avant les espaces et en fin de texte.",
   "help.Transcription en temps réel": "Affiche un aperçu environ toutes les 2 s selon la vitesse de Whisper. Une pause de 0,5 s termine un extrait. L’arrêt automatique est activé en même temps et reste facultatif.",
   "help.Arrêt après 5 s de silence": "Après les premiers mots, la dictée s’arrête au-delà de 5 s de silence. Reprendre la parole relance le délai.",
-  "help.Taille maximale des passages": "Limite le nombre de caractères envoyés à la fois au moteur. Des passages plus courts nécessitent plus de requêtes.",
+  "help.Taille maximale des passages": "Avec un modèle de langue, les paragraphes sont regroupés selon la taille choisie. Une phrase plus longue reste entière. Les balises sont conservées.",
   "help.Utiliser le contexte précédent": "Fournit au moteur un extrait de la traduction précédente pour garder une terminologie cohérente.",
   "help.Effacer la clé enregistrée": "Supprime la clé API de ce moteur lors de l’enregistrement des paramètres.",
   "Modèle vocal": "Modèle vocal",
@@ -380,5 +380,9 @@
   "help.resume": "Continue la traduction à partir des passages déjà traités.",
   "help.record": "Démarre la dictée avec le micro sélectionné. Échap annule l’enregistrement.",
   "help.export": "Enregistre le résultat sur votre appareil.",
-  "help.speed": "Modifie la vitesse de lecture de la voix."
+  "help.speed": "Modifie la vitesse de lecture de la voix.",
+  "tokens": "jetons",
+  "Vision indisponible. Vérifiez le modèle et son encodeur d’images.": "Vision indisponible. Vérifiez le modèle et son encodeur d’images.",
+  "Aucun texte détecté dans l’image.": "Aucun texte détecté dans l’image.",
+  "Images PNG, JPEG ou WebP · traduction en TXT avec Index Translate Omni": "Images PNG, JPEG ou WebP · traduction en TXT avec Index Translate Omni"
 }

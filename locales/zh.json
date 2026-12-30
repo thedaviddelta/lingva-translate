@@ -131,7 +131,7 @@
   "Clé d’administration": "管理密钥",
   "Déverrouiller": "解锁",
   "Configurez l’adresse, la clé API et le modèle pour Ollama, LM Studio et les serveurs compatibles OpenAI.": "设置 Ollama、LM Studio 和 OpenAI 兼容服务器的地址、API 密钥及模型。",
-  "LibreTranslate utilise un modèle Argos par sens de traduction. Installez les deux sens pour traduire dans les deux directions. Après modification, actualisez la page après une minute.": "LibreTranslate 每个方向使用一个 Argos 模型。安装两者以实现双向翻译。更改后等待一分钟，然后刷新。",
+  "LibreTranslate utilise un modèle Argos par sens de traduction. Installez les deux sens pour traduire dans les deux directions. Après modification, actualisez la page après une minute.": "LibreTranslate 为可选引擎。每个翻译方向需安装一个 Argos 模型。安装首个模型或删除最后一个模型后，请重启 Lingva。",
   "Les dictionnaires ajoutent des définitions et des exemples aux mots. Ils ne sont pas nécessaires pour traduire.": "词典添加定义和示例。翻译无需它们也能工作。",
   "Les ressources requises au démarrage sont protégées.": "启动时所需的资源已受保护。",
   "Filtrer les langues": "过滤语言",
@@ -306,7 +306,7 @@
   "help.Ponctuation automatique": "每行首字母大写，必要时补上句点。关闭后会删除空白前和末尾的标点。",
   "help.Transcription en temps réel": "约每 2 秒预览一次，取决于 Whisper 速度。停顿 0.5 秒即分段。可关闭自动停止。",
   "help.Arrêt après 5 s de silence": "说话后静音超过 5 秒将结束听写。再次说话会重新计时。",
-  "help.Taille maximale des passages": "每次请求的最大字符数。片段越短，请求越多。",
+  "help.Taille maximale des passages": "语言模型按所选长度合并段落。长句不会被截断，标签会保留。",
   "help.Utiliser le contexte précédent": "使用部分上文译文以统一术语。",
   "help.Effacer la clé enregistrée": "保存设置时删除此引擎的 API 密钥。",
   "Modèle vocal": "语音模型",
@@ -380,5 +380,9 @@
   "help.resume": "利用已处理的片段继续翻译。",
   "help.record": "使用所选麦克风开始听写。按 Esc 取消录音。",
   "help.export": "将结果保存到设备。",
-  "help.speed": "调整朗读速度。"
+  "help.speed": "调整朗读速度。",
+  "tokens": "词元",
+  "Vision indisponible. Vérifiez le modèle et son encodeur d’images.": "视觉功能不可用。请检查模型和图像编码器。",
+  "Aucun texte détecté dans l’image.": "未检测到图片中的文字。",
+  "Images PNG, JPEG ou WebP · traduction en TXT avec Index Translate Omni": "PNG、JPEG 或 WebP 图片 · 用 Index Translate Omni 翻译为 TXT"
 }

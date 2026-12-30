@@ -12,15 +12,14 @@ import { getEnrichedTranslation, getPronunciationAudio } from "@utils/translatio
 export default async function text(req: NextApiRequest, res: NextApiResponse) {
     res.setHeader("Cache-Control", "no-store");
     if (req.method !== "POST") return res.status(405).end();
-    if (translationProvider() !== "libretranslate" || process.env.LINGVA_DICTIONARY_MODE === "wiktionary"
-        || process.env.LINGVA_AUDIO_MODE === "legacy" || process.env.LINGVA_ENABLE_LEGACY_AUDIO === "true")
-        return res.status(503).json({ error: "Activez les moteurs locaux pour le texte, la voix et le dictionnaire." });
     const { source, target, query } = req.body ?? {};
     if (typeof query !== "string" || !query.trim() || query.length > textLimit(req.body.engine) ||
         typeof source !== "string" || typeof target !== "string" ||
         !isValidCode(source, LanguageType.SOURCE) || !isValidCode(target, LanguageType.TARGET))
         return res.status(400).json({ error: "Langues ou texte invalides." });
     const { engine = "libretranslate", context } = req.body;
+    if (engine === "libretranslate" && translationProvider() !== "libretranslate")
+        return res.status(503).json({ error: "LibreTranslate indisponible. Installez un modèle puis redémarrez Lingva." });
     const flags = switches();
     if (flags[engine] === false) return res.status(403).json({ error: "Moteur désactivé." });
     if (isNllb(engine)) return nllbResponse(res, source, target, query, engine);

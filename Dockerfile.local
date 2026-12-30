@@ -31,8 +31,10 @@ RUN grep -q -- '--max-requests 250 ' /app/scripts/entrypoint.sh \
     && cat scripts/engine/worker_exit.py >> /app/scripts/gunicorn_conf.py \
     && chmod +x scripts/start-docker.sh && chown 1032:1032 /opt/lingva
 ENV NEXT_PUBLIC_LINGVA_MANAGER=1 LINGVA_AUDIO_MODE=local
-ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 LINGVA_TRANSLATION_PROVIDER=libretranslate LINGVA_DICTIONARY_MODE=local LINGVA_DICTIONARY_LANGUAGES=en,fr
-ENV LINGVA_WHISPER_MODEL=/models/whisper LINGVA_WHISPER_MODELS=/models/extra LT_LOAD_ONLY=en,fr \
+# Argos provisioning is explicit, including when just one direction is installed.
+RUN init=/app/venv/lib/python3.11/site-packages/libretranslate/init.py && grep -q 'if len(package.get_installed_packages()) < 2 or force or update:' "$init" && sed -i 's/if len(package.get_installed_packages()) < 2 or force or update:/if force or update:/' "$init"
+ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 LINGVA_TRANSLATION_PROVIDER=google-scraper LINGVA_DICTIONARY_MODE=local LINGVA_DICTIONARY_LANGUAGES=""
+ENV LINGVA_WHISPER_MODEL=/models/whisper LINGVA_WHISPER_MODELS=/models/extra LT_LOAD_ONLY="" \
     LINGVA_BUILD_CPUS=2 LINGVA_PIPER=1 LINGVA_NLLB=1 LINGVA_SBD_THREADS=1 ARGOS_INTRA_THREADS=2
 EXPOSE 3000
 VOLUME ["/home/libretranslate/.local"]
