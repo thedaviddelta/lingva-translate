@@ -398,5 +398,8 @@
   "transfer.copy": "Lokale Kopie",
   "transfer.index": "Wörterbuch wird indiziert",
   "transfer.install": "Installation",
-  "transfer.eta": "Verbleibende Übertragungszeit"
+  "transfer.eta": "Verbleibende Übertragungszeit",
+  "auto.google.text": "Text nach jeder Eingabepause automatisch an Google senden, bis Sie die Automatik deaktivieren oder das Modul oder die Engine wechseln?",
+  "auto.google.audio": "Transkript und Änderungen automatisch an Google senden, bis Sie die Automatik deaktivieren oder das Modul oder die Engine wechseln? Audio bleibt lokal.",
+  "auto.audio.local": "Nur das Transkript wird nach Bestätigung gesendet. Audio bleibt lokal."
 }

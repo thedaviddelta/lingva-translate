@@ -254,7 +254,7 @@ it("allows more than 20000 characters by default", async () => {
     try {
         render(<Page type={ResponseType.HOME} local />);
         const input = await screen.findByLabelText("Translation query");
-        const button = screen.getByLabelText("Translate");
+        const button = screen.getByRole("button", { name: "Translate" });
         fireEvent.change(input, { target: { value: "a".repeat(20000) } });
         expect(button).toBeEnabled();
         const value = "a".repeat(20001);
@@ -367,7 +367,7 @@ it("filters all modes and automatically selects the only enabled engine without 
         expect(screen.queryByText("Transcribe audio")).toBeNull();
         expect(screen.queryByText("Temporary history")).toBeNull();
         expect(screen.queryByLabelText(/listen to/i)).toBeNull();
-        expect(screen.queryByLabelText(/automatic translation/i)).toBeNull();
+        await waitFor(() => expect(screen.getByLabelText(/automatic translation/i)).toHaveAttribute("aria-pressed", "true"));
         for (const name of ["Translate files", "Translate a book"]) {
             await user.click(screen.getByRole("button", { name }));
             expect(select).toHaveValue("google-scraper");

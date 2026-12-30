@@ -398,5 +398,8 @@
   "transfer.copy": "本地复制",
   "transfer.index": "正在建立词典索引",
   "transfer.install": "正在安装",
-  "transfer.eta": "剩余传输时间"
+  "transfer.eta": "剩余传输时间",
+  "auto.google.text": "在关闭自动翻译或切换模块或引擎之前，每次暂停输入后自动将文本发送给 Google 吗？",
+  "auto.google.audio": "在关闭自动翻译或切换模块或引擎之前，自动将转写文字和修改内容发送给 Google 吗？音频保留在本地。",
+  "auto.audio.local": "确认后仅发送转写文字。音频保留在本地。"
 }

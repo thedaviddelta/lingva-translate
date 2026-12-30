@@ -41,7 +41,7 @@ export default function VoiceClip({ text, lang, name, automatic = false }: {
                 try { download(name + ".wav", await asWav(clip.blob)); }
                 catch { setFailed(true); }
             }}>{t("Télécharger")} · WAV</Button>
-        </> : <Button isLoading={!!generate && !failed} loadingText="MP3" onClick={() => {
+        </> : <Button isDisabled={!text.trim()} isLoading={!!generate && !failed} loadingText="MP3" onClick={() => {
             setFailed(false);
             setGenerate(n => n + 1);
         }}>{t("Play audio")} · MP3</Button>}

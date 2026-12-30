@@ -1,47 +1,49 @@
 import { useUI } from "../locales";
-import { useState, useEffect, FC } from "react";
-import { Box, Tooltip, IconButton } from "@chakra-ui/react";
+import { useState, useEffect, useRef, useCallback } from "react";
+import { Box, Tooltip, IconButton, IconButtonProps } from "@chakra-ui/react";
 import { FaBolt } from "react-icons/fa";
 import { localGetItem, localSetItem } from "@utils/storage";
 
-type Props = {
-    onAuto: () => void,
-    [key: string]: any
-};
-
-const initLocalStorage = () => {
-    const initial = localGetItem("isauto");
-    return initial ? initial === "true" : false;
-};
-
-const AutoTranslateButton: FC<Props> = ({ onAuto, googleDisabled, ...props }) => {
+export function useAutomaticTranslation(key: string, engine: string, visible: boolean, allowed: boolean) {
     const { t } = useUI();
-    const [isAuto, setIsAuto] = useState(initLocalStorage);
-
+    const [enabled, setEnabled] = useState<boolean>();
+    const consent = useRef(false);
     useEffect(() => {
-        localSetItem("isauto", isAuto.toString());
-    }, [isAuto]);
+        const saved = localGetItem(key);
+        setEnabled(saved === null ? key !== "isauto" : saved === "true");
+    }, [key]);
+    useEffect(() => { consent.current = false; }, [engine, visible, allowed]);
+    const toggle = useCallback((value: boolean) => {
+        consent.current = false;
+        localSetItem(key, String(value));
+        setEnabled(value);
+    }, [key]);
+    const allowGoogle = useCallback((automatic: boolean) => {
+        if (consent.current) return true;
+        const audio = key === "auto-audio";
+        const accepted = window.confirm(automatic ? t(audio ? "auto.google.audio" : "auto.google.text") :
+            t(audio ? "Envoyer la transcription à Google ? Le fichier audio reste local." :
+                "Envoyer le texte saisi à Google pour le traduire en ligne ?"));
+        if (automatic) {
+            if (accepted) consent.current = true;
+            else toggle(false);
+        }
+        return accepted;
+    }, [key, t, toggle]);
+    return { enabled: !!enabled && allowed, toggle, allowGoogle };
+}
 
-    useEffect(() => {
-        isAuto && onAuto();
-    }, [isAuto, onAuto]);
-
-    const hint = t(googleDisabled ? "Traduction automatique désactivée pour Google" :
-        isAuto ? "Désactiver la traduction automatique" : "Activer la traduction automatique");
-    return (
-        <Tooltip hasArrow label={hint}>
-        <Box w={props.w}>
-        <IconButton
-            aria-label={hint} aria-pressed={isAuto}
-            icon={<FaBolt />}
-            colorScheme="lingva"
-            variant={isAuto ? "solid" : "outline"}
-            onClick={() => setIsAuto(current => !current)}
-            {...props}
-        />
-        </Box>
-        </Tooltip>
-    );
+type Props = Omit<IconButtonProps, "aria-label"> & {
+    enabled: boolean, toggle: (value: boolean) => void
 };
 
-export default AutoTranslateButton;
+export default function AutoTranslateButton({ enabled, toggle, ...props }: Props) {
+    const { t } = useUI();
+    const hint = t(enabled ? "Désactiver la traduction automatique" : "Activer la traduction automatique");
+    return <Tooltip hasArrow label={hint}>
+        <Box w={props.w}>
+            <IconButton aria-label={hint} aria-pressed={enabled} icon={<FaBolt />} colorScheme="lingva"
+                variant={enabled ? "solid" : "outline"} onClick={() => toggle(!enabled)} {...props} />
+        </Box>
+    </Tooltip>;
+}
