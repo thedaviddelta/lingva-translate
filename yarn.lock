@@ -4967,6 +4967,11 @@ globby@^6.1.0:
     pify "^2.0.0"
     pinkie-promise "^2.0.0"
 
+gpt-tokenizer@4.1.2:
+  version "4.1.2"
+  resolved "https://registry.yarnpkg.com/gpt-tokenizer/-/gpt-tokenizer-4.1.2.tgz#fc9332fbe93edef403911f5f26b390c8aa77f0c2"
+  integrity sha512-5GwcLcZd6IqCdrGTTPcoKqbJk8cCWHHsoTHR/uQGZKT29CFcnJEg69qisGbKesQpzxRq9yQO4lBgsaZ8SawcGQ==
+
 graceful-fs@^4.1.6, graceful-fs@^4.2.0, graceful-fs@^4.2.9:
   version "4.2.10"
   resolved "https://registry.yarnpkg.com/graceful-fs/-/graceful-fs-4.2.10.tgz#147d3a006da4ca3ce14728c7aefc287c367d7a6c"
@@ -6114,15 +6119,6 @@ lines-and-columns@^1.1.6:
   resolved "https://registry.yarnpkg.com/lines-and-columns/-/lines-and-columns-1.2.4.tgz#eca284f75d2965079309dc0ad9255abb2ebc1632"
   integrity sha512-7ylylesZQ/PV29jhEDl3Ufjo6ZX7gCqJr5F7PKrqc93v7fzSymt1BpwEU8nAUXs8qzzvqhbjhK5QZg6Mt/HkBg==
 
-lingva-scraper@1.1.0:
-  version "1.1.0"
-  resolved "https://registry.yarnpkg.com/lingva-scraper/-/lingva-scraper-1.1.0.tgz#d3ad4f58b1fd65a666fdd1794cd9085d69830eac"
-  integrity sha512-1BqktPfrqSYFvkeib7JUzkm0aJjN8YZn+ijzG7fewntB7sqj9pvR5KdPhkmvWmLlHx6PRDwnxKoVwCtH/7MkqQ==
-  dependencies:
-    axios "^0.27.2"
-    cheerio "^1.0.0-rc.11"
-    user-agents "^1.0.1033"
-
 "lingva-local@file:vendor/lingva-scraper-1.3.3.tgz":
   version "1.3.3"
   resolved "file:vendor/lingva-scraper-1.3.3.tgz#8ff455d8fef6acdc75cbec2d312894048653befa"
@@ -6130,6 +6126,15 @@ lingva-scraper@1.1.0:
     axios "^0.27.2"
     cheerio "^1.0.0-rc.11"
     tinyld "1.3.4"
+    user-agents "^1.0.1033"
+
+lingva-scraper@1.1.0:
+  version "1.1.0"
+  resolved "https://registry.yarnpkg.com/lingva-scraper/-/lingva-scraper-1.1.0.tgz#d3ad4f58b1fd65a666fdd1794cd9085d69830eac"
+  integrity sha512-1BqktPfrqSYFvkeib7JUzkm0aJjN8YZn+ijzG7fewntB7sqj9pvR5KdPhkmvWmLlHx6PRDwnxKoVwCtH/7MkqQ==
+  dependencies:
+    axios "^0.27.2"
+    cheerio "^1.0.0-rc.11"
     user-agents "^1.0.1033"
 
 listr2@^3.8.3:

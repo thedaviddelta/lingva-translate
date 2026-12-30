@@ -131,7 +131,7 @@
   "Clé d’administration": "Clave de administración",
   "Déverrouiller": "Desbloquear",
   "Configurez l’adresse, la clé API et le modèle pour Ollama, LM Studio et les serveurs compatibles OpenAI.": "Configure la dirección, la clave API y el modelo para Ollama, LM Studio y servidores compatibles con OpenAI.",
-  "LibreTranslate utilise un modèle Argos par sens de traduction. Installez les deux sens pour traduire dans les deux directions. Après modification, actualisez la page après une minute.": "LibreTranslate utiliza un modelo Argos por sentido de traducción. Instale ambos sentidos para traducir en ambas direcciones. Después de modificar, actualice la página después de un minuto.",
+  "LibreTranslate utilise un modèle Argos par sens de traduction. Installez les deux sens pour traduire dans les deux directions. Après modification, actualisez la page après une minute.": "LibreTranslate es opcional. Instala un modelo Argos por dirección. Reinicia Lingva tras instalar el primero o eliminar el último.",
   "Les dictionnaires ajoutent des définitions et des exemples aux mots. Ils ne sont pas nécessaires pour traduire.": "Los diccionarios añaden definiciones y ejemplos a las palabras. No son necesarios para traducir.",
   "Les ressources requises au démarrage sont protégées.": "Los recursos requeridos al inicio están protegidos.",
   "Filtrer les langues": "Filtrar idiomas",
@@ -306,7 +306,7 @@
   "help.Ponctuation automatique": "Añade mayúscula inicial y punto si falta en cada línea. Al desactivar, elimina la puntuación antes de espacios y al final.",
   "help.Transcription en temps réel": "Vista previa cada 2 s según Whisper. Una pausa de 0,5 s termina un fragmento. Puedes desactivar la parada automática.",
   "help.Arrêt après 5 s de silence": "Tras hablar, más de 5 s de silencio finalizan el dictado. Hablar reinicia el contador.",
-  "help.Taille maximale des passages": "Caracteres por solicitud. Los fragmentos cortos requieren más solicitudes.",
+  "help.Taille maximale des passages": "Los modelos de lenguaje agrupan párrafos según el tamaño elegido. Las frases largas y las etiquetas se conservan.",
   "help.Utiliser le contexte précédent": "Usa parte de la traducción anterior para mantener la terminología.",
   "help.Effacer la clé enregistrée": "Elimina la clave API de este motor al guardar.",
   "Modèle vocal": "Modelo de voz",
@@ -380,5 +380,9 @@
   "help.resume": "Continúa la traducción aprovechando los segmentos ya procesados.",
   "help.record": "Inicia el dictado con el micrófono elegido. Esc cancela la grabación.",
   "help.export": "Guarda el resultado en tu dispositivo.",
-  "help.speed": "Cambia la velocidad de lectura."
+  "help.speed": "Cambia la velocidad de lectura.",
+  "tokens": "tokens",
+  "Vision indisponible. Vérifiez le modèle et son encodeur d’images.": "Visión no disponible. Comprueba el modelo y su codificador de imágenes.",
+  "Aucun texte détecté dans l’image.": "No se detectó texto en la imagen.",
+  "Images PNG, JPEG ou WebP · traduction en TXT avec Index Translate Omni": "Imágenes PNG, JPEG o WebP · traducción a TXT con Index Translate Omni"
 }
