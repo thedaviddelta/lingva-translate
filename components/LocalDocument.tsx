@@ -1,4 +1,6 @@
 import { imageFormats, imageType, isOmni } from "@utils/indexOmni";
+import AutoTranslateButton, { useAutomaticTranslation } from "./AutoTranslateButton";
+import { HiTranslate } from "react-icons/hi";
 import VoiceClip from "./VoiceClip";
 import LangSelect from "./LangSelect";
 import FilePicker from "./FilePicker";
@@ -9,7 +11,7 @@ import Dictation, { RecordedPart } from "./Dictation";
 import { defaults, punctuate } from "@utils/voice";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { download, post, useFileJob } from "@hooks/useFileJob";
-import { Button,  Progress, Stack, Text, Textarea, VStack } from "@chakra-ui/react";
+import { Grid, Button, IconButton, Tooltip, Progress, Stack, Text, Textarea, VStack } from "@chakra-ui/react";
 import { DocumentPlan, textPlan, translatePlan, wordPlan } from "@utils/documents";
 
 type Props = { model?: string, automatic?: boolean, speechEnabled?: boolean, engineControl?: React.ReactNode, targets?: Record<string, string>, revision?: number, engine: string, kind: "document" | "audio", visible: boolean, source: string, target: string };
@@ -22,6 +24,8 @@ const documents = [".txt", ".srt", ".vtt", ".docx"];
 export default function LocalDocument({ model, automatic = true, speechEnabled = true, engineControl, revision = 0, engine, kind, visible, source, target: originalTarget, targets }: Props) {
     const { t, locale, language, error: translateError } = useUI();
     const audio = kind === "audio";
+    const { enabled: autoEnabled, toggle, allowGoogle } = useAutomaticTranslation(
+        "auto-audio", engine, visible, audio && automatic);
     const [chosen, setChosen] = useState("");
     const [detected, setDetected] = useState("");
     const target = audio && targets ? (targets[chosen] ? chosen :
@@ -105,7 +109,7 @@ export default function LocalDocument({ model, automatic = true, speechEnabled =
         return { pair, preview, data: new Blob([preview], { type: "text/plain;charset=utf-8" }) };
     }
 
-    async function translate(value: string, signal: AbortSignal) {
+    async function translate(value: string, signal: AbortSignal, auto = false) {
         if (image && file) {
             setResult(undefined);
             setResult(await translateImage(file, signal));
@@ -116,9 +120,8 @@ export default function LocalDocument({ model, automatic = true, speechEnabled =
             return;
         }
         const googleConfirmed = engine === "google-scraper";
-        if (googleConfirmed && !window.confirm(audio ?
-            t("Envoyer la transcription à Google ? Le fichier audio reste local.") :
-            t("Envoyer les passages de ce document à Google ? Le fichier lui-même reste local."))) return;
+        if (googleConfirmed && !(audio ? allowGoogle(auto) :
+            window.confirm(t("Envoyer les passages de ce document à Google ? Le fichier lui-même reste local.")))) return;
         setBusy("Traduction");
         setResult(undefined);
         if (resume.current.pair !== pair || audio) resume.current = { pair, cache: new Map() };
@@ -214,17 +217,17 @@ export default function LocalDocument({ model, automatic = true, speechEnabled =
     // A completed or cancelled attempt must not trigger another request on its own.
     const attempted = useRef("");
     useEffect(() => {
-        if (!automatic || !engine || !audio || tooLarge) return;
+        if (!autoEnabled || !engine || !audio || tooLarge) return;
         const key = JSON.stringify([pair, text, detected]);
         if (!text) attempted.current = "";
         if (!visible || recording || busy || tooLarge || !text.trim() ||
-            translation || engine === "google-scraper" || attempted.current === key) return;
+            translation || attempted.current === key) return;
         const timer = setTimeout(() => {
             attempted.current = key;
-            void run("Traduction", signal => translate(text, signal));
+            void run("Traduction", signal => translate(text, signal, true));
         }, 500);
         return () => clearTimeout(timer);
-    }, [automatic, audio, visible, recording, busy, tooLarge, pair, text, detected, translation, engine]);
+    }, [autoEnabled, audio, visible, recording, busy, tooLarge, pair, text, detected, translation, engine]);
 
     const picker = <>
         <Text fontSize="sm">{audio ? t("WAV, MP3, FLAC, M4A ou OGG · 5 minutes · 20 Mio maximum").replace("20", String(DOCUMENT_MIB)) :
@@ -288,9 +291,11 @@ export default function LocalDocument({ model, automatic = true, speechEnabled =
                 }}>{t("Restaurer le texte brut")}</Button>}
             </Stack>
             {raw && <details><summary>{t("Transcription brute")}</summary><Text whiteSpace="pre-wrap">{raw}</Text></details>}
-            <Stack direction={["column", null, "row"]} spacing={4}>
-                <Stack flex="1" minW={0} spacing={1}>
-                    <Text fontWeight="bold" minH="2.5rem" display="flex" alignItems="center" justifyContent="center">{t("Transcription")} · {t("Détection automatique")}{detected && " · " + language(detected)}</Text>
+            <Grid templateColumns={["minmax(0, 1fr)", null, "minmax(0, 1fr) auto minmax(0, 1fr)"]}
+                columnGap={2} rowGap={[3, null, 1]} alignItems="center">
+                <Grid minW={0} rowGap={1} alignItems="center" gridRow={["auto", null, "1 / span 6"]}
+                    templateRows={["auto", null, "subgrid"]}>
+                    <Text fontWeight="bold" textAlign="center" minH="2.5rem" display="flex" alignItems="center" justifyContent="center">{t("Transcription")} · {t("Détection automatique")}{detected && " · " + language(detected)}</Text>
                     <Textarea aria-label={t("Original")} placeholder={t("Transcription modifiable")}
                         minH="14rem" value={text} isDisabled={!!busy} onChange={event => {
                             attempted.current = "";
@@ -298,26 +303,42 @@ export default function LocalDocument({ model, automatic = true, speechEnabled =
                             setResult(undefined);
                         }} />
                     <CharacterCount count={text.length} />
-                    {text && <Button onClick={() => download(name + ".transcription.txt", text)}>{t("Exporter la transcription")}</Button>}
-                    {speechEnabled && visible && detected && text.trim() && !tooLarge && <VoiceClip key={detected + text} lang={detected} text={text} name={name + ".transcription"} />}
+                    <Button isDisabled={!text} onClick={() => download(name + ".transcription.txt", text)}>{t("Exporter la transcription")}</Button>
+                    {speechEnabled && visible && <VoiceClip key={detected + text} lang={detected || locale.split("-")[0]}
+                        text={tooLarge ? "" : text} name={name + ".transcription"} />}
                     {tooLarge && <Text role="alert">{t("Le texte dépasse")} {DOCUMENT_MIB} {t("Mio en UTF-8.")}</Text>}
+                </Grid>
+                <Stack direction={["row", null, "column"]} flexShrink={0} justify="center" spacing={3}
+                    gridColumn={["auto", null, "2"]} gridRow={["auto", null, "2"]}>
+                    <Tooltip hasArrow label={t("Traduire")}>
+                        <IconButton aria-label={t("Translate")} icon={<HiTranslate />} colorScheme="lingva"
+                            w={["full", null, "auto"]} variant="outline"
+                            isDisabled={!engine || !!busy || recording || !text.trim() || tooLarge}
+                            onClick={() => {
+                                attempted.current = JSON.stringify([pair, text, detected]);
+                                void run("Traduction", signal => translate(text, signal));
+                            }} />
+                    </Tooltip>
+                    {automatic && <AutoTranslateButton enabled={autoEnabled} isDisabled={!!busy || recording}
+                        toggle={value => { attempted.current = ""; toggle(value); }} w={["full", null, "auto"]} />}
                 </Stack>
-                <Stack flex="1" minW={0} spacing={1}>
+                <Grid minW={0} rowGap={1} alignItems="center" gridRow={["auto", null, "1 / span 6"]}
+                    templateRows={["auto", null, "subgrid"]}>
                     {visible && <LangSelect id="voice-target" aria-label={t("Target language")} langs={targets || {}}
                         value={target} isDisabled={!!busy || recording} onChange={event => setChosen(event.target.value)} />}
                     <Textarea aria-label={t("Traduction locale")} placeholder={t("Traduction")} minH="14rem" value={translation?.preview || ""} readOnly />
                     <CharacterCount count={translation?.preview.length ?? 0} />
-                    {translation && outputName && <Button onClick={() => download(outputName, translation.data)}>{t("Exporter la traduction")}</Button>}
-                    {speechEnabled && visible && translation?.preview && <VoiceClip key={target + translation.preview} automatic
-                        lang={target} text={translation.preview} name={name + "." + target} />}
-                </Stack>
-            </Stack>
+                    <Button isDisabled={!translation} onClick={() => translation && outputName && download(outputName, translation.data)}>{t("Exporter la traduction")}</Button>
+                    {speechEnabled && visible && <VoiceClip key={target + (translation?.preview || "")} automatic={!!translation?.preview}
+                        lang={target} text={translation?.preview || ""} name={name + "." + target} />}
+                </Grid>
+            </Grid>
         </>}
         <Stack direction={["column", null, "row"]}>
             {queue.length > 0 && <Button colorScheme="lingva"
                 isDisabled={!engine || (needsVision && !vision) || !!busy || finished.filter(f => f.pair === pair).length === queue.length}
                 onClick={() => run("Traduction", translateQueue)}>{t(finished.some(f => f.pair === pair) ? "Reprendre" : "Traduire")}</Button>}
-            {!queue.length && (!automatic || !audio || engine === "google-scraper" || !!error) && <Button colorScheme="lingva" isDisabled={!engine || !!busy || recording || (image ? !vision : !text.trim()) || tooLarge}
+            {!queue.length && !audio && <Button colorScheme="lingva" isDisabled={!engine || !!busy || recording || (image ? !vision : !text.trim()) || tooLarge}
                 onClick={() => run("Traduction", signal => translate(text, signal))}>{!audio && resume.current.pair === pair && resume.current.cache.size ? t("Reprendre") : t("Traduire")}</Button>}
             {!audio && !image && busy === "Traduction" && <Button onClick={togglePause}>{t(paused ? "Reprendre" : "Pause")}</Button>}
             {busy && <Button onClick={() => active.current?.abort()}>{t("Annuler")}</Button>}

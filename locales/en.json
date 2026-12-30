@@ -398,5 +398,8 @@
   "transfer.copy": "Copying locally",
   "transfer.index": "Indexing dictionary",
   "transfer.install": "Installing",
-  "transfer.eta": "Transfer time left"
+  "transfer.eta": "Transfer time left",
+  "auto.google.text": "Automatically send text to Google after typing pauses until you disable automatic translation or switch tools or engines?",
+  "auto.google.audio": "Automatically send transcripts and edits to Google until you disable automatic translation or switch tools or engines? Audio stays local.",
+  "auto.audio.local": "Only the transcript is sent after confirmation. Audio stays local."
 }

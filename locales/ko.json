@@ -398,5 +398,8 @@
   "transfer.copy": "로컬 복사 중",
   "transfer.index": "사전 색인 생성 중",
   "transfer.install": "설치 중",
-  "transfer.eta": "남은 전송 시간"
+  "transfer.eta": "남은 전송 시간",
+  "auto.google.text": "자동 번역을 끄거나 도구 또는 엔진을 변경할 때까지 입력이 멈출 때마다 Google에 텍스트를 전송할까요?",
+  "auto.google.audio": "자동 번역을 끄거나 도구 또는 엔진을 변경할 때까지 전사 내용과 수정 사항을 Google에 자동 전송할까요? 음성은 전송하지 않습니다.",
+  "auto.audio.local": "확인 후 전사 내용만 전송합니다. 음성은 로컬에 남습니다."
 }

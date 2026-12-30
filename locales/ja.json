@@ -398,5 +398,8 @@
   "transfer.copy": "ローカルコピー中",
   "transfer.index": "辞書の索引を作成中",
   "transfer.install": "インストール中",
-  "transfer.eta": "残り転送時間"
+  "transfer.eta": "残り転送時間",
+  "auto.google.text": "自動翻訳をオフにするか機能やエンジンを切り替えるまで、入力が止まるたびにテキストを Google に送信しますか？",
+  "auto.google.audio": "自動翻訳をオフにするか機能やエンジンを切り替えるまで、文字起こしと変更内容を Google に自動送信しますか？音声は送信しません。",
+  "auto.audio.local": "確認後に文字起こしのみ送信します。音声は端末に残ります。"
 }

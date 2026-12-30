@@ -398,5 +398,8 @@
   "transfer.copy": "Cópia local",
   "transfer.index": "Indexação do dicionário",
   "transfer.install": "Instalação",
-  "transfer.eta": "Tempo restante da transferência"
+  "transfer.eta": "Tempo restante da transferência",
+  "auto.google.text": "Enviar o texto ao Google após cada pausa até desativar a tradução automática ou mudar de módulo ou motor?",
+  "auto.google.audio": "Enviar a transcrição e alterações ao Google automaticamente até desativar a tradução automática ou mudar de módulo ou motor? O áudio permanece local.",
+  "auto.audio.local": "Apenas a transcrição é enviada após confirmação. O áudio permanece local."
 }

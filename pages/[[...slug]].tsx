@@ -39,7 +39,7 @@ import { extractSlug } from "@utils/slug";
 import langReducer, { Actions, initialState, State } from "@utils/reducer";
 import { localGetItem, localSetItem } from "@utils/storage";
 
-const AutoTranslateButton = dynamic(() => import("@components/AutoTranslateButton"), { ssr: false });
+import AutoTranslateButton, { useAutomaticTranslation } from "@components/AutoTranslateButton";
 
 export enum ResponseType {
     SUCCESS,
@@ -253,6 +253,11 @@ const Page: NextPage<Props> = (props) => {
         lastRequest.current = undefined;
     }
 
+    const managed = props.type === ResponseType.HOME && props.local;
+    const autoAllowed = flags.automatic !== false && activeEngine === engine && !manualExternal;
+    const { enabled: autoEnabled, toggle: toggleAuto, allowGoogle } = useAutomaticTranslation(
+        managed ? "auto-text" : "isauto", engine, mode === 0, autoAllowed);
+
     const changeRoute = useCallback(async (customQuery: string, automatic = false) => {
         if (engine !== activeEngine || (automatic && (manualExternal || flags.automatic === false)) || !engine || mode !== 0 || isLoading || router.isFallback)
             return;
@@ -263,16 +268,16 @@ const Page: NextPage<Props> = (props) => {
          && source === props.initial.source && target === props.initial.target)
             return;
 
+        const pair = JSON.stringify([engine, source, target, revisions[engine]]);
+        if (automatic && lastRequest.current?.query === customQuery && lastRequest.current.pair === pair) return;
         if (engine === "google-scraper") {
-            if (automatic || !window.confirm(t("Envoyer le texte saisi à Google pour le traduire en ligne ?"))) return;
+            if (!allowGoogle(automatic)) return;
         } else {
             localSetItem(LanguageType.SOURCE, source);
             localSetItem(LanguageType.TARGET, target);
         }
 
         if (props.type === ResponseType.HOME && props.local) {
-            const pair = JSON.stringify([engine, source, target, revisions[engine]]);
-            if (automatic && lastRequest.current?.query === customQuery && lastRequest.current.pair === pair) return;
             lastRequest.current = { query: customQuery, pair };
             const key = customQuery.length > REQUEST_BYTES ? "" :
                 JSON.stringify({ source, target, query: customQuery, deferAudio: true, engine, googleConfirmed: engine === "google-scraper" });
@@ -316,7 +321,7 @@ const Page: NextPage<Props> = (props) => {
         }
         setField("isLoading", true);
         router.push(`/${source}/${target}/${encodeURIComponent(customQuery)}`);
-    }, [activeEngine, manualExternal, flags.automatic, engine, mode, isLoading, source, target, props, router, setField, t, revisions]);
+    }, [activeEngine, manualExternal, flags.automatic, engine, mode, isLoading, source, target, props, router, setField, t, revisions, allowGoogle]);
 
     useEffect(() => {
         if (router.isFallback)
@@ -403,10 +408,10 @@ const Page: NextPage<Props> = (props) => {
     const localSpeech = props.type === ResponseType.HOME && props.local && props.speech && flags.speech !== false;
     const transLang = replaceExceptedCode(LanguageType.SOURCE, target);
 
-    const autoTranslate = useCallback(() => {
-        if (query === delayedQuery) void changeRoute(query, true);
-    }, [query, delayedQuery, changeRoute]);
-    const managed = props.type === ResponseType.HOME && props.local;
+    useEffect(() => {
+        if (autoEnabled && mode === 0 && query.trim() && query === delayedQuery)
+            void changeRoute(query, true);
+    }, [autoEnabled, mode, query, delayedQuery, changeRoute]);
     if (managed && !catalogReady) return <>
         <CustomHead home />
         <Text role="status">{catalogFailed ? t("Inventaire indisponible.") : t("Chargement…")}</Text>
@@ -445,7 +450,7 @@ const Page: NextPage<Props> = (props) => {
                 </Wrap>}
                 {google && <Text fontSize="sm" textAlign="center">
                     {t("Le scraper historique envoie le texte à Google par Internet après confirmation.")}
-                    {mode === 2 && " " + t("La transcription reste locale. Cliquez sur Traduire pour l’envoyer.")}
+                    {mode === 2 && " " + t("auto.audio.local")}
                 </Text>}
                 {mode !== 2 && <HStack px={[1, null, 3, 4]} w="full">
                     <LangSelect
@@ -517,9 +522,9 @@ const Page: NextPage<Props> = (props) => {
                         />
                         </Box>
                         </Tooltip>
-                        {flags.automatic !== false && activeEngine === engine && !google && !manualExternal && <AutoTranslateButton
+                        {autoAllowed && <AutoTranslateButton
                             isDisabled={isLoading}
-                            onAuto={autoTranslate}
+                            enabled={autoEnabled} toggle={toggleAuto}
                             w={["full", null, "auto"]}
                         />}
                     </Stack>
