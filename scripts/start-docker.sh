@@ -43,6 +43,13 @@ if [[ "${LINGVA_OFFLINE:-0}" == 1 ]]; then
     export LT_UPDATE_MODELS=false LT_INSTALL_MODELS=false
     if [[ "${LINGVA_DICTIONARY_MODE:-off}" != local ]]; then export LINGVA_DICTIONARY_MODE=off; fi
 fi
+export LT_UPDATE_MODELS=false LT_INSTALL_MODELS=false
+if [[ "$LINGVA_TRANSLATION_PROVIDER" == libretranslate && -z "${LINGVA_LIBRETRANSLATE_URL:-}" && -z "${LT_LOAD_ONLY:-}" && "${LINGVA_OFFLINE:-0}" != 1 ]]; then
+    if ! compgen -G "$model_dir/share/argos-translate/packages/*/metadata.json" >/dev/null; then
+        echo "Set LT_LOAD_ONLY to provision LibreTranslate or supply an existing model volume." >&2
+        exit 1
+    fi
+fi
 case "$LINGVA_TRANSLATION_PROVIDER" in
     libretranslate)
         if [[ -z "${LINGVA_LIBRETRANSLATE_URL:-}" ]]; then
@@ -58,7 +65,9 @@ case "$LINGVA_TRANSLATION_PROVIDER" in
             export ARGOS_CHUNK_TYPE="${ARGOS_CHUNK_TYPE:-MINISBD}"
             # Existing volumes can contain only some models. The upstream boot
             # skips installation when any two packages are already installed.
-            /app/venv/bin/python /opt/lingva/scripts/prepare-libretranslate.py
+            if [[ -n "${LT_LOAD_ONLY:-}" || "${LINGVA_OFFLINE:-0}" == 1 ]]; then
+                /app/venv/bin/python /opt/lingva/scripts/prepare-libretranslate.py
+            fi
             /app/scripts/entrypoint.sh &
             engine_pid=$!
             echo "Waiting for local LibreTranslate (initial model downloads can take time)..."
@@ -70,7 +79,9 @@ case "$LINGVA_TRANSLATION_PROVIDER" in
                 fi
                 sleep 5
             done
-            curl --noproxy '*' -fsS --max-time 10 "$LINGVA_LIBRETRANSLATE_URL/languages" | /app/venv/bin/python /opt/lingva/scripts/prepare-libretranslate.py verify
+            if [[ -n "${LT_LOAD_ONLY:-}" || "${LINGVA_OFFLINE:-0}" == 1 ]]; then
+                curl --noproxy '*' -fsS --max-time 10 "$LINGVA_LIBRETRANSLATE_URL/languages" | /app/venv/bin/python /opt/lingva/scripts/prepare-libretranslate.py verify
+            fi
         fi
         ;;
     google-cloud)
@@ -84,7 +95,7 @@ case "$LINGVA_TRANSLATION_PROVIDER" in
 esac
 
 cd /opt/lingva
-if [[ "${LINGVA_DICTIONARY_MODE:-off}" == local ]]; then
+if [[ "${LINGVA_DICTIONARY_MODE:-off}" == local && -n "${LINGVA_DICTIONARY_LANGUAGES:-}" ]]; then
     if [[ "${LINGVA_OFFLINE:-0}" == 1 ]]; then
         IFS=, read -ra editions <<< "${LINGVA_DICTIONARY_LANGUAGES:-en,fr}"
         for code in "${editions[@]}"; do
