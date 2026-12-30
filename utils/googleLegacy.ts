@@ -5,11 +5,9 @@ import { switches } from "./featureSettings";
 import { googleText } from "./googleText";
 
 export async function googleResponse(res: NextApiResponse, source: LangCode<"source">,
-    target: LangCode<"target">, text: string, confirmed: unknown) {
+    target: LangCode<"target">, text: string) {
     if (!switches()["google-scraper"])
         return res.status(503).json({ error: "Google Translate is disabled on this server." });
-    if (confirmed !== true)
-        return res.status(403).json({ error: "Confirm that you want to send the text to Google." });
 
     const pieces = splitPassages(text, passageLimit("google-scraper"));
     let translation = "";

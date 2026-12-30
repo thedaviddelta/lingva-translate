@@ -24,8 +24,8 @@ const documents = [".txt", ".srt", ".vtt", ".docx"];
 export default function LocalDocument({ model, automatic = true, speechEnabled = true, engineControl, revision = 0, engine, kind, visible, source, target: originalTarget, targets }: Props) {
     const { t, locale, language, error: translateError } = useUI();
     const audio = kind === "audio";
-    const { enabled: autoEnabled, toggle, allowGoogle } = useAutomaticTranslation(
-        "auto-audio", engine, visible, audio && automatic);
+    const { enabled: autoEnabled, toggle } = useAutomaticTranslation(
+        audio ? "auto-audio" : "auto-files", automatic);
     const [chosen, setChosen] = useState("");
     const [detected, setDetected] = useState("");
     const target = audio && targets ? (targets[chosen] ? chosen :
@@ -109,7 +109,7 @@ export default function LocalDocument({ model, automatic = true, speechEnabled =
         return { pair, preview, data: new Blob([preview], { type: "text/plain;charset=utf-8" }) };
     }
 
-    async function translate(value: string, signal: AbortSignal, auto = false) {
+    async function translate(value: string, signal: AbortSignal) {
         if (image && file) {
             setResult(undefined);
             setResult(await translateImage(file, signal));
@@ -119,16 +119,13 @@ export default function LocalDocument({ model, automatic = true, speechEnabled =
             setResult({ pair, preview: value, data: new Blob([value], { type: "text/plain;charset=utf-8" }) });
             return;
         }
-        const googleConfirmed = engine === "google-scraper";
-        if (googleConfirmed && !(audio ? allowGoogle(auto) :
-            window.confirm(t("Envoyer les passages de ce document à Google ? Le fichier lui-même reste local.")))) return;
         setBusy("Traduction");
         setResult(undefined);
         if (resume.current.pair !== pair || audio) resume.current = { pair, cache: new Map() };
         let previous = -1;
         const output = await translatePlan(word || textPlan(value, format, bom), async part => {
             await checkpoint(signal);
-            const send = async () => (await post("/api/local", JSON.stringify({ feature: audio ? "audio" : "files", text: part, engine, source: audio ? detected || "auto" : source, target, googleConfirmed }), "application/json", signal, audio ? 1 : 2)).translation;
+            const send = async () => (await post("/api/local", JSON.stringify({ feature: audio ? "audio" : "files", text: part, engine, source: audio ? detected || "auto" : source, target }), "application/json", signal, audio ? 1 : 2)).translation;
             return send();
         }, (done, total) => {
             const percent = Math.floor(done * 100 / (total || 1));
@@ -143,14 +140,11 @@ export default function LocalDocument({ model, automatic = true, speechEnabled =
     }
 
     async function translateQueue(signal: AbortSignal) {
-        const googleConfirmed = engine === "google-scraper";
         const done = finished.filter(item => item.pair === pair);
         setFinished([...done]);
         if (resume.current.pair !== pair) resume.current = { pair, cache: new Map() };
         for (const input of queue.slice(done.length)) {
             await checkpoint(signal);
-            if (googleConfirmed && !window.confirm(input.name + "\n" +
-                t("Envoyer les passages de ce document à Google ? Le fichier lui-même reste local."))) return;
             if (imageType(input)) {
                 const output = await translateImage(input, signal);
                 done.push({ file: input, data: output.data, pair });
@@ -166,8 +160,7 @@ export default function LocalDocument({ model, automatic = true, speechEnabled =
                     bytes[0] === 239 && bytes[1] === 187 && bytes[2] === 191);
             const output = await translatePlan(plan, async part => {
                 await checkpoint(signal);
-                const send = async () => (await post("/api/local", JSON.stringify({ feature: audio ? "audio" : "files", text: part, engine, source, target,
-                    googleConfirmed }), "application/json", signal)).translation;
+                const send = async () => (await post("/api/local", JSON.stringify({ feature: audio ? "audio" : "files", text: part, engine, source, target }), "application/json", signal)).translation;
                 return send();
             }, (count, total) => setProgress(Math.floor(100 * (done.length + count / (total || 1)) / queue.length)),
             passageLimit(engine), { cache: resume.current.cache, signal, batch: engine === "libretranslate" });
@@ -216,18 +209,20 @@ export default function LocalDocument({ model, automatic = true, speechEnabled =
 
     // A completed or cancelled attempt must not trigger another request on its own.
     const attempted = useRef("");
+    const requestKey = audio ? JSON.stringify([pair, text, detected]) : pair;
+    function startTranslation() {
+        attempted.current = requestKey;
+        return run("Traduction", queue.length ? translateQueue : signal => translate(text, signal));
+    }
     useEffect(() => {
-        if (!autoEnabled || !engine || !audio || tooLarge) return;
-        const key = JSON.stringify([pair, text, detected]);
-        if (!text) attempted.current = "";
-        if (!visible || recording || busy || tooLarge || !text.trim() ||
-            translation || attempted.current === key) return;
-        const timer = setTimeout(() => {
-            attempted.current = key;
-            void run("Traduction", signal => translate(text, signal, true));
-        }, 500);
+        if (!autoEnabled || !engine || !visible || recording || busy || tooLarge ||
+            translation || attempted.current === requestKey || (needsVision && !vision)) return;
+        if (queue.length ? finished.filter(f => f.pair === pair).length === queue.length :
+            !image && !text.trim()) return;
+        const timer = setTimeout(startTranslation, 500);
         return () => clearTimeout(timer);
-    }, [autoEnabled, audio, visible, recording, busy, tooLarge, pair, text, detected, translation, engine]);
+    }, [autoEnabled, visible, recording, busy, tooLarge, requestKey, translation, needsVision,
+        vision, queue, finished, image, text, file]);
 
     const picker = <>
         <Text fontSize="sm">{audio ? t("WAV, MP3, FLAC, M4A ou OGG · 5 minutes · 20 Mio maximum").replace("20", String(DOCUMENT_MIB)) :
@@ -238,6 +233,7 @@ export default function LocalDocument({ model, automatic = true, speechEnabled =
         <FilePicker filename={file?.name} ref={fileInput} key={dictated ? "micro" : "file"} aria-label={audio ? t("Fichier audio") : t("Fichier texte")} type="file" p={1}
             multiple={!audio} accept={formats.join(",")} isDisabled={!!busy || recording}
             onChange={event => {
+                attempted.current = "";
                 const inputs = Array.from(event.target.files || []);
                 if (!audio && inputs.length > 1) {
                     void run("Lecture", async signal => {
@@ -337,9 +333,11 @@ export default function LocalDocument({ model, automatic = true, speechEnabled =
         <Stack direction={["column", null, "row"]}>
             {queue.length > 0 && <Button colorScheme="lingva"
                 isDisabled={!engine || (needsVision && !vision) || !!busy || finished.filter(f => f.pair === pair).length === queue.length}
-                onClick={() => run("Traduction", translateQueue)}>{t(finished.some(f => f.pair === pair) ? "Reprendre" : "Traduire")}</Button>}
+                onClick={startTranslation}>{t(finished.some(f => f.pair === pair) ? "Reprendre" : "Traduire")}</Button>}
             {!queue.length && !audio && <Button colorScheme="lingva" isDisabled={!engine || !!busy || recording || (image ? !vision : !text.trim()) || tooLarge}
-                onClick={() => run("Traduction", signal => translate(text, signal))}>{!audio && resume.current.pair === pair && resume.current.cache.size ? t("Reprendre") : t("Traduire")}</Button>}
+                onClick={startTranslation}>{!audio && resume.current.pair === pair && resume.current.cache.size ? t("Reprendre") : t("Traduire")}</Button>}
+            {!audio && automatic && <AutoTranslateButton enabled={autoEnabled} isDisabled={!!busy}
+                toggle={value => { attempted.current = ""; toggle(value); }} />}
             {!audio && !image && busy === "Traduction" && <Button onClick={togglePause}>{t(paused ? "Reprendre" : "Pause")}</Button>}
             {busy && <Button onClick={() => active.current?.abort()}>{t("Annuler")}</Button>}
             {!audio && translation && outputName && <Button onClick={() => download(outputName, translation.data)}>{t("Exporter la traduction")}</Button>}

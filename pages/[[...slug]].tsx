@@ -255,8 +255,8 @@ const Page: NextPage<Props> = (props) => {
 
     const managed = props.type === ResponseType.HOME && props.local;
     const autoAllowed = flags.automatic !== false && activeEngine === engine && !manualExternal;
-    const { enabled: autoEnabled, toggle: toggleAuto, allowGoogle } = useAutomaticTranslation(
-        managed ? "auto-text" : "isauto", engine, mode === 0, autoAllowed);
+    const { enabled: autoEnabled, toggle: toggleAuto } = useAutomaticTranslation(
+        managed ? "auto-text" : "isauto", autoAllowed);
 
     const changeRoute = useCallback(async (customQuery: string, automatic = false) => {
         if (engine !== activeEngine || (automatic && (manualExternal || flags.automatic === false)) || !engine || mode !== 0 || isLoading || router.isFallback)
@@ -270,9 +270,7 @@ const Page: NextPage<Props> = (props) => {
 
         const pair = JSON.stringify([engine, source, target, revisions[engine]]);
         if (automatic && lastRequest.current?.query === customQuery && lastRequest.current.pair === pair) return;
-        if (engine === "google-scraper") {
-            if (!allowGoogle(automatic)) return;
-        } else {
+        if (engine !== "google-scraper") {
             localSetItem(LanguageType.SOURCE, source);
             localSetItem(LanguageType.TARGET, target);
         }
@@ -280,7 +278,7 @@ const Page: NextPage<Props> = (props) => {
         if (props.type === ResponseType.HOME && props.local) {
             lastRequest.current = { query: customQuery, pair };
             const key = customQuery.length > REQUEST_BYTES ? "" :
-                JSON.stringify({ source, target, query: customQuery, deferAudio: true, engine, googleConfirmed: engine === "google-scraper" });
+                JSON.stringify({ source, target, query: customQuery, deferAudio: true, engine });
             if (!key || requestTooLarge(key)) {
                 setMessage(requestSizeError);
                 setField("translation", "");
@@ -321,7 +319,7 @@ const Page: NextPage<Props> = (props) => {
         }
         setField("isLoading", true);
         router.push(`/${source}/${target}/${encodeURIComponent(customQuery)}`);
-    }, [activeEngine, manualExternal, flags.automatic, engine, mode, isLoading, source, target, props, router, setField, t, revisions, allowGoogle]);
+    }, [activeEngine, manualExternal, flags.automatic, engine, mode, isLoading, source, target, props, router, setField, t, revisions]);
 
     useEffect(() => {
         if (router.isFallback)
@@ -449,8 +447,7 @@ const Page: NextPage<Props> = (props) => {
                     </select></label>
                 </Wrap>}
                 {google && <Text fontSize="sm" textAlign="center">
-                    {t("Le scraper historique envoie le texte à Google par Internet après confirmation.")}
-                    {mode === 2 && " " + t("auto.audio.local")}
+                    {t(["google.text", "google.files", "google.audio", "google.books"][mode])}
                 </Text>}
                 {mode !== 2 && <HStack px={[1, null, 3, 4]} w="full">
                     <LangSelect
@@ -559,7 +556,8 @@ const Page: NextPage<Props> = (props) => {
                         target={index === 1 ? documentLanguages.target : target} />
                 </div>)}
                 {flags.books !== false && bookEngine !== undefined && <div hidden={!reading} style={{ width: "100%" }}>
-                    <BookTranslation sources={languagesFor(bookEngine).source} engine={bookEngine} revision={revisions[bookEngine]}
+                    <BookTranslation visible={reading} automatic={!manualExternal && flags.automatic !== false}
+                        sources={languagesFor(bookEngine).source} engine={bookEngine} revision={revisions[bookEngine]}
                         source={bookLanguages.source} target={bookLanguages.target} />
                 </div>}
                 {mode === 0 && message && <Text role="alert">{translateError(message)}</Text>}

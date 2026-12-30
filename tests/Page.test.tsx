@@ -235,10 +235,10 @@ it("offers Google only in the engine selector and waits for explicit translation
         expect(screen.queryByRole("checkbox", { name: /Google/i })).toBeNull();
         await user.selectOptions(engine, "google-scraper");
         expect(engine).toHaveValue("google-scraper");
-        expect(screen.getByText(/legacy scraper/i)).toBeVisible();
+        expect(screen.getByText(/Google receives/i)).toBeVisible();
         expect(screen.queryByRole("checkbox", { name: /Google/i })).toBeNull();
         await user.selectOptions(engine, "ollama");
-        expect(screen.queryByText(/legacy scraper/i)).toBeNull();
+        expect(screen.queryByText(/Google receives/i)).toBeNull();
         expect(engine).toHaveValue("ollama");
         await user.selectOptions(engine, "libretranslate");
         expect(engine).toHaveValue("libretranslate");
@@ -367,7 +367,7 @@ it("filters all modes and automatically selects the only enabled engine without 
         expect(screen.queryByText("Transcribe audio")).toBeNull();
         expect(screen.queryByText("Temporary history")).toBeNull();
         expect(screen.queryByLabelText(/listen to/i)).toBeNull();
-        await waitFor(() => expect(screen.getByLabelText(/automatic translation/i)).toHaveAttribute("aria-pressed", "true"));
+        await waitFor(() => expect(screen.getByRole("button", { name: /automatic translation/i })).toHaveAttribute("aria-pressed", "true"));
         for (const name of ["Translate files", "Translate a book"]) {
             await user.click(screen.getByRole("button", { name }));
             expect(select).toHaveValue("google-scraper");
