@@ -52,7 +52,7 @@ export default function ControlHints() {
             if (!node || node.closest("[data-own-hint]") || node.matches(".chakra-modal__close-btn")) return;
             const key = node.closest<HTMLElement>("[data-tip]")?.dataset.tip;
             const label = node.getAttribute("aria-label") || node.querySelector("input")?.getAttribute("aria-label") ||
-                (node.matches("button,label,a") ? node.innerText.trim() : node.closest("label")?.firstChild?.textContent?.trim());
+                (node.matches("button,label,a") ? (node.innerText ?? node.textContent ?? "").trim() : node.closest("label")?.firstChild?.textContent?.trim());
             // Icon buttons and the language picker already have Chakra tooltips.
             if (!key && (node.matches("button[aria-label],a[aria-label]") || label === t("Langue de l’interface"))) return;
             const message = key ? t(key) : node.matches("summary") ? t("help.details") :
@@ -76,22 +76,73 @@ export default function ControlHints() {
                 bubble.style.top = Math.max(4, Math.min(innerHeight - bubble.offsetHeight - 6, y)) - origin.top + "px";
             }, 380);
         }
+        // Touch focus follows a tap. Do not cover the newly opened panel
+        // with a hover hint. A deliberate hold shows the hint without switching.
+        let touch = false;
+        let held: HTMLElement | null = null;
+        function start(event: PointerEvent) {
+            hide();
+            touch = event.pointerType === "touch";
+            held = touch && event.target instanceof Element
+                ? event.target.closest<HTMLElement>("button[aria-pressed]") : null;
+            if (held) show(event);
+        }
+        function release() {
+            if (!held) return;
+            if (bubble.isConnected) timer = setTimeout(hide, 3500);
+            else hide();
+        }
+        function suppress(event: MouseEvent) {
+            if (held && bubble.isConnected && event.target instanceof Node && held.contains(event.target)) {
+                event.preventDefault();
+                event.stopPropagation();
+            }
+        }
+        function keyboard() {
+            touch = false;
+            held = null;
+            hide();
+        }
+        function hover(event: PointerEvent) {
+            if (event.pointerType === "touch") return;
+            touch = false;
+            show(event);
+        }
+        function focus(event: FocusEvent) {
+            if (!touch) show(event);
+        }
         function leave(event: PointerEvent) {
+            if (event.pointerType === "touch") return;
             if (target && (!(event.relatedTarget instanceof Node) || !target.contains(event.relatedTarget))) hide();
         }
-        const events = ["focusout", "pointerdown", "keydown", "scroll"];
+        const events = ["scroll", "pointercancel"];
+        function blur() {
+            if (!touch) hide();
+        }
         window.addEventListener("resize", hide);
         events.forEach(name => document.addEventListener(name, hide, true));
-        document.addEventListener("pointerover", show);
+        document.addEventListener("pointerdown", start, true);
+        document.addEventListener("pointerup", release, true);
+        document.addEventListener("click", suppress, true);
+        document.addEventListener("contextmenu", suppress, true);
+        document.addEventListener("keydown", keyboard, true);
+        document.addEventListener("focusout", blur, true);
+        document.addEventListener("pointerover", hover);
         document.addEventListener("pointerout", leave);
-        document.addEventListener("focusin", show);
+        document.addEventListener("focusin", focus);
         return () => {
             hide();
             window.removeEventListener("resize", hide);
             events.forEach(name => document.removeEventListener(name, hide, true));
-            document.removeEventListener("pointerover", show);
+            document.removeEventListener("pointerdown", start, true);
+            document.removeEventListener("pointerup", release, true);
+            document.removeEventListener("click", suppress, true);
+            document.removeEventListener("contextmenu", suppress, true);
+            document.removeEventListener("keydown", keyboard, true);
+            document.removeEventListener("focusout", blur, true);
+            document.removeEventListener("pointerover", hover);
             document.removeEventListener("pointerout", leave);
-            document.removeEventListener("focusin", show);
+            document.removeEventListener("focusin", focus);
         };
     }, [t]);
     return null;
