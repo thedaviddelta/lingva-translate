@@ -1,22 +1,21 @@
 import Help from "./Help";
 import { DOCUMENT_MIB, MEDIA_BYTES } from "@utils/limits";
 import { isNllb } from "@utils/nllbVersions";
-import FilePicker from "./FilePicker";
 import { useUI } from "../locales";
 import CharacterCount from "./CharacterCount";
 import { isValidCode, LanguageType } from "lingva-scraper";
 import { epubPlan, bookTokenSizes } from "@utils/epub";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { download, post, useFileJob } from "@hooks/useFileJob";
 import { Button, Checkbox,  Select, Progress, Stack, Text, VStack } from "@chakra-ui/react";
 
-type Props = { sources?: Record<string, string>, revision?: number, engine: string, source: string, target: string };
+type Props = { input: File, close: () => void, sources?: Record<string, string>, revision?: number, engine: string, source: string, target: string };
 type Result = {
     pair: string, characters: number, data: Blob,
     review?: { path: string }[]
 };
 
-export default function BookTranslation({ sources, revision = 0, engine, source, target }: Props) {
+export default function BookTranslation({ input, close, sources, revision = 0, engine, source, target }: Props) {
     const { t, locale, language, error: translateError } = useUI();
     const [size, setChunkSize] = useState(450);
     const [useContext, setUseContext] = useState(true);
@@ -41,7 +40,6 @@ export default function BookTranslation({ sources, revision = 0, engine, source,
         setChapter("");
         setResume("");
         if (!input) return;
-        if (!/\.epub$/i.test(input.name)) throw new Error(t("Choisissez un livre EPUB ou utilisez « Traduire des fichiers »."));
         if (!input.size || input.size > MEDIA_BYTES) throw new Error(t("Livre vide ou supérieur à 20 Mio.").replace("20", String(DOCUMENT_MIB)));
         const bytes = new Uint8Array(await input.arrayBuffer());
         signal.throwIfAborted();
@@ -77,13 +75,14 @@ export default function BookTranslation({ sources, revision = 0, engine, source,
         setResume("");
     }
 
+    useEffect(() => {
+        void run("Lecture", signal => select(input, signal), false);
+    }, [input]); // eslint-disable-line react-hooks/exhaustive-deps
+
     return <VStack w="full" align="stretch" spacing={4}>
         <Text fontSize="sm">{t("EPUB sans DRM · 20 Mio maximum · 200 Mio décompressés · 10 000 entrées maximum").replace("20", String(DOCUMENT_MIB))}</Text>
-        <FilePicker filename={file?.name} aria-label={t("Livre EPUB")} type="file" p={1} accept=".epub" isDisabled={!!busy}
-            onChange={event => {
-                const input = event.target.files?.[0];
-                run("Lecture", signal => select(input, signal), false);
-            }} />
+        <Text overflowWrap="anywhere">{input.name}</Text>
+        <Button isDisabled={!!busy} onClick={close}>{t("Fermer le document et effacer la traduction")}</Button>
         <Stack direction={["column", null, "row"]} align={["stretch", null, "center"]} spacing={4}>
             <Help label="Taille maximale des passages"><Text as="label" htmlFor="book-size" fontSize="sm">{t("Taille maximale des passages")}</Text></Help>
             <Select id="book-size" width={["full", null, "auto"]} size="sm" isDisabled={!!busy}

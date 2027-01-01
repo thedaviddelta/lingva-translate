@@ -1,3 +1,4 @@
+import { AUDIO_MINUTES } from "@utils/limits";
 import Help from "./Help";
 import { post } from "@hooks/useFileJob";
 import { useUI } from "../locales";
@@ -7,12 +8,12 @@ import { FaMicrophone, FaStop } from "react-icons/fa";
 import { dictationClock, preferredModel, VoiceOptions } from "@utils/voice";
 
 const names: Record<string, string> = {
-    tiny: "Whisper Tiny", base: "Whisper Base", small: "Whisper Small", turbo: "Whisper Large v3 Turbo"
+    tinyasr: "TinyASR", tiny: "Whisper Tiny", base: "Whisper Base", small: "Whisper Small", turbo: "Whisper Large v3 Turbo"
 };
 const storageKey = "lingva.voice.v1";
 export type RecordedPart = {
     file: File;
-    result?: Promise<{ text: string, language: string } | null>;
+    result?: Promise<{ text: string, language: string, duration?: number, words?: import("@utils/subtitles").TimedWord[] } | null>;
 };
 type Props = {
     engineControl?: React.ReactNode;
@@ -21,10 +22,11 @@ type Props = {
     options: VoiceOptions;
     update: (options: VoiceOptions) => void;
     onAudio: (file: File, previous: RecordedPart[], last?: RecordedPart) => void;
+    onAvailability: (value: boolean) => void;
     onRecording: (value: boolean) => void;
 };
 
-export default function Dictation({ engineControl, visible, busy, options, update, onAudio, onRecording }: Props) {
+export default function Dictation({ engineControl, visible, busy, options, update, onAudio, onRecording, onAvailability }: Props) {
     const { t } = useUI();
     const [stopOnPause, setStopOnPause] = useState(false);
     const [live, setLive] = useState(false);
@@ -36,10 +38,12 @@ export default function Dictation({ engineControl, visible, busy, options, updat
     const pending = useRef<AbortController>();
     const meter = useRef<HTMLMeterElement>(null);
     const [loaded, setLoaded] = useState(false);
+    const [tinyLanguages, setTinyLanguages] = useState<string[]>([]);
     const [models, setModels] = useState<string[]>([]);
     const [mics, setMics] = useState<MediaDeviceInfo[]>([]);
     const [issue, setIssue] = useState("");
     const domain = process.env.NEXT_PUBLIC_SITE_DOMAIN;
+    const held = useRef(false);
     const [canRecord, setCanRecord] = useState(false);
     const [state, setState] = useState<"idle" | "asking" | "recording">("idle");
     const [elapsed, setElapsed] = useState(0);
@@ -56,15 +60,18 @@ export default function Dictation({ engineControl, visible, busy, options, updat
     }, []);
     useEffect(() => {
         if (!visible) return;
-        try { localStorage.removeItem(storageKey); } catch {}
+
         setCanRecord(!!navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== "undefined");
         let active = true;
         fetch("/api/dictation").then(r => r.json()).then(data => {
             if (!active) return;
             setLoaded(true);
             setModels(data.models);
-            if (!data.models.includes(options.model))
-                update({ ...options, model: preferredModel(data.models) });
+            setTinyLanguages(data.tinyLanguages || []);
+            let saved = "";
+            try { saved = localStorage.getItem(storageKey + ".model") || ""; } catch {}
+            const model = saved || (data.models.includes(options.model) ? options.model : preferredModel(data.models));
+            if (model !== options.model) update({ ...options, model });
         }).catch(() => setIssue("Liste des modèles indisponible."));
         return () => { active = false; };
     }, [update, visible, revision]);
@@ -108,7 +115,7 @@ export default function Dictation({ engineControl, visible, busy, options, updat
         const tick = setInterval(() => {
             const seconds = Math.floor((Date.now() - start) / 1000);
             setElapsed(seconds);
-            if (seconds >= 299 && recorder.current?.state === "recording") recorder.current.stop();
+            if (seconds >= AUDIO_MINUTES * 60 - 1 && recorder.current?.state === "recording") recorder.current.stop();
         }, 250);
         return () => clearInterval(tick);
     }, [state]);
@@ -121,7 +128,7 @@ export default function Dictation({ engineControl, visible, busy, options, updat
         analyser.fftSize = 2048;
         context.createMediaStreamSource(current.stream).connect(analyser);
         const samples = new Float32Array(analyser.fftSize);
-        const step = dictationClock();
+        const step = dictationClock(AUDIO_MINUTES);
         const tick = setInterval(() => {
             analyser.getFloatTimeDomainData(samples);
             let peak = 0, power = 0;
@@ -242,9 +249,14 @@ export default function Dictation({ engineControl, visible, busy, options, updat
     }
 
     useEffect(() => {
-        if (!visible || !canRecord || busy || !models.length) return;
+        if (!visible || !canRecord || busy || !models.includes(options.model)) return;
         const keys = (e: KeyboardEvent) => {
             if (e.repeat) return;
+            if (e.code === "Space" && e.ctrlKey && e.shiftKey && state === "idle") {
+                e.preventDefault();
+                held.current = true;
+                void start();
+            }
             if (e.key === "Escape" && state !== "idle") cancel();
             if (e.altKey && e.shiftKey && e.code === "KeyR") {
                 e.preventDefault();
@@ -253,23 +265,41 @@ export default function Dictation({ engineControl, visible, busy, options, updat
             }
         };
         window.addEventListener("keydown", keys);
-        return () => window.removeEventListener("keydown", keys);
+        const release = (event: Event) => {
+            if (!held.current || (event instanceof KeyboardEvent && event.code !== "Space")) return;
+            held.current = false;
+            if (recorder.current?.state === "recording") recorder.current.stop();
+            else cancel();
+        };
+        window.addEventListener("keyup", release);
+        window.addEventListener("blur", release);
+        return () => {
+            window.removeEventListener("keydown", keys);
+            window.removeEventListener("keyup", release);
+            window.removeEventListener("blur", release);
+        };
     });
 
+    const unavailable = !models.includes(options.model);
+    useEffect(() => onAvailability(!unavailable), [onAvailability, unavailable]);
     const locked = busy || state !== "idle" || !models.length;
     function select(label: string, key: "model" | "mic", items: Record<string, string>) {
         return <div>
             <Help label={label}><FormLabel htmlFor={"voice-" + key} m={0} fontSize="sm">{t(label)}</FormLabel></Help>
             <Select id={"voice-" + key} aria-label={t(label)} mt={1} value={options[key]} isDisabled={locked}
-                onChange={event => update({ ...options, [key]: event.target.value })}>
+                onChange={event => {
+                    if (key === "model") try { localStorage.setItem(storageKey + ".model", event.target.value); } catch {}
+                    update({ ...options, [key]: event.target.value });
+                }}>
+                {key === "model" && unavailable && <option value={options.model} disabled>{t("Indisponible")}</option>}
                 {Object.entries(items).map(([value, name]) => <option key={value} value={value}>{key === "mic" && value ? name : t(name)}</option>)}
             </Select>
         </div>;
     }
     return <>
-        {visible && loaded && !models.length && <Text role="status">{t("Aucun modèle Whisper installé. Ouvrez les paramètres Whisper.")}</Text>}
+        {visible && loaded && !models.length && <Text role="status">{t("Installez un modèle Whisper ou TinyASR dans les paramètres.")}</Text>}
         <Grid templateColumns={["1fr", null, "repeat(2, minmax(0, 1fr))"]} gap={4}>
-            {select("Modèle vocal", "model", Object.fromEntries(models.map(id => [id, names[id]])))}
+            {select("Modèle vocal", "model", Object.fromEntries(models.map(id => [id, id === "tinyasr" ? "TinyASR · " + tinyLanguages.join(", ").toUpperCase() : names[id]])))}
             {engineControl}
             {canRecord && select("Microphone", "mic", { "": "Par défaut", ...Object.fromEntries(mics.map((m, i) => [m.deviceId, m.label || t("Microphone") + " " + (i + 1)])) })}
             {canRecord && <Button alignSelf="end" isDisabled={locked} onClick={() => start(true)}>{t("Lister les micros")}</Button>}
@@ -285,7 +315,7 @@ export default function Dictation({ engineControl, visible, busy, options, updat
         {state === "recording" && <meter ref={meter} min={0} max={1} low={0.015} high={0.96} optimum={0.45}
             style={{ width: "100%" }} aria-label={t("Microphone")} />}
         {canRecord ? <Flex gap={3} wrap="wrap" align="center">
-            {state === "idle" ? <Button colorScheme="lingva" leftIcon={<FaMicrophone />} isDisabled={locked}
+            {state === "idle" ? <Button colorScheme="lingva" leftIcon={<FaMicrophone />} isDisabled={locked || unavailable}
                 onClick={() => start()}>{t("Démarrer l’enregistrement")}</Button> :
                 <>
                     {state === "recording" && <Button colorScheme="red" leftIcon={<FaStop />}
@@ -293,7 +323,7 @@ export default function Dictation({ engineControl, visible, busy, options, updat
                     <Button onClick={cancel}>{t("Annuler la dictée")}</Button>
                 </>}
             <Text fontSize="sm" role="status">{state === "asking" ? t("Autorisation du micro…") :
-                state === "recording" ? "● " + t("Enregistrement") + " · " + elapsed + " s / 300 s" : t("Alt + Maj + R · Échap pour annuler")}</Text>
+                state === "recording" ? "● " + t("Enregistrement") + " · " + elapsed + " s / " + AUDIO_MINUTES * 60 + " s" : t("Alt + Maj + R · Échap pour annuler") + " · " + t("Maintenir Ctrl + Maj + Espace pour dicter")}</Text>
         </Flex> : <Flex gap={3} align="center" wrap="wrap">
             {domain && typeof window !== "undefined" && !window.isSecureContext && <Button as="a" href={"https://" + domain + "/#dictation"}
                 target="_blank" rel="noopener noreferrer" colorScheme="lingva" leftIcon={<FaMicrophone />}>

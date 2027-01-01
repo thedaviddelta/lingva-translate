@@ -33,7 +33,7 @@ it("selects a shared Piper speaker without a second download", async () => {
     global.fetch = api as unknown as typeof fetch;
     render(<PiperSettings password="test" />);
     await user.click(await screen.findByRole("button", { name: "Use" }));
-    expect(api.mock.calls.map(([, options]) => JSON.parse(String(options.body)))).toContainEqual(
+    expect(api.mock.calls.filter(([url]) => url === "/api/voices").map(([, options]) => JSON.parse(String(options.body)))).toContainEqual(
         expect.objectContaining({ action: "select", name: "ja_JP-hi_fi_captain-medium:1" })
     );
 });

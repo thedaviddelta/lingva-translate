@@ -76,6 +76,16 @@ def sentences(text):
         yield text[start:]
 
 
+def split_translate(value, source, target):
+    if len(value) < 2:
+        raise ValueError("Output exceeds token limit")
+    mid = len(value) // 2
+    boundaries = [m.end() for m in re.finditer(r"[,;:!?，。！？]\s*|\s+", value)
+                  if mid // 2 < m.end() < len(value) and m.end() <= mid + mid // 2]
+    cut = min(boundaries, key=lambda n: abs(n - mid)) if boundaries else mid
+    return translate(value[:cut], source, target) + translate(value[cut:], source, target)
+
+
 def translate(text, source, target):
     if not text.strip() or not any(c.isalpha() for c in text):
         return text
@@ -83,17 +93,12 @@ def translate(text, source, target):
     # Split the original string before inference, never truncate token sequences.
     tokens = sp.encode(value, out_type=str)
     if len(tokens) > 400:
-        mid = len(value) // 2
-        cut = value.rfind(" ", mid // 2, mid + 1)
-        cut = cut + 1 if cut > 0 else mid
-        result = translate(value[:cut], source, target) + translate(value[cut:], source, target)
+        result = split_translate(value, source, target)
     else:
         output = model.translate_batch([[codes[source], *tokens, "</s>"]],
                                        target_prefix=[[codes[target]]], beam_size=4,
                                        max_input_length=512, max_decoding_length=512)[0].hypotheses[0]
-        if len(output) >= 511:
-            raise ValueError()
-        result = sp.decode(output[1:]).strip()
+        result = split_translate(value, source, target) if len(output) >= 511 else sp.decode(output[1:]).strip()
         if not result:
             raise ValueError()
     return text.replace(value, result, 1)
@@ -143,5 +148,5 @@ class Handler(BaseHTTPRequestHandler):
         self.reply(200, {"translation": result, "info": {"detectedSource": src, "definitions": [], "examples": [], "similar": [], "extraTranslations": []}, "audio": {}})
 
 
-LocalServer(("127.0.0.1", 5078), Handler).serve_forever(poll_interval=5)
-
+if __name__ == "__main__":
+    LocalServer(("127.0.0.1", 5078), Handler).serve_forever(poll_interval=5)

@@ -62,3 +62,47 @@ describe("live dictation timing", () => {
         }
     });
 });
+
+it("selects TinyASR when no Whisper model is present", () => {
+    expect(preferredModel(["tinyasr"])).toBe("tinyasr");
+});
+
+it("retains word times across pauses in SRT and WebVTT", async () => {
+    const { subtitles } = await import("../utils/subtitles");
+    const words = [{ start: 0.125, end: 1, text: "Bonjour." }, { start: 65, end: 66.52, text: "A & B" }];
+    expect(subtitles(words, "srt")).toBe("1\n00:00:00,125 --> 00:00:01,000\nBonjour.\n\n2\n00:01:05,000 --> 00:01:06,520\nA &amp; B\n");
+    expect(subtitles(words, "vtt")).toContain("WEBVTT\n\n00:00:00.125 --> 00:00:01.000");
+});
+
+it("starts playback before the final request and retains all MP3 bytes", async () => {
+    const { progressiveSpeech } = await import("../utils/voice");
+    const previous = { fetch: global.fetch, create: URL.createObjectURL, revoke: URL.revokeObjectURL, Audio };
+    const events: string[] = [];
+    let finish!: () => void;
+    try {
+        URL.createObjectURL = jest.fn(() => "blob:test");
+        URL.revokeObjectURL = jest.fn();
+        global.Audio = class {
+            onended?: () => void;
+            pause() {}
+            async play() { events.push("play"); this.onended?.(); }
+        } as unknown as typeof Audio;
+        let calls = 0;
+        global.fetch = jest.fn(async () => {
+            if (++calls === 2) await new Promise<void>(resolve => { finish = resolve; });
+            return { ok: true, headers: { get: () => "audio/mpeg" }, blob: async () => new Blob(["abc"]) };
+        }) as unknown as typeof fetch;
+        const result = progressiveSpeech("a".repeat(220), "fr", new AbortController().signal, () => {});
+        await new Promise(resolve => setTimeout(resolve, 10));
+        expect(events).toEqual(["play"]);
+        finish();
+        expect((await result).size).toBe(6);
+        expect(events).toEqual(["play", "play"]);
+        expect(URL.revokeObjectURL).toHaveBeenCalledTimes(2);
+    } finally {
+        global.fetch = previous.fetch;
+        URL.createObjectURL = previous.create;
+        URL.revokeObjectURL = previous.revoke;
+        global.Audio = previous.Audio;
+    }
+});

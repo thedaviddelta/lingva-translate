@@ -1,17 +1,18 @@
+import { asrPackNames } from "@utils/asrPacks";
 import { TransferPanel } from "./ResourceStats";
 import { useEffect, useState } from "react";
 import { Button, Stack, Text, Wrap } from "@chakra-ui/react";
 import { useUI } from "../locales";
 
 type Model = { name: string, size: number, installed: boolean, online: boolean, bundled: boolean };
-const names: Record<string, string> = { tiny: "Tiny", base: "Base", small: "Small", turbo: "Large v3 Turbo" };
+const names: Record<string, string> = { ...asrPackNames, tiny: "Whisper Tiny", base: "Whisper Base", small: "Whisper Small", turbo: "Whisper Large v3 Turbo" };
 export default function WhisperSettings({ password }: { password: string }) {
     const { t, locale } = useUI();
     const [items, setItems] = useState<Model[]>([]);
     const [busy, setBusy] = useState("");
     const [failed, setFailed] = useState(false);
     async function change(action: string, name = "") {
-        if (action === "remove" && !confirm(t("Supprimer") + " Whisper " + names[name] + " ?")) return;
+        if (action === "remove" && !confirm(t("Supprimer") + " " + names[name] + " ?")) return;
         setBusy(name || "list");
         setFailed(false);
         try {
@@ -19,7 +20,10 @@ export default function WhisperSettings({ password }: { password: string }) {
                 body: JSON.stringify({ password, action, name }) });
             if (!response.ok) throw Error();
             setItems(await response.json());
-            if (action !== "list") window.dispatchEvent(new Event("lingva-engines"));
+            if (action !== "list") {
+                window.dispatchEvent(new Event("lingva-engines"));
+                window.dispatchEvent(new Event("lingva-whisper"));
+            }
         } catch { setFailed(true); }
         finally { setBusy(""); }
     }

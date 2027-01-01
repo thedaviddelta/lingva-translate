@@ -8,7 +8,7 @@ import shutil
 import tempfile
 import urllib.request
 
-ROOT = Path("/models/nllb")
+ROOT = Path(os.getenv("LINGVA_NLLB_ROOT", "/models/nllb"))
 CACHE = Path("/models/nllb-cache")
 TOKENIZER = (4852054, "14bb8dfb35c0ffdea7bc01e56cea38b9e3d5efcdcb9c251d6b40538e1aab555a")
 COMMON = {
@@ -54,12 +54,18 @@ def inventory():
 
 @contextlib.contextmanager
 def locked(version, exclusive=False):
-    import fcntl
     folder = location(version)
     if not folder:
         raise ValueError("Missing version")
     with (folder / "model.bin").open("rb") as stream:
-        fcntl.flock(stream, (fcntl.LOCK_EX | fcntl.LOCK_NB) if exclusive else fcntl.LOCK_SH)
+        if os.name == "nt":
+            import msvcrt
+            # Windows locks are mandatory. Reserve a byte beyond the weights.
+            stream.seek(1 << 30, os.SEEK_END)
+            msvcrt.locking(stream.fileno(), msvcrt.LK_NBLCK if exclusive else msvcrt.LK_RLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(stream, (fcntl.LOCK_EX | fcntl.LOCK_NB) if exclusive else fcntl.LOCK_SH)
         if location(version) != folder or not os.path.samestat(os.fstat(stream.fileno()), (folder / "model.bin").stat()):
             raise ValueError("Model changed")
         yield folder

@@ -44,7 +44,7 @@ if [[ -f "$model_dir/server.json" ]]; then
     ' "$model_dir/server.json")
     while IFS="=" read -r name value; do
         case "$name" in
-            LINGVA_ENABLE_GOOGLE_SCRAPER|LINGVA_NLLB|LINGVA_PIPER|LINGVA_OPENVINO|LINGVA_DOCUMENT_MIB|LT_CHAR_LIMIT|ARGOS_INTRA_THREADS|LINGVA_SBD_THREADS|LINGVA_BUILD_CPUS)
+            LINGVA_ENABLE_GOOGLE_SCRAPER|LINGVA_NLLB|LINGVA_PIPER|LINGVA_OPENVINO|LINGVA_DOCUMENT_MIB|LINGVA_AUDIO_MIB|LINGVA_AUDIO_MINUTES|LT_CHAR_LIMIT|ARGOS_INTRA_THREADS|LINGVA_SBD_THREADS|LINGVA_BUILD_CPUS)
                 [[ "$value" =~ ^-?[0-9]+$ ]] && export "$name=$value" ;;
         esac
     done <<< "$settings"
@@ -161,10 +161,13 @@ case "$LINGVA_TRANSLATION_PROVIDER" in
     *) echo "Unknown LINGVA_TRANSLATION_PROVIDER" >&2; exit 1 ;;
 esac
 
+# Compatibility endpoints have no selector. External requests require explicit opt-in.
+export LINGVA_DEFAULT_ENGINE="${LINGVA_COMPAT_ENGINE:-libretranslate}"
+export LINGVA_ENABLE_GOOGLE_SCRAPER="${LINGVA_ENABLE_GOOGLE_SCRAPER:-1}"
 cd /opt/lingva
 # Docker recreates this writable layer on image or environment changes.
 # Only reuse a completed build on restart of the same container.
-build_limits="${LINGVA_DOCUMENT_MIB:-20}:${LT_CHAR_LIMIT:--1}"
+build_limits="12.1.6:${LINGVA_AUDIO_MIB:-}:${LINGVA_AUDIO_MINUTES:-5}:${LINGVA_DOCUMENT_MIB:-20}:${LT_CHAR_LIMIT:--1}"
 if [[ ! -s .next/BUILD_ID || "$(cat .next/lingva-ready 2>/dev/null || true)" != "$build_limits" || "${LINGVA_FORCE_BUILD:-0}" == 1 ]]; then
     rm -f .next/lingva-ready
     node node_modules/next/dist/bin/next build

@@ -121,7 +121,7 @@ function Settings({ onClose }: { onClose: () => void }) {
                     {["engines", "model", "dict", "nllb", "whisper", "piper", "server"].map((id, i) => <Button key={id} size="sm" flex="1 0 auto"
                         colorScheme={kind === id ? "lingva" : "gray"} aria-pressed={kind === id}
                         onClick={() => { setKind(id); setFilter(""); setError(""); }}>
-                        {[t("Traduction"), t("Modèles Argos"), t("Dictionnaires"), "NLLB", "Whisper", "Piper", t("Serveur")][i]}</Button>)}
+                        {[t("Traduction"), t("Modèles Argos"), t("Dictionnaires"), "NLLB", "Whisper / TinyASR", "Piper / Qwen3-TTS", t("Serveur")][i]}</Button>)}
                 </HStack>}
                 <ModalBody pb={6}>
                     <Stack spacing={3}>

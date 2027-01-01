@@ -15,6 +15,13 @@ with patch.dict(sys.modules, {name: MagicMock() for name in ("ctranslate2", "sen
 
 
 class Sentences(unittest.TestCase):
+    def test_split_preserves_text_and_terminates(self):
+        for text in ("Bonjour tout le monde", "你好，世界！", "a" * 800):
+            with patch.object(worker, "translate", side_effect=lambda part, *_: part) as translate:
+                self.assertEqual(worker.split_translate(text, "fr", "en"), text)
+                self.assertEqual(translate.call_count, 2)
+                self.assertTrue(all(0 < len(c.args[0]) < len(text) for c in translate.call_args_list))
+
     def test_boundaries(self):
         for parts in [
             ["Dr. Smith paid $1,250.50. ", "He left."],

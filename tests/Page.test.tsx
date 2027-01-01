@@ -205,21 +205,15 @@ it("shows alert correctly on error", async () => {
     expect(alert).toHaveTextContent(errorMsg);
 });
 
-it("isolates EPUB import and book settings from ordinary files", async () => {
+it("routes one file through a common document and EPUB picker", async () => {
     const user = userEvent.setup();
     render(<Page type={ResponseType.HOME} local />);
     const files = await screen.findByRole("button", { name: "Translate files" });
-    const books = screen.getByRole("button", { name: "Translate a book" });
     await user.click(files);
-    expect(screen.getByLabelText("Text file")).toHaveAttribute("accept", ".txt,.srt,.vtt,.docx");
-    await user.click(books);
-    expect(screen.getByLabelText("EPUB book")).toHaveAttribute("accept", ".epub");
-    const size = screen.getByLabelText("Maximum passage length");
-    await user.selectOptions(size, "600");
-    await user.click(files);
-    expect(size).not.toBeVisible();
-    await user.click(books);
-    expect(size).toHaveValue("600");
+    expect(screen.queryByRole("button", { name: "Translate a book" })).toBeNull();
+    const picker = screen.getByLabelText("Text file");
+    expect(picker).toHaveAttribute("accept", ".txt,.srt,.vtt,.docx,.epub");
+    expect(picker).not.toHaveAttribute("multiple");
 });
 
 it("offers Google only in the engine selector and waits for explicit translation", async () => {
@@ -277,7 +271,7 @@ it("keeps all five configured engines independently selectable for text, documen
         } as any} />);
         await screen.findByText("Google Translate · Online");
         const select = screen.getByRole("combobox", { name: "Engine" });
-        const tabs = ["Translate text", "Translate files", "Translate a book"];
+        const tabs = ["Translate text", "Translate files"];
         const choices = ["ollama", "custom", "lmstudio"];
         for (const [i, name] of tabs.entries()) {
             await user.click(screen.getByRole("button", { name }));
@@ -350,7 +344,7 @@ it("offers the voice model, one translation engine and separate audio import wit
     } finally { global.fetch = previous; }
 });
 
-it("filters all modes and automatically selects the only enabled engine without sending text", async () => {
+it("filters all modes and requires explicit selection of Google without sending text", async () => {
     const previous = global.fetch;
     const user = userEvent.setup();
     let options = { libretranslate: false, audio: false, books: true, files: true, speech: false, history: true, recovery: true };
@@ -362,20 +356,22 @@ it("filters all modes and automatically selects the only enabled engine without 
     try {
         render(<Page type={ResponseType.HOME} local speech />);
         const select = await screen.findByRole("combobox", { name: "Engine" });
-        await waitFor(() => expect(select).toHaveValue("google-scraper"));
+        await waitFor(() => expect(select).toHaveValue(""));
+        await user.selectOptions(select, "google-scraper");
+        expect(select).toHaveValue("google-scraper");
         expect(select.querySelectorAll("option")).toHaveLength(1);
         expect(screen.queryByText("Transcribe audio")).toBeNull();
         expect(screen.queryByText("Temporary history")).toBeNull();
         expect(screen.queryByLabelText(/listen to/i)).toBeNull();
         await waitFor(() => expect(screen.getByRole("button", { name: /automatic translation/i })).toHaveAttribute("aria-pressed", "true"));
-        for (const name of ["Translate files", "Translate a book"]) {
+        for (const name of ["Translate files"]) {
             await user.click(screen.getByRole("button", { name }));
             expect(select).toHaveValue("google-scraper");
             expect(select.querySelectorAll("option")).toHaveLength(1);
         }
         options = { ...options, books: false, files: false };
         act(() => { window.dispatchEvent(new Event("lingva-engines")); });
-        await waitFor(() => expect(screen.queryByText("Translate a book")).toBeNull());
+        await waitFor(() => expect(screen.queryByText("Translate files")).toBeNull());
         expect(screen.queryByText("Translate files")).toBeNull();
         expect(screen.getByLabelText("Translation query")).toBeVisible();
         expect(fetchMock).not.toHaveBeenCalledWith("/api/text", expect.anything());

@@ -59,6 +59,8 @@ const groups = [
     { title: "Performances du serveur", items: [
         ["LINGVA_OPENVINO", "help.gpu"],
         ["LINGVA_DOCUMENT_MIB", "help.limit"],
+        ["LINGVA_AUDIO_MIB", "Taille maximale de chaque fichier audio, de 1 à 200 Mio."],
+        ["LINGVA_AUDIO_MINUTES", "Durée de chaque enregistrement, de 1 à 120 minutes."],
         ["LT_CHAR_LIMIT", "help.ltLimit"],
         ["ARGOS_INTRA_THREADS", "help.argos"],
         ["LINGVA_SBD_THREADS", "help.split"],

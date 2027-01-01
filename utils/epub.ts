@@ -1,9 +1,9 @@
 import { isNllb } from "@utils/nllbVersions";
 import { decodeHTMLStrict, decodeXML } from "entities";
 import { unzipSync, zipSync, Zippable } from "fflate";
-import { checkZipDirectory } from "./documents";
+import { checkZipDirectory, distributeWords } from "./documents";
 
-type Slot = { index: number; text: string; marked: boolean };
+type Slot = { index: number; text: string; linked?: boolean; marked: boolean };
 type Section = { path: string; tokens: string[]; blocks: Slot[][]; language: number[] };
 type Send = (text: string, context?: string) => Promise<string>;
 type Progress = (done: number, total: number, path: string) => void;
@@ -95,7 +95,7 @@ function section(path: string, text: string, kind: string): Section {
             if (decoded.length) flush();
             return;
         }
-        block.push({ index, text: decoded, marked: inline.has(node.localName) });
+        block.push({ index, text: decoded, linked: stack.some(item => item.node.localName === "a"), marked: inline.has(node.localName) });
     });
     flush();
     if (stack.length || cursor !== nodes.length) throw invalid(path);
@@ -210,7 +210,15 @@ async function align(block: Slot[], send: Send) {
                 return { parts: attempt, fallback: false };
         }
     }
-    return recoverLayout(block, parts, sentence) ?? { parts, fallback: true };
+    const recovered = recoverLayout(block, parts, sentence);
+    if (recovered) return recovered;
+    if (!block.some(slot => slot.linked)) {
+        const whole = /[.!?。！？]$/u.test(phrase(block)) ? sentence : sentence.replace(/\s*[.!?。！？]$/u, "");
+        const adjusted = distributeWords(whole, block.map(slot => slot.text)).map(s => s.trim());
+        if (adjusted.every(Boolean) && reconstruct(block, adjusted) === normalized(whole))
+            return { parts: adjusted, fallback: true };
+    }
+    return { parts, fallback: true };
 }
 
 function encoding(bytes: Uint8Array) {

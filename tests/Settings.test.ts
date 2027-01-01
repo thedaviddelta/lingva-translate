@@ -61,6 +61,11 @@ it("validates server limits and only persists known fields", async () => {
     const { readFileSync } = await import("fs");
     const values = (await request({ action: "server" })).json.mock.calls[0][0];
     expect(values.LINGVA_DOCUMENT_MIB).toBe(20);
+    expect(values).toMatchObject({ LINGVA_AUDIO_MIB: 20, LINGVA_AUDIO_MINUTES: 5 });
+    for (const bad of [0, -1, 1.5, 121]) expect(() => saveServer({ ...values, LINGVA_AUDIO_MINUTES: bad })).toThrow();
+    for (const bad of [0, -1, 201]) expect(() => saveServer({ ...values, LINGVA_AUDIO_MIB: bad })).toThrow();
+    expect(values).not.toHaveProperty("LINGVA_OFFLINE");
+    expect(values).not.toHaveProperty("LINGVA_MANUAL_DOWNLOADS");
     expect(values).not.toHaveProperty("LINGVA_ADMIN_TOKEN");
     for (const bad of [0, 201, 2.5, "12", null])
         expect(() => saveServer({ ...values, LINGVA_DOCUMENT_MIB: bad })).toThrow();

@@ -5,7 +5,7 @@ export function useVoiceRevision(lang?: string) {
     useEffect(() => {
         if (!lang) return;
         const changed = (event: Event) => {
-            if ((event as CustomEvent<string>).detail === lang) setRevision(n => n + 1);
+            if (["*", lang].includes((event as CustomEvent<string>).detail)) setRevision(n => n + 1);
         };
         window.addEventListener("lingva-voice", changed);
         return () => window.removeEventListener("lingva-voice", changed);

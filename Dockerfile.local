@@ -5,6 +5,12 @@ COPY vendor ./vendor
 ENV CYPRESS_INSTALL_BINARY=0
 RUN yarn install --frozen-lockfile --non-interactive
 
+FROM rust:1.96-bookworm AS tinyasr
+WORKDIR /build
+RUN apt-get update && apt-get install -y --no-install-recommends python3
+COPY scripts/build-tinyasr.py scripts/tinyasr-source.json ./
+RUN python3 build-tinyasr.py && cargo build --offline --release --features c-api
+
 FROM libretranslate/libretranslate:v1.11.0 AS base
 USER root
 ARG WITH_WHISPER=1
@@ -22,6 +28,14 @@ RUN if [ "$WITH_OPENVINO" = "1" ]; then \
     /opt/whisper/bin/pip install --no-cache-dir openvino-genai==2026.5.1.0; fi
 # Offline text frontends for Japanese, Mandarin and Korean Piper voices.
 RUN if [ "$WITH_PIPER" = "1" ]; then /app/venv/bin/python -m pip install --no-cache-dir --target=/opt/piper-languages --only-binary=:all: pyopenjtalk-plus==0.4.1.post11 "numpy==1.26.4" pypinyin==0.55.0 unicode-rbnf sentence-stream jamo==0.4.1; fi
+COPY --from=tinyasr /build/target/release/libtinyasr.so /usr/local/lib/
+COPY --from=tinyasr /build/LICENSE /usr/local/share/doc/tinyasr/LICENSE
+ARG WITH_QWEN_TTS=0
+RUN if [ "$WITH_QWEN_TTS" = "1" ]; then \
+    apt-get update && apt-get install -y --no-install-recommends sox libsndfile1 && rm -rf /var/lib/apt/lists/* && \
+    python3 -m venv /opt/qwen && /opt/qwen/bin/pip install --no-cache-dir torch==2.8.0 torchaudio==2.8.0 --index-url https://download.pytorch.org/whl/cpu && \
+    /opt/qwen/bin/pip install --no-cache-dir qwen-tts==0.1.1 lameenc==1.9.0 'numpy<2.3' 'huggingface-hub<1'; fi
+ENV LINGVA_QWEN_PYTHON=/opt/qwen/bin/python LINGVA_QWEN_MODEL=/home/libretranslate/.local/share/qwen-tts
 COPY --chown=1032:1032 . .
 COPY --from=deps --chown=1032:1032 /opt/lingva/node_modules ./node_modules
 # Long books cross the upstream 250-request worker recycle boundary repeatedly.
