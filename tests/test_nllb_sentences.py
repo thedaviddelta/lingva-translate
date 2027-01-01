@@ -15,6 +15,24 @@ with patch.dict(sys.modules, {name: MagicMock() for name in ("ctranslate2", "sen
 
 
 class Sentences(unittest.TestCase):
+    def test_explicit_day_in_english(self):
+        with patch.object(worker, "sp") as sp, patch.object(worker, "model") as model:
+            sp.encode.return_value = ["input"]
+            sp.decode.side_effect = lambda tokens: tokens[0]
+            best = "We meet in the morning."
+            alternate = "We meet tomorrow morning."
+            model.translate_batch.return_value = [MagicMock(hypotheses=[
+                ["eng_Latn", best], ["eng_Latn", alternate]])]
+            for lang, text in [("fr", "Demain matin"), ("de", "morgen früh"),
+                               ("ja", "明日の朝"), ("es", "mañana por la mañana")]:
+                self.assertEqual(worker.translate(text, lang, "en"), alternate)
+            for lang, text in [("fr", "Après-demain matin"), ("de", "Guten Morgen"),
+                               ("es", "por la mañana"), ("pt", "depois de amanhã de manhã")]:
+                self.assertEqual(worker.translate(text, lang, "en"), best)
+                self.assertEqual(model.translate_batch.call_args.kwargs["num_hypotheses"], 1)
+            self.assertEqual(worker.preserve_morning(best, "They meet tomorrow morning."), best)
+            self.assertEqual(worker.preserve_morning(best, "We meet tomorrow."), best)
+
     def test_split_preserves_text_and_terminates(self):
         for text in ("Bonjour tout le monde", "你好，世界！", "a" * 800):
             with patch.object(worker, "translate", side_effect=lambda part, *_: part) as translate:

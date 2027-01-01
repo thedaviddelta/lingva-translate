@@ -8,12 +8,13 @@ export const defaults: VoiceOptions = {
     model: "turbo", mic: "", punctuation: true
 };
 
-export function punctuate(text: string, enabled: boolean) {
-    if (!enabled) return text.replace(/[ \t]*[,;:!?….]+(?=\s|$)/g, "").trim();
+export function punctuate(text: string, enabled: boolean, language = "") {
+    if (!enabled) return text.replace(/[ \t]*[。！？、，；：]+|[ \t]*[,;:!?….]+(?=\s|$)/g, "").trim();
+    const period = /^(ja|zh)(-|$)/.test(language) ? "。" : ".";
     return text.split("\n").map(line => {
         const value = line.trim();
         if (!value) return "";
-        return value[0].toLocaleUpperCase() + value.slice(1) + (/[.!?…»”"]$/.test(value) ? "" : ".");
+        return value[0].toLocaleUpperCase() + value.slice(1) + (/[.!?…。！？」』»”"]$/.test(value) ? "" : period);
     }).join("\n");
 }
 
