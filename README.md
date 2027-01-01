@@ -247,4 +247,4 @@ See [local deployment](docs/local-text.md) for the separate LibreTranslate image
 
 ## Local speech and files
 
-Choose one TXT, DOCX, SRT, VTT or EPUB file, then start translation. Audio files wait for transcription. Select Whisper or TinyASR on the server and install the required language packs in settings. Piper and optional Qwen3-TTS support progressive playback. Build the local image with WITH_QWEN_TTS=1 for Qwen voices and install the model in settings.
+Choose one TXT, DOCX, SRT, VTT or EPUB file, then start translation. Audio files wait for transcription. Select Whisper Large v3 Turbo or TinyASR on the server and install the required language packs in settings. Piper supports progressive playback with a female and a male voice for each of the nine interface languages. Local NLLB translation uses the 3.3B model.

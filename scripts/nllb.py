@@ -137,7 +137,7 @@ class Handler(BaseHTTPRequestHandler):
                 src = {"zh-cn": "zh", "zh-tw": "zh_HANT", "he": "iw", "tl": "tl"}.get(code, code)
             if src not in codes or dst not in codes:
                 raise ValueError()
-            version = data.get("version", "600m")
+            version = data.get("version", "3.3b")
             with packages.locked(version) as folder:
                 load(version, folder)
                 result = text if src == dst else "".join(translate(line, src, dst) for line in sentences(text))

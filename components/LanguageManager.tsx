@@ -121,7 +121,7 @@ function Settings({ onClose }: { onClose: () => void }) {
                     {["engines", "model", "dict", "nllb", "whisper", "piper", "server"].map((id, i) => <Button key={id} size="sm" flex="1 0 auto"
                         colorScheme={kind === id ? "lingva" : "gray"} aria-pressed={kind === id}
                         onClick={() => { setKind(id); setFilter(""); setError(""); }}>
-                        {[t("Traduction"), t("Modèles Argos"), t("Dictionnaires"), "NLLB", "Whisper / TinyASR", "Piper / Qwen3-TTS", t("Serveur")][i]}</Button>)}
+                        {[t("Traduction"), t("Modèles Argos"), t("Dictionnaires"), "NLLB", "Whisper / TinyASR", "Piper", t("Serveur")][i]}</Button>)}
                 </HStack>}
                 <ModalBody pb={6}>
                     <Stack spacing={3}>
@@ -142,7 +142,7 @@ function Settings({ onClose }: { onClose: () => void }) {
                             <PiperSettings password={adminKey} />
                         </> : kind === "engines" ? <EngineForm password={password} profiles={profiles} update={setProfiles} /> : <>
                         {profiles && <Text fontSize="sm">{kind === "nllb" ?
-                            t("Choisissez les versions à installer. Un seul modèle NLLB est chargé à la fois.") :
+                            "NLLB-200 · 3,3B" :
                             kind === "model" ?
                             t("LibreTranslate utilise un modèle Argos par sens de traduction. Installez les deux sens pour traduire dans les deux directions. Après modification, actualisez la page après une minute.") :
                             t("Les dictionnaires ajoutent des définitions et des exemples aux mots. Ils ne sont pas nécessaires pour traduire.")}</Text>}

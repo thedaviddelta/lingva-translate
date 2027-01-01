@@ -42,7 +42,7 @@ export function StoragePanel({ password }: { password: string }) {
         return () => { controller.abort(); clearTimeout(timer); };
     }, [password, version]);
     const labels: Record<string, string> = { argos: t("Modèles Argos"), dict: t("Dictionnaires"),
-        nllb: "NLLB", whisper: "Whisper / TinyASR", piper: "Piper / Qwen3-TTS" };
+        nllb: "NLLB", whisper: "Whisper / TinyASR", piper: "Piper" };
     return <Stack spacing={2} borderBottomWidth="1px" pb={4}>
         <Flex justify="space-between" align="center">
             <Text fontWeight="bold">{t("storage.title")}</Text>

@@ -50,11 +50,11 @@ it("publishes only configured model names without credentials or endpoints", asy
     expect((await call(list, "GET")).json).toHaveBeenCalledWith({ ollama: "configured" });
 });
 
-it("restricts NLLB management to the three pinned versions and authenticated administrators", async () => {
+it("restricts NLLB management to the pinned 3.3B version and authenticated administrators", async () => {
     for (const [id, password, code] of [
         ["nllb:1.3b", "wrong", 403], ["nllb:../../model", token, 400],
-        ["nllb:7b", token, 400], ["nllb:600m", token, 202],
-        ["nllb:1.3b", token, 202], ["nllb:3.3b", token, 202]
+        ["nllb:7b", token, 400], ["nllb:600m", token, 400],
+        ["nllb:1.3b", token, 400], ["nllb:3.3b", token, 202]
     ] as const) {
         const res = { setHeader: jest.fn(), status: jest.fn().mockReturnThis(), json: jest.fn() };
         await resources({ method: "POST", headers: { "content-type": "application/json" },

@@ -11,16 +11,7 @@ import urllib.request
 ROOT = Path(os.getenv("LINGVA_NLLB_ROOT", "/models/nllb"))
 CACHE = Path("/models/nllb-cache")
 TOKENIZER = (4852054, "14bb8dfb35c0ffdea7bc01e56cea38b9e3d5efcdcb9c251d6b40538e1aab555a")
-COMMON = {
-    "sentencepiece.bpe.model": TOKENIZER,
-    "config.json": (159, "0c2f6fa2057c7264d052fb4a62ba3476eeae70487acddfa8e779a53a00cbf44c"),
-    "shared_vocabulary.txt": (2568098, "a132a83330f45514c2476eb81d1d69b3c41762264d16ce0a7ea982e5d6c728e5"),
-}
 PACKAGES = {
-    "600m": ("JustFrederik/nllb-200-distilled-600M-ct2-int8/resolve/302d78f00e6fdb50a1064059df7c392b735e9d05", "6",
-             {**COMMON, "model.bin": (622595991, "ed1beaf75134de7505315a5223162f56acff397eff6b50638a500d3936fe707b")}),
-    "1.3b": ("JustFrederik/nllb-200-1.3B-ct2-int8/resolve/1bc38c391686836b5f0e4a7baaecafd58659a881", "13",
-             {**COMMON, "model.bin": (1381827087, "45f1c00ec0c4ffc7f0342e0b49524424674f28b1acdb5d5ff098f9af10498e6e")}),
     "3.3b": ("KomorebiAI/nllb-200-3.3B-int8-ct2/resolve/85ad380f5e15611df4f542a4960622e28c5d12f0", "33", {
         "sentencepiece.bpe.model": TOKENIZER,
         "config.json": (189, "4244772990e30069563e3ddfb4ad6dc95bdfd2ac3de667ea8858c9b0a8433fa8"),
@@ -38,8 +29,6 @@ def complete(folder, files):
 
 def location(version):
     files = PACKAGES[version][2]
-    if version == "600m" and complete(ROOT, files):
-        return ROOT  # Original single-version installation
     path = ROOT / version
     return path if complete(path, files) else None
 

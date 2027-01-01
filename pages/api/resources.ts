@@ -42,7 +42,7 @@ export default async function resources(req: NextApiRequest, res: NextApiRespons
             return res.status(503).json({ error: "Inventaire indisponible sur ce serveur." });
         }
     }
-    if (typeof id !== "string" || !/^(dict:[a-z]+|nllb:(?:600m|1\.3b|3\.3b)|model:[a-zA-Z_-]+:[a-zA-Z_-]+)$/.test(id) ||
+    if (typeof id !== "string" || !/^(dict:[a-z]+|nllb:3\.3b|model:[a-zA-Z_-]+:[a-zA-Z_-]+)$/.test(id) ||
         !["install", "remove"].includes(action)) return res.status(400).json({ error: "Commande invalide." });
     if (busy) return res.status(409).json({ error: "Une opération est déjà en cours." });
     busy = id;

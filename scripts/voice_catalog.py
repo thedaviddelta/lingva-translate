@@ -7,10 +7,10 @@ BUNDLED = Path("/models/piper")
 MODELS = json.loads(Path(__file__).with_name("voices.json").read_text())
 # Female and male speaker, respectively. A suffix selects a multi-speaker ID.
 PAIRS = {
-    "fr": ("fr_FR-siwis-medium", "fr_FR-tom-medium"),
-    "en": ("en_US-ljspeech-high", "en_US-ryan-medium"),
-    "de": ("de_DE-kerstin-medium", "de_DE-thorsten-medium"),
-    "it": ("it_IT-paola-medium", "it_IT-riccardo-x_low"),
+    "fr": ("fr_FR-siwis-medium", "fr_FR-upmc-medium:1"),
+    "en": ("en_US-lessac-high", "en_US-ryan-high"),
+    "de": ("de_DE-kerstin-medium", "de_DE-thorsten-high"),
+    "it": ("it_IT-serena-high", "it_IT-riccardo-x_low"),
     "pt": ("pt_BR-helena-medium", "pt_BR-faber-medium"),
     "zh": ("zh_CN-xiao_ya-medium", "zh_CN-chaowen-medium"),
     "ko": ("ko_KR-kss-medium", "ko_KR-snap-medium"),

@@ -1,5 +1,3 @@
-import { speakerFor } from "./speakers";
-
 export type VoiceOptions = {
     model: string;
     mic: string;
@@ -21,7 +19,7 @@ export function punctuate(text: string, enabled: boolean) {
 
 
 export function preferredModel(models: string[]) {
-    return ["turbo", "small", "base", "tiny", "tinyasr"].find(id => models.includes(id)) || "tiny";
+    return ["turbo", "tinyasr"].find(id => models.includes(id)) || "turbo";
 }
 
 // Keep the complete text across the pronunciation API's 200-character requests.
@@ -39,14 +37,14 @@ export function* speechChunks(value: string) {
 }
 
 export async function fullSpeech(text: string, lang: string, signal: AbortSignal,
-    onPart?: (part: Blob) => void, speaker = speakerFor(lang)) {
+    onPart?: (part: Blob) => void) {
     const parts: Blob[] = [];
     const chunks = speechChunks(text);
     for (let next = chunks.next(); !next.done; next = chunks.next()) {
         signal.throwIfAborted();
         const response = await fetch("/api/speech", {
             method: "POST", signal, headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ lang, text: next.value, speaker })
+            body: JSON.stringify({ lang, text: next.value })
         });
         if (!response.ok || response.headers.get("content-type")?.split(";")[0] !== "audio/mpeg")
             throw new Error("Speech unavailable");
