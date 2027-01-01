@@ -82,7 +82,7 @@ export default function BookTranslation({ input, close, sources, revision = 0, e
     return <VStack w="full" align="stretch" spacing={4}>
         <Text fontSize="sm">{t("EPUB sans DRM · 20 Mio maximum · 200 Mio décompressés · 10 000 entrées maximum").replace("20", String(DOCUMENT_MIB))}</Text>
         <Text overflowWrap="anywhere">{input.name}</Text>
-        <Button isDisabled={!!busy} onClick={close}>{t("Fermer le document et effacer la traduction")}</Button>
+        <Button whiteSpace="normal" h="auto" minH={10} py={2} overflowWrap="anywhere" isDisabled={!!busy} onClick={close}>{t("Fermer le document et effacer la traduction")}</Button>
         <Stack direction={["column", null, "row"]} align={["stretch", null, "center"]} spacing={4}>
             <Help label="Taille maximale des passages"><Text as="label" htmlFor="book-size" fontSize="sm">{t("Taille maximale des passages")}</Text></Help>
             <Select id="book-size" width={["full", null, "auto"]} size="sm" isDisabled={!!busy}
@@ -94,7 +94,7 @@ export default function BookTranslation({ input, close, sources, revision = 0, e
                 onChange={event => setUseContext(event.target.checked)}>{t("Utiliser le contexte précédent")}</Checkbox></Help>}
         </Stack>
         {book && <VStack align="stretch" spacing={1}>
-            <Text fontWeight="bold">{book.title || file?.name}</Text>
+            <Text fontWeight="bold" overflowWrap="anywhere">{book.title || file?.name}</Text>
             <Text fontSize="sm">{book.chapters} {t("documents dans l’ordre de lecture ·")} {book.total} {t("blocs ·")} {outline.reduce((sum, item) => sum + item.chunks, 0)} {t("passages · Langue du livre :")} {book.source ? language(book.source) : t("inconnue")}</Text>
             <details>
                 <summary>{t("Découpage du livre par section")}</summary>

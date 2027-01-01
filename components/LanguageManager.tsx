@@ -120,7 +120,7 @@ function Settings({ onClose }: { onClose: () => void }) {
         {profiles && <TransferPanel password={password} endpoint="resources" active={!!data?.busy} />}
         {data?.busy && <Text role="status">{t("Opération en cours ·")} {label(data.busy)}</Text>}
         {data?.error && <Text role="alert">{translateError(data.error)}</Text>}
-        {items?.map(item => <HStack key={item.id} justify="space-between">
+        {items?.map(item => <HStack key={item.id} justify="space-between" flexWrap="wrap" gap={2} spacing={0}>
             <Text>{label(item.id)} · {item.size > 0 ? <>
                 {!item.installed && kind !== "engines" && "≈ "}
                 {(item.size / 1048576).toLocaleString(locale, { maximumFractionDigits: 1 })} {t("Mio")}
@@ -135,10 +135,10 @@ function Settings({ onClose }: { onClose: () => void }) {
 
     return <Modal isOpen onClose={onClose} size="4xl" scrollBehavior="inside">
             <ModalOverlay />
-            <ModalContent mx={2}>
-                <ModalHeader>{t("Paramètres de Lingva")}</ModalHeader>
+            <ModalContent mx={2} my={[2, 8, 16]} maxH={["calc(100dvh - 1rem)", "calc(100dvh - 4rem)", "calc(100dvh - 8rem)"]}>
+                <ModalHeader pr={12} py={[2, 4]} fontSize={["md", "xl"]}>{t("Paramètres de Lingva")}</ModalHeader>
                 <Tooltip hasArrow label={t("Fermer")}><ModalCloseButton aria-label={t("Fermer")} /></Tooltip>
-                {profiles && <HStack flexWrap="wrap" spacing={0} gap={2} pb={3} mx={[3, 6]} flexShrink={0}>
+                {profiles && <HStack display="grid" gridTemplateColumns={["repeat(2, minmax(0, 1fr))", "repeat(3, minmax(0, 1fr))", null, "repeat(6, minmax(max-content, 1fr))"]} alignItems="stretch" spacing={0} gap={2} pb={3} mx={[3, 6]} flexShrink={0}>
                     {[
                         ["engines", t("Moteurs"), "help.Traduction"],
                         ["model", "LibreTranslate", "help.Modèles Argos"],
@@ -146,12 +146,12 @@ function Settings({ onClose }: { onClose: () => void }) {
                         ["whisper", "STT", "help.Whisper"],
                         ["piper", "TTS", "help.Piper"],
                         ["server", t("Configuration"), "help.Serveur"]
-                    ].map(([id, label, hint]) => <Button key={id} data-tip={hint} size="sm" flex="1 0 auto"
+                    ].map(([id, label, hint]) => <Button key={id} data-tip={hint} size="sm" minW={0} fontSize={["13px", "sm"]} px={1} py={1} h="auto" minH={8} whiteSpace="normal" overflowWrap="anywhere"
                         colorScheme={kind === id ? "lingva" : "gray"} aria-pressed={kind === id}
                         onClick={() => { setKind(id); setFilter(""); setError(""); }}>
                         {label}</Button>)}
                 </HStack>}
-                <ModalBody pb={6}>
+                <ModalBody pb={6} px={[3, 6]} overflowWrap="anywhere">
                     <Stack spacing={3}>
                         {!profiles && (data?.enabled === false ? <Text>{t("Administration désactivée sur ce serveur.")}</Text> :
                             <Stack as="form" onSubmit={e => { e.preventDefault(); void unlock(); }}>

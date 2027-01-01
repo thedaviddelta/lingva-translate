@@ -233,7 +233,7 @@ export default function LocalDocument({ files = true, books = true, sources, mod
 
     return <VStack w="full" align="stretch" spacing={4}>
         {!audio && picker}
-        {!audio && (file || text) && <Button isDisabled={!!busy} onClick={() => {
+        {!audio && (file || text) && <Button whiteSpace="normal" h="auto" minH={10} py={2} overflowWrap="anywhere" isDisabled={!!busy} onClick={() => {
             if (fileInput.current) fileInput.current.value = "";
             void run("Fermer", signal => select(undefined, signal), false);
         }}>{t("Fermer le document et effacer la traduction")}</Button>}
