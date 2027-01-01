@@ -86,6 +86,27 @@ def split_translate(value, source, target):
     return translate(value[:cut], source, target) + translate(value[cut:], source, target)
 
 
+# NLLB can drop the day in expressions such as "demain matin". Only consider
+# an alternative when the rest of the English sentence is identical.
+_TOMORROW_MORNING = {
+    "fr": r"(?<!après-)(?<!après )\bdemain matin\b",
+    "de": r"\bmorgen (?:früh|vormittag)\b",
+    "it": r"\bdomani mattina\b",
+    "es": r"(?<!pasado )\bmañana por la mañana\b",
+    "pt": r"(?<!depois de )\bamanhã de manhã\b",
+    "zh": r"明天早上|明早",
+    "ja": r"明日の朝",
+    "ko": r"내일 아침",
+}
+
+
+def preserve_morning(best, alternate):
+    if re.search(r"\b(?:tomorrow|yesterday|today)\b", best, re.I):
+        return best
+    expected, count = re.subn(r"\bin the morning\b", "tomorrow morning", best, flags=re.I)
+    return alternate if count == 1 and alternate.casefold() == expected.casefold() else best
+
+
 def translate(text, source, target):
     if not text.strip() or not any(c.isalpha() for c in text):
         return text
@@ -95,10 +116,16 @@ def translate(text, source, target):
     if len(tokens) > 400:
         result = split_translate(value, source, target)
     else:
-        output = model.translate_batch([[codes[source], *tokens, "</s>"]],
-                                       target_prefix=[[codes[target]]], beam_size=4,
-                                       max_input_length=512, max_decoding_length=512)[0].hypotheses[0]
+        pattern = _TOMORROW_MORNING.get(source)
+        compare = target == "en" and pattern and re.search(pattern, value, re.I)
+        candidates = model.translate_batch(
+            [[codes[source], *tokens, "</s>"]], target_prefix=[[codes[target]]],
+            beam_size=4, num_hypotheses=2 if compare else 1,
+            max_input_length=512, max_decoding_length=512)[0].hypotheses
+        output = candidates[0]
         result = split_translate(value, source, target) if len(output) >= 511 else sp.decode(output[1:]).strip()
+        if compare and len(candidates) > 1 and max(map(len, candidates)) < 511:
+            result = preserve_morning(result, sp.decode(candidates[1][1:]).strip())
         if not result:
             raise ValueError()
     return text.replace(value, result, 1)

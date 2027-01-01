@@ -183,7 +183,7 @@ export default function LocalDocument({ files = true, books = true, sources, mod
             setTimings(timed);
             setDetected(data.language);
             setRaw(data.text);
-            const value = punctuate(data.text, options.punctuation);
+            const value = punctuate(data.text, options.punctuation, data.language);
             setText(value);
         });
     }
