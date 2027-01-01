@@ -43,7 +43,7 @@ const TranslationArea: FC<Props> = ({ value, onChange, onSubmit, readOnly, audio
             w="full"
             minW={0}
             flex={[null, null, "1 1 0%"]}
-            h={useBreakpointValue([44, null, 80]) ?? 44}
+            minH={[44, null, 80]}
             align="stretch"
             spacing={0}
             position="relative"
@@ -64,6 +64,7 @@ const TranslationArea: FC<Props> = ({ value, onChange, onSubmit, readOnly, audio
                 readOnly={readOnly}
                 dir="auto"
                 resize="none"
+                minH={[32, null, 64]}
                 size="lg"
                 variant="ghost"
                 boxShadow={`inset 0 0 1px ${useColorModeValue("hsl(146 100% 17% / 25%)", "hsl(142 40% 82% / 25%)")}`}
@@ -76,38 +77,34 @@ const TranslationArea: FC<Props> = ({ value, onChange, onSubmit, readOnly, audio
                 }}
                 {...props}
             />
-            <HStack>
-                <HStack justify="space-between" px={[2, 5]} h={useBreakpointValue([12, null, 14]) ?? 12} w="0px" flex={1}>
-                    <Tooltip label={pronunciation}>
-                        <Text flex={1} minW={0} opacity={0.75} whiteSpace="nowrap" overflow="hidden" textOverflow="ellipsis">
-                            {pronunciation}
-                        </Text>
-                    </Tooltip>
-                    <CharacterCount count={value.length} limit={countLimit} />
-                    <HStack flexShrink={0}>
-                        {canCopy && (
-                            <Tooltip hasArrow shouldWrapChildren label={hasCopied ? t("Copied!") : t("Copy to clipboard")}>
-                                <IconButton
-                                    aria-label={t("Copy to clipboard")}
-                                    icon={hasCopied ? <FaCheck /> : <FaCopy />}
-                                    onClick={onCopy}
-                                    colorScheme="lingva"
-                                    variant="ghost"
-                                    disabled={!value}
-                                />
-                            </Tooltip>
-                        )}
-                        <Tooltip hasArrow shouldWrapChildren label={isAudioPlaying ? t("Stop audio") : t("Play audio")}>
+            <HStack flexWrap="wrap" spacing={0} gap={2} justify="end" px={[2, 5]} py={1} minH={[12, null, 14]}>
+                {pronunciation && <Text flex="1 1 8rem" minW={0} opacity={0.75} overflowWrap="anywhere">
+                    {pronunciation}
+                </Text>}
+                <CharacterCount count={value.length} limit={countLimit} />
+                <HStack flexShrink={0}>
+                    {canCopy && (
+                        <Tooltip hasArrow shouldWrapChildren label={hasCopied ? t("Copied!") : t("Copy to clipboard")}>
                             <IconButton
-                                aria-label={isAudioPlaying ? t("Stop audio") : t("Play audio")}
-                                icon={isAudioPlaying ? <FaStop /> : <FaPlay />}
-                                onClick={onAudioClick}
+                                aria-label={t("Copy to clipboard")}
+                                icon={hasCopied ? <FaCheck /> : <FaCopy />}
+                                onClick={onCopy}
                                 colorScheme="lingva"
                                 variant="ghost"
-                                disabled={!audioExists}
+                                disabled={!value}
                             />
                         </Tooltip>
-                    </HStack>
+                    )}
+                    <Tooltip hasArrow shouldWrapChildren label={isAudioPlaying ? t("Stop audio") : t("Play audio")}>
+                        <IconButton
+                            aria-label={isAudioPlaying ? t("Stop audio") : t("Play audio")}
+                            icon={isAudioPlaying ? <FaStop /> : <FaPlay />}
+                            onClick={onAudioClick}
+                            colorScheme="lingva"
+                            variant="ghost"
+                            disabled={!audioExists}
+                        />
+                    </Tooltip>
                 </HStack>
             </HStack>
             {isLoading && <Spinner
