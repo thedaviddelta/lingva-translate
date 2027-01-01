@@ -43,6 +43,9 @@ it("translates every server setting, feature and help topic in all menu language
 
 it("localizes unavailable dictation models and explains the current settings tabs", () => {
     for (const catalog of Object.values(catalogs)) {
+        expect(catalog["help.audioSize"]).toContain("200");
+        expect(catalog["help.audioMinutes"]).toContain("120");
+        expect(catalog["Stop audio"].trim()).toBeTruthy();
         expect(catalog["Indisponible"].trim()).toBeTruthy();
         expect(catalog["Installez un modèle Whisper ou TinyASR dans les paramètres."]).toContain("TinyASR");
         expect(catalog["help.Traduction"]).toContain("NLLB");

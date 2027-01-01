@@ -368,6 +368,8 @@
   "help.offline": "Usa los modelos y diccionarios instalados al iniciar.",
   "help.manual": "Permite descargas solicitadas por el administrador incluso con inicio sin conexión.",
   "help.gpu": "Los motores locales usan una GPU compatible mediante OpenVINO, CUDA o ROCm. Si no hay una GPU compatible o se desactiva esta opción, usan la CPU.",
+  "help.audioSize": "Tamaño máximo de cada archivo de audio, de 1 a 200 MiB.",
+  "help.audioMinutes": "Duración máxima de cada grabación, de 1 a 120 minutos.",
   "help.limit": "Tamaño máximo de cada archivo, de 1 a 200 MiB.",
   "help.argos": "Hilos de CPU para traducir con Argos.",
   "help.split": "Hilos para dividir el texto en oraciones.",

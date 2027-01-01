@@ -368,6 +368,8 @@
   "help.offline": "Beim Start installierte Modelle und Wörterbücher verwenden.",
   "help.manual": "Vom Administrator angeforderte Downloads auch bei Offline-Start erlauben.",
   "help.gpu": "Lokale Engines nutzen eine kompatible GPU über OpenVINO, CUDA oder ROCm. Ohne passende GPU oder bei deaktivierter Option wird die CPU verwendet.",
+  "help.audioSize": "Maximale Größe pro Audiodatei, von 1 bis 200 MiB.",
+  "help.audioMinutes": "Maximale Dauer pro Aufnahme, von 1 bis 120 Minuten.",
   "help.limit": "Maximale Größe pro Datei von 1 bis 200 MiB.",
   "help.argos": "CPU-Threads für die Übersetzung mit Argos.",
   "help.split": "Threads zur Aufteilung des Textes in Sätze.",

@@ -368,6 +368,8 @@
   "help.offline": "启动时使用已安装的模型和词典。",
   "help.manual": "即使启用离线启动，也允许管理员手动下载。",
   "help.gpu": "本地引擎通过 OpenVINO、CUDA 或 ROCm 使用兼容的 GPU。没有兼容的 GPU 或关闭此选项时，使用 CPU。",
+  "help.audioSize": "设置单个音频文件的大小上限，范围为 1 至 200 MiB。",
+  "help.audioMinutes": "设置单次录音的时长上限，范围为 1 至 120 分钟。",
   "help.limit": "每个导入文件的大小上限为 1 至 200 MiB。",
   "help.argos": "Argos 翻译使用的 CPU 线程数。",
   "help.split": "将文本分句所用的线程数。",

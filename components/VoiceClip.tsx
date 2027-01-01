@@ -44,7 +44,7 @@ export default function VoiceClip({ text, lang, name, automatic = false }: {
                     setGenerate(0);
                 }
                 void playback.playOrSave();
-            }}>{t(playback.isAudioPlaying ? "Arrêter" : "Play audio")}</Button>}
+            }}>{t(playback.isAudioPlaying ? "Stop audio" : "Play audio")}</Button>}
         {(failed || playback.failed) && <Text role="alert">{t("An error occurred while retrieving the audio")}</Text>}
         {clip && !playback.isAudioPlaying ? <>
             <audio controls preload="metadata" style={{ width: "100%" }} aria-label={t("Play audio")} src={clip.url} />

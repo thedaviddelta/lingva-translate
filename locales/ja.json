@@ -368,6 +368,8 @@
   "help.offline": "起動時にインストール済みのモデルと辞書を使います。",
   "help.manual": "オフライン起動時も管理者の手動ダウンロードを許可します。",
   "help.gpu": "ローカルエンジンは OpenVINO、CUDA、ROCm を通じて対応 GPU を使用します。対応 GPU がない場合やこの設定がオフの場合は CPU を使用します。",
+  "help.audioSize": "音声ファイルごとの最大サイズを 1～200 MiB の範囲で設定します。",
+  "help.audioMinutes": "1 回の録音の上限を 1～120 分の範囲で設定します。",
   "help.limit": "各ファイルの上限を 1～200 MiB で設定します。",
   "help.argos": "Argos 翻訳で使う CPU スレッド数です。",
   "help.split": "文章を文ごとに分割するスレッド数です。",

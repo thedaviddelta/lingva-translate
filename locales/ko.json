@@ -368,6 +368,8 @@
   "help.offline": "시작할 때 설치된 모델과 사전을 사용합니다.",
   "help.manual": "오프라인 시작 시에도 관리자가 요청한 다운로드를 허용합니다.",
   "help.gpu": "로컬 엔진은 OpenVINO, CUDA 또는 ROCm을 통해 호환되는 GPU를 사용합니다. 호환되는 GPU가 없거나 이 옵션을 끄면 CPU를 사용합니다.",
+  "help.audioSize": "오디오 파일당 최대 크기를 1~200 MiB 범위에서 설정합니다.",
+  "help.audioMinutes": "한 번에 녹음할 수 있는 최대 시간을 1~120분 범위에서 설정합니다.",
   "help.limit": "파일당 최대 크기를 1~200 MiB로 설정합니다.",
   "help.argos": "Argos 번역에 사용할 CPU 스레드 수입니다.",
   "help.split": "텍스트를 문장으로 나누는 스레드 수입니다.",
