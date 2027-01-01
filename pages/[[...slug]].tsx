@@ -264,14 +264,14 @@ const Page: NextPage<Props> = (props) => {
             <CustomHead home={props.type === ResponseType.HOME} />
 
             <VStack px={[8, null, 24, 40]} w="full">
-                {props.type === ResponseType.HOME && props.local && <Wrap justify="center" spacing={3}>
+                {props.type === ResponseType.HOME && props.local && <Wrap justify="center" spacing={3} w={["full", "auto"]}>
                     {["Traduire le texte", "Traduire des fichiers"].map((label, index) =>
-                        <Button key={label} aria-pressed={mode === (index)} variant="outline"
+                        <Button key={label} aria-pressed={mode === (index)} w={["full", "auto"]} minW={0} whiteSpace="normal" h="auto" minH={10} py={2} variant="outline"
                             colorScheme={mode === (index) ? "lingva" : "gray"}
                             leftIcon={[<HiTranslate key="text" />, <FaRegFileAlt key="file" />][index]}
                             onClick={() => openMode(index)}>{t(label)}</Button>)}
                 </Wrap>}
-                <HStack px={[1, null, 3, 4]} w="full">
+                <HStack px={[0, null, 3, 4]} spacing={[1, 2]} w="full">
                     <LangSelect
                         id="source" isDisabled={isLoading}
                         aria-label={t("Source language")}
