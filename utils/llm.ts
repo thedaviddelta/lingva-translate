@@ -19,7 +19,7 @@ function indexMessages(text: string, source: string, target: string, context: st
 }
 
 export async function generate(engine: string, text: string, source: string, target: string,
-    context: string, signal: AbortSignal) {
+    context: string, signal: AbortSignal): Promise<string> {
     const all = engines();
     if (!Object.prototype.hasOwnProperty.call(all, engine)) throw Error();
     const { url, model, key } = all[engine as keyof typeof all];
@@ -50,6 +50,13 @@ export async function generate(engine: string, text: string, source: string, tar
     const data = await response.json();
     const choice = data.choices?.[0];
     const value = native ? data.response : choice?.message?.content;
+    if ((native ? data.done_reason : choice?.finish_reason) === "length" && text.length > 160 && !text.includes("[[T1]]")) {
+        const [first, ...rest] = splitPassages(text, Math.ceil(text.length / 2));
+        if (!first.trim() || !rest.join("").trim()) throw Error();
+        const left = await generate(engine, first.trim(), source, target, context, signal);
+        const right = await generate(engine, rest.join("").trim(), source, target, (context + left).slice(-800), signal);
+        return left + (/\s$/.test(first) ? " " : "") + right;
+    }
     if ((native ? !data.done || data.done_reason === "length" : choice?.finish_reason !== "stop") ||
         typeof value !== "string" || !value.trim() || /<think>/i.test(value)) throw Error();
     if (!index) return value.trim();
@@ -82,7 +89,14 @@ export async function llmResponse(res: NextApiResponse, engine: string, text: st
         }
         return res.json({ translation, info: null, audio: {} });
     } catch (error) {
-        if (book && error instanceof Error && error.message === "EPUB_MARKERS") return res.status(422).json({ error: "EPUB_MARKERS" });
+        if (res.destroyed) return;
+        if (job.signal.aborted) return res.status(504).json({ error: "Délai de réponse du moteur dépassé." });
+        if (error instanceof Error && error.message === "EPUB_MARKERS")
+            return res.status(422).json({ error: "EPUB_MARKERS" });
+        if (error instanceof Error && error.message === "auth")
+            return res.status(502).json({ error: "Authentification refusée par le moteur. Vérifiez la clé API." });
+        if (error instanceof Error && error.message === "busy")
+            return res.status(503).json({ error: "Moteur occupé. Réessayez dans quelques instants." });
         return res.status(502).json({ error: "Traduction incomplète ou moteur indisponible. Vérifiez le modèle et la connexion." });
     } finally {
         clearTimeout(timer);

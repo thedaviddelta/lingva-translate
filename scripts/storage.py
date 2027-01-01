@@ -32,7 +32,7 @@ def inventory():
                     Path(os.getenv("LINGVA_WHISPER_MODELS") or "/models/extra"),
                     *(parent / ("openvino-" + name) for parent in (share, Path("/models"))
                       for name in ("tiny", "base", "small", "turbo"))],
-        "piper": [share / "lingva-voices", Path("/models/piper")],
+        "piper": [share / "qwen-tts", share / "lingva-voices", Path("/models/piper")],
     }
     seen = set()
     sizes = {key: usage(paths, seen) for key, paths in groups.items()}

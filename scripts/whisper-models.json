@@ -86,5 +86,38 @@
         "c69260f2ab26d659b7c398f9a2b2b48ed0df16c3b47d7326782fd9cba71690c1"
       ]
     }
+  },
+  "tinyasr": {
+    "url": "https://raw.githubusercontent.com/dkaraush/tinyasr/82df8aaa266baacd80f54f80459028dd24e55b31/models/",
+    "files": {
+      "en-es-it-pt.tzf.gz": [
+        32201841,
+        "7f2dcfcf16abd076769291aff538afa48ae08697c1ec69b90c7b9896f28b2e20"
+      ],
+      "fr-de.tzf.gz": [
+        32274593,
+        "bad824503ae2250abab9004e36e863746e540209e01200a2294314e185a6b226"
+      ],
+      "ja.tzf.gz": [
+        38764152,
+        "a45ae9ceefd835f445129186d305162ee40a2c7603b2c8bd762e4a51cbb303d7"
+      ],
+      "ko.tzf.gz": [
+        37771646,
+        "90628502ceb88b0d06f7d47a0d01f2a2c5be7ff5df940050c8a58837396a24f0"
+      ],
+      "silero_vad.onnx.gz": [
+        1936861,
+        "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13"
+      ],
+      "tinylid.bin.gz": [
+        3878012,
+        "3c5a84e8ef21c8245f07a9fe1f3ea2c0bf1366b2a2db7ecc26668d491ecf8e79"
+      ],
+      "zh.tzf.gz": [
+        37248441,
+        "5c381dab6ed388ac485c957835e3fe0d67edaebf00c98163b0666dabab478eea"
+      ]
+    }
   }
 }

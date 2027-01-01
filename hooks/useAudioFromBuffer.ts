@@ -1,5 +1,5 @@
 import { useVoiceRevision } from "./useVoiceRevision";
-import { fullSpeech, asWav } from "@utils/voice";
+import { fullSpeech, asWav, progressiveSpeech } from "@utils/voice";
 import { download } from "@hooks/useFileJob";
 import { useState, useEffect, useRef } from "react";
 
@@ -34,6 +34,8 @@ const useAudioFromBuffer = (bufferArray?: number[], lang?: string, value = "") =
         if (state === "loading" || state === "playing") {
             request.current?.abort();
             player.current?.pause();
+            if (player.current) URL.revokeObjectURL(player.current.src);
+            player.current = undefined;
             setState("idle");
             return;
         }
@@ -42,6 +44,16 @@ const useAudioFromBuffer = (bufferArray?: number[], lang?: string, value = "") =
         const { signal } = controller;
         setState("loading");
         try {
+            if (!format && !bufferArray?.length && !clip.current) {
+                clip.current = await progressiveSpeech(value, lang!, signal, audio => {
+                    player.current = audio;
+                    audio.playbackRate = rate;
+                    setState("playing");
+                });
+                player.current = undefined;
+                if (!signal.aborted) setState("idle");
+                return;
+            }
             const blob = clip.current || (bufferArray?.length ?
                 new Blob([new Uint8Array(bufferArray)], { type: "audio/mpeg" }) :
                 await fullSpeech(value, lang!, signal));

@@ -1,20 +1,39 @@
+import { AUDIO_MINUTES } from "@utils/limits";
 import { schedule } from "@utils/scheduler";
 import { useEffect, useRef, useState } from "react";
 
-export function post(url: string, body: BodyInit, type: string, signal: AbortSignal, priority = 2) {
-    const work = () => send(url, body, type, signal);
+export function post(url: string, body: BodyInit, type: string, signal: AbortSignal, priority = 2, progress?: (percent: number) => void) {
+    const work = () => send(url, body, type, signal, progress);
     return url === "/api/local" ? schedule(priority, signal, work) : work();
 }
 
-async function send(url: string, body: BodyInit, type: string, signal: AbortSignal) {
+async function send(url: string, body: BodyInit, type: string, signal: AbortSignal, progress?: (percent: number) => void) {
     // A long book or document may legitimately take hours. Limit each request.
     const request = new AbortController();
     const cancel = () => request.abort();
     if (signal.aborted) throw new DOMException("Aborted", "AbortError");
     signal.addEventListener("abort", cancel, { once: true });
-    const timer = setTimeout(cancel, url === "/api/transcribe" || url.startsWith("/api/transcribe?") ? 190000 : 130000);
+    const timer = setTimeout(cancel, url === "/api/transcribe" || url.startsWith("/api/transcribe?") ? AUDIO_MINUTES * 36000 + 10000 : url === "/api/local" || url.startsWith("/api/image?") ? 240000 : 130000);
     try {
         const response = await fetch(url, { method: "POST", cache: "no-store", body, signal: request.signal, headers: { "Content-Type": type } });
+        if (response.body && response.headers.get("content-type")?.startsWith("application/x-ndjson")) {
+            const reader = response.body.getReader();
+            const decoder = new TextDecoder();
+            let pending = "";
+            for (;;) {
+                const { done, value } = await reader.read();
+                pending += decoder.decode(value, { stream: !done });
+                if (done) break;
+                let end;
+                while ((end = pending.indexOf("\n")) >= 0) {
+                    progress?.(JSON.parse(pending.slice(0, end)).percent);
+                    pending = pending.slice(end + 1);
+                }
+            }
+            const result = JSON.parse(pending);
+            if (result.error) throw Error(result.error);
+            return result;
+        }
         const data = await response.json().catch(() => null);
         if (!response.ok || !data) throw new Error(data?.error || "Le serveur ne répond pas.");
         return data;

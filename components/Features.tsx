@@ -33,7 +33,7 @@ export function Features({ password }: { password: string }) {
             <Help key={id} label={label} hint={id === "speech" ? "help.readAloud" : id === "automatic" ? "help.autoText" : "help." + label}>
                 <Checkbox isChecked={!!values?.[id]} isDisabled={!values || busy}
                 onChange={event => toggle(id, event.target.checked)}>
-                    {t(label)}{id === "audio" ? " (Whisper)" : id === "speech" ? " (Piper)" : ""}
+                    {t(label)}{id === "audio" ? " (Whisper / TinyASR)" : id === "speech" ? " (Piper / Qwen3-TTS)" : ""}
                 </Checkbox>
             </Help>)}
         {error && <Text role="alert">{t(error)}</Text>}
