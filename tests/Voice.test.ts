@@ -9,14 +9,15 @@ it("keeps numbers and sentence boundaries during punctuation", () => {
 it("prefers accurate dictation without rewriting", () => {
     expect(defaults).toMatchObject({ model: "turbo" });
     expect(defaults).not.toHaveProperty("style");
-    expect(preferredModel(["tiny", "small"])).toBe("small");
+    expect(preferredModel(["tinyasr"])).toBe("tinyasr");
+    expect(preferredModel(["tinyasr", "turbo"])).toBe("turbo");
 });
 
 function response() {
     return { setHeader: jest.fn(), status: jest.fn().mockReturnThis(), json: jest.fn() } as any;
 }
 
-it.each([{ model: "../../etc" }, { language: "xx" }, { model: ["tiny", "base"] }])("rejects unknown selection %#", async query => {
+it.each([{ model: "tiny" }, { model: "base" }, { model: "small" }, { model: "../../etc" }, { language: "xx" }, { model: ["tiny", "base"] }])("rejects unknown selection %#", async query => {
     const res = response();
     await handler({ method: "POST", headers: { "content-type": "application/octet-stream" }, query } as any, res);
     expect(res.status).toHaveBeenCalledWith(400);

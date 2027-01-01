@@ -15,7 +15,7 @@ class DeviceTests(unittest.TestCase):
             root = Path(temp)
             def select(name):
                 return whisper_openvino(name, root, root / "extra")
-            for name in ("tiny", "base", "small", "turbo"):
+            for name in ("turbo",):
                 folder = root / ("openvino-" + name)
                 folder.mkdir()
                 (folder / "openvino_encoder_model.xml").touch()
@@ -24,7 +24,7 @@ class DeviceTests(unittest.TestCase):
                     for ext in ("xml", "bin"):
                         (folder / ("openvino_" + part + "_model." + ext)).touch()
                 self.assertEqual(select(name), folder)
-            self.assertEqual(select("/models/whisper"), root / "openvino-tiny")
+            self.assertIsNone(select("/models/whisper"))
             self.assertIsNone(select("unknown"))
             with patch.dict(os.environ, LINGVA_OPENVINO="0"):
                 self.assertIsNone(select("turbo"))
