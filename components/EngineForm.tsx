@@ -75,7 +75,7 @@ function ProfileEditor({ id, profiles, password, update }: Props & { id: string 
         } catch (e) { setMessage(e instanceof Error ? e.message : t("Serveur indisponible.")); }
         finally { setBusy(false); }
     }
-    return <Stack spacing={3} mt={3}>
+    return <Stack spacing={3} mt={3} sx={{ ".chakra-button": { maxWidth: "100%", height: "auto", minHeight: 8, py: 1, whiteSpace: "normal", overflowWrap: "anywhere" } }}>
         <FormLabel htmlFor={"engine-url-" + id} mb={0}>{t("Adresse accessible depuis le serveur Lingva")}</FormLabel>
         <Input id={"engine-url-" + id} type="url" value={url} isDisabled={busy} autoComplete="off"
             placeholder={id === "ollama" ? "http://server:11434" : "http://server:1234/v1"}

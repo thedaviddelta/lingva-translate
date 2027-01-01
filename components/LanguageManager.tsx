@@ -37,10 +37,10 @@ function Settings({ onClose }: { onClose: () => void }) {
 
     return <Modal isOpen onClose={onClose} size="4xl" scrollBehavior="inside">
             <ModalOverlay />
-            <ModalContent mx={2}>
-                <ModalHeader>{t("Paramètres de Lingva")}</ModalHeader>
+            <ModalContent mx={2} my={[2, 8, 16]} maxH={["calc(100dvh - 1rem)", "calc(100dvh - 4rem)", "calc(100dvh - 8rem)"]}>
+                <ModalHeader pr={12} py={[2, 4]} fontSize={["md", "xl"]}>{t("Paramètres de Lingva")}</ModalHeader>
                 <Tooltip hasArrow label={t("Fermer")}><ModalCloseButton aria-label={t("Fermer")} /></Tooltip>
-                <ModalBody pb={6}>
+                <ModalBody pb={6} px={[3, 6]} overflowWrap="anywhere">
                     <Stack spacing={3}>
                         {!profiles && (
 

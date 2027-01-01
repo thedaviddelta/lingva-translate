@@ -424,16 +424,16 @@ const Page: NextPage<Props> = (props) => {
             <CustomHead home={props.type === ResponseType.HOME} />
 
             <VStack px={[8, null, 24, 40]} w="full">
-                {props.type === ResponseType.HOME && props.local && <Wrap justify="center" spacing={3}>
+                {props.type === ResponseType.HOME && props.local && <Wrap justify="center" spacing={3} w={["full", "auto"]}>
                     {["Traduire le texte", "Traduire des fichiers", "Transcrire l’audio"].map((label, index) =>
-                        (index === 0 || (index === 1 ? flags.files !== false || flags.books !== false : flags.audio !== false)) && <Button key={label} aria-pressed={mode === index} minW={["12rem", "auto"]} variant={mode === index ? "solid" : "outline"}
+                        (index === 0 || (index === 1 ? flags.files !== false || flags.books !== false : flags.audio !== false)) && <Button key={label} aria-pressed={mode === index} w={["full", "auto"]} minW={0} overflowWrap="anywhere" whiteSpace="normal" h="auto" minH={10} py={2} variant={mode === index ? "solid" : "outline"}
                             colorScheme={mode === index ? "lingva" : "gray"}
                             leftIcon={[<HiTranslate key="text" />, <FaRegFileAlt key="file" />, <FaMicrophone key="audio" />][index]}
                             onClick={() => openMode(index)}>{t(label)}</Button>)}
                 </Wrap>}
                 {props.type === ResponseType.HOME && props.local && mode !== 2 && <Wrap justify="center" align="center">
-                    <label>{t("Moteur")} <select aria-label={t("Moteur")} disabled={isLoading} value={activeEngine}
-                        style={{ background: "transparent", maxWidth: "65vw", padding: 6 }}
+                    <label style={{ textAlign: "center", maxWidth: "100%" }}>{t("Moteur")} <select aria-label={t("Moteur")} disabled={isLoading} value={activeEngine}
+                        style={{ background: "transparent", maxWidth: "100%", padding: 6 }}
                         onChange={event => chooseEngine(event.target.value)}>
                         {engineOptions}
                     </select></label>
@@ -442,7 +442,7 @@ const Page: NextPage<Props> = (props) => {
                 {google && <Text fontSize="sm" textAlign="center">
                     {t(["google.text", "google.files", "google.audio"][mode])}
                 </Text>}
-                {mode !== 2 && <HStack px={[1, null, 3, 4]} w="full">
+                {mode !== 2 && <HStack px={[0, null, 3, 4]} spacing={[1, 2]} w="full">
                     <LangSelect
                         id="source" isDisabled={isLoading}
                         aria-label={t("Source language")}

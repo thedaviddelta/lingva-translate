@@ -298,9 +298,11 @@ export default function Dictation({ engineControl, visible, busy, options, updat
     }
     return <>
         {visible && loaded && !models.length && <Text role="status">{t("Installez un modèle Whisper ou TinyASR dans les paramètres.")}</Text>}
-        <Grid templateColumns={["1fr", null, "repeat(2, minmax(0, 1fr))"]} gap={4}>
-            {select("Modèle vocal", "model", Object.fromEntries(models.map(id => [id, id === "tinyasr" ? "TinyASR · " + tinyLanguages.join(", ").toUpperCase() : names[id]])))}
+        <Grid templateColumns={["minmax(0, 1fr)", null, "repeat(2, minmax(0, 1fr))"]} gap={4}>
+            {select("Modèle vocal", "model", Object.fromEntries(models.map(id => [id, names[id]])))}
             {engineControl}
+            {options.model === "tinyasr" && tinyLanguages.length > 0 &&
+                <Text fontSize="sm" gridColumn="1 / -1" mt={-2}>{tinyLanguages.join(", ").toUpperCase()}</Text>}
             {canRecord && select("Microphone", "mic", { "": "Par défaut", ...Object.fromEntries(mics.map((m, i) => [m.deviceId, m.label || t("Microphone") + " " + (i + 1)])) })}
             {canRecord && <Button alignSelf="end" isDisabled={locked} onClick={() => start(true)}>{t("Lister les micros")}</Button>}
         </Grid>

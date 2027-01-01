@@ -58,8 +58,8 @@ const Header: FC<Props> = (props) => {
                 </Tooltip>
                 <Tooltip hasArrow label={t("Langue de l’interface")}>
                     <Select aria-label={t("Langue de l’interface")} value={locale}
-                        onChange={event => change(event.target.value)} width={["6.5rem", "8.5rem"]}
-                        fontSize="sm" fontWeight="semibold" pl={0} borderColor="currentColor">
+                        onChange={event => change(event.target.value)} width={["7.25rem", "8.5rem"]}
+                        fontSize="sm" fontWeight="semibold" sx={{ pl: 2, pr: 7 }} borderColor="currentColor">
                         {Object.entries(languages).map(([code, name]) =>
                             <option key={code} value={code} lang={code}>{name}</option>)}
                     </Select>
