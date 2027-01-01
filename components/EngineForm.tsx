@@ -10,7 +10,7 @@ import { Button, Checkbox, FormLabel, Input, Select, Stack, Text, Wrap } from "@
 type Profile = { url: string, model: string, hasKey: boolean };
 export type Profiles = Record<string, Profile>;
 type Props = { profiles: Profiles, password: string, update: (profiles: Profiles) => void };
-export function EngineForm(props: Props) {
+export function EngineForm(props: Props & { nllbResources: React.ReactNode }) {
     const { t } = useUI();
     const { values, busy, error, toggle } = useSwitches(props.password);
     const [installed, setInstalled] = useState<string[]>([]);
@@ -29,11 +29,11 @@ export function EngineForm(props: Props) {
                 <details style={{ flex: 1, minWidth: 0 }}>
                     <summary data-tip="help.details" style={{ cursor: "pointer", overflowWrap: "anywhere" }}>{t(label)}
                         {!ready ? " · " + t("non configuré") : profile && " · " + profile.model}</summary>
-                    {profile ? <ProfileEditor {...props} id={id} /> :
+                    {id.startsWith("nllb") ? <Stack mt={2}>{props.nllbResources}</Stack> :
+                        profile ? <ProfileEditor {...props} id={id} /> :
                         <Text mt={2} fontSize="sm">{id === "google-scraper" ?
                             t("google.text") :
-                            id === "libretranslate" ? t("LibreTranslate utilise un modèle Argos par sens de traduction. Installez les deux sens pour traduire dans les deux directions. Après modification, actualisez la page après une minute.") :
-                            t("Choisissez les versions à installer. Un seul modèle NLLB est chargé à la fois.")}</Text>}
+                            t("LibreTranslate utilise un modèle Argos par sens de traduction. Installez les deux sens pour traduire dans les deux directions. Après modification, actualisez la page après une minute.")}</Text>}
                 </details>
             </Stack>;
         })}

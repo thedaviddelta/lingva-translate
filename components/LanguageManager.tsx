@@ -101,9 +101,10 @@ function Settings({ onClose }: { onClose: () => void }) {
         } finally { setSending(false); }
     }
 
-    const items = data?.items.filter(item => (profiles || item.installed) && item.id.startsWith(kind + ":") &&
-        (label(item.id) + " " + item.id.slice(kind.length + 1)).toLowerCase().includes(filter.toLowerCase()))
-        .sort((a, b) => kind === "nllb" ? a.size - b.size : Number(b.installed) - Number(a.installed) || label(a.id).localeCompare(label(b.id), locale));
+    const resourceKind = kind === "engines" ? "nllb" : kind;
+    const items = data?.items.filter(item => (profiles || item.installed) && item.id.startsWith(resourceKind + ":") &&
+        (label(item.id) + " " + item.id.slice(resourceKind.length + 1)).toLowerCase().includes(filter.toLowerCase()))
+        .sort((a, b) => resourceKind === "nllb" ? a.size - b.size : Number(b.installed) - Number(a.installed) || label(a.id).localeCompare(label(b.id), locale));
     async function unlock() {
         setSending(true);
         setError("");
@@ -112,16 +113,36 @@ function Settings({ onClose }: { onClose: () => void }) {
         finally { setSending(false); }
     }
 
+    const resources = <>
+        {kind !== "engines" && <Input aria-label={t("Filtrer les langues")} placeholder={t("Rechercher une langue")} value={filter}
+            onChange={event => setFilter(event.target.value)} />}
+        {!data && !error && <Progress isIndeterminate />}
+        {profiles && <TransferPanel password={password} endpoint="resources" active={!!data?.busy} />}
+        {data?.busy && <Text role="status">{t("Opération en cours ·")} {label(data.busy)}</Text>}
+        {data?.error && <Text role="alert">{translateError(data.error)}</Text>}
+        {items?.map(item => <HStack key={item.id} justify="space-between">
+            <Text>{label(item.id)} · {item.size > 0 ? <>
+                {!item.installed && kind !== "engines" && "≈ "}
+                {(item.size / 1048576).toLocaleString(locale, { maximumFractionDigits: 1 })} {t("Mio")}
+            </> : "?"}</Text>
+            {!profiles ? null : item.protected && item.installed ? <Text fontSize="sm">{t("Requis")}</Text> :
+                <Button size="sm" variant="outline" colorScheme={item.installed ? "red" : "lingva"}
+                    isDisabled={!profiles || sending || !!data?.busy}
+                    onClick={() => change(item)}>{item.installed ? t("Supprimer") : item.cached ? t("Installer depuis le serveur") : t("Télécharger")}</Button>}
+        </HStack>)}
+        {items?.length === 0 && <Text>{t("Aucun résultat.")}</Text>}
+    </>;
+
     return <Modal isOpen onClose={onClose} size="4xl" scrollBehavior="inside">
             <ModalOverlay />
             <ModalContent mx={2}>
                 <ModalHeader>{t("Paramètres de Lingva")}</ModalHeader>
                 <Tooltip hasArrow label={t("Fermer")}><ModalCloseButton aria-label={t("Fermer")} /></Tooltip>
                 {profiles && <HStack flexWrap="wrap" spacing={0} gap={2} pb={3} mx={[3, 6]} flexShrink={0}>
-                    {["engines", "model", "dict", "nllb", "whisper", "piper", "server"].map((id, i) => <Button key={id} size="sm" flex="1 0 auto"
+                    {["engines", "model", "dict", "whisper", "piper", "server"].map((id, i) => <Button key={id} size="sm" flex="1 0 auto"
                         colorScheme={kind === id ? "lingva" : "gray"} aria-pressed={kind === id}
                         onClick={() => { setKind(id); setFilter(""); setError(""); }}>
-                        {[t("Moteurs"), "LibreTranslate (Argos)", t("Dictionnaires"), "NLLB", "STT · Whisper / TinyASR", "TTS · Piper", t("Serveur")][i]}</Button>)}
+                        {[t("Moteurs"), "LibreTranslate", t("Dictionnaires"), "STT", "TTS", t("Configuration")][i]}</Button>)}
                 </HStack>}
                 <ModalBody pb={6}>
                     <Stack spacing={3}>
@@ -140,29 +161,11 @@ function Settings({ onClose }: { onClose: () => void }) {
                         </> : kind === "piper" ? <>
                             <Text fontWeight="bold">TTS · {t("Synthèse vocale")}</Text>
                             <PiperSettings password={adminKey} />
-                        </> : kind === "engines" ? <EngineForm password={password} profiles={profiles} update={setProfiles} /> : <>
-                        {profiles && <Text fontSize="sm">{kind === "nllb" ?
-                            "NLLB-200 · 3,3B" :
-                            kind === "model" ?
+                        </> : kind === "engines" ? <EngineForm password={password} profiles={profiles} update={setProfiles} nllbResources={resources} /> : <>
+                        {profiles && <Text fontSize="sm">{kind === "model" ?
                             t("LibreTranslate utilise un modèle Argos par sens de traduction. Installez les deux sens pour traduire dans les deux directions. Après modification, actualisez la page après une minute.") :
                             t("Les dictionnaires ajoutent des définitions et des exemples aux mots. Ils ne sont pas nécessaires pour traduire.")}</Text>}
-                        {kind !== "nllb" && <Input aria-label={t("Filtrer les langues")} placeholder={t("Rechercher une langue")} value={filter}
-                            onChange={event => setFilter(event.target.value)} />}
-                        {!data && !error && <Progress isIndeterminate />}
-                        {profiles && <TransferPanel password={password} endpoint="resources" active={!!data?.busy} />}
-                        {data?.busy && <Text role="status">{t("Opération en cours ·")} {label(data.busy)}</Text>}
-                        {data?.error && <Text role="alert">{translateError(data.error)}</Text>}
-                        {items?.map(item => <HStack key={item.id} justify="space-between">
-                            <Text>{label(item.id)} · {item.size > 0 ? <>
-                                {!item.installed && kind !== "nllb" && "≈ "}
-                                {(item.size / 1048576).toLocaleString(locale, { maximumFractionDigits: 1 })} {t("Mio")}
-                            </> : "?"}</Text>
-                            {!profiles ? null : item.protected && item.installed ? <Text fontSize="sm">{t("Requis")}</Text> :
-                                <Button size="sm" variant="outline" colorScheme={item.installed ? "red" : "lingva"}
-                                    isDisabled={!profiles || sending || !!data?.busy}
-                                    onClick={() => change(item)}>{item.installed ? t("Supprimer") : item.cached ? t("Installer depuis le serveur") : t("Télécharger")}</Button>}
-                        </HStack>)}
-                        {items?.length === 0 && <Text>{t("Aucun résultat.")}</Text>}
+                        {resources}
                         </>)}
                     </Stack>
                 </ModalBody>
