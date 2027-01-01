@@ -403,5 +403,7 @@
   "Sous-titres de la transcription originale": "原始转录字幕",
   "Maintenir Ctrl + Maj + Espace pour dicter": "按住 Ctrl + Shift + 空格进行听写",
   "Préécoute": "试听",
-  "Voix": "语音"
+  "Voix": "语音",
+  "Indisponible": "不可用",
+  "Installez un modèle Whisper ou TinyASR dans les paramètres.": "请在设置中安装 Whisper 或 TinyASR 模型。"
 }

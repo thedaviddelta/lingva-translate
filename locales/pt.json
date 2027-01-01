@@ -403,5 +403,7 @@
   "Sous-titres de la transcription originale": "Legendas da transcrição original",
   "Maintenir Ctrl + Maj + Espace pour dicter": "Segure Ctrl + Shift + Espaço para ditar",
   "Préécoute": "Ouvir amostra",
-  "Voix": "Voz"
+  "Voix": "Voz",
+  "Indisponible": "Indisponível",
+  "Installez un modèle Whisper ou TinyASR dans les paramètres.": "Instale um modelo Whisper ou TinyASR nas configurações."
 }

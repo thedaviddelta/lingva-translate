@@ -403,5 +403,7 @@
   "Sous-titres de la transcription originale": "Sottotitoli della trascrizione originale",
   "Maintenir Ctrl + Maj + Espace pour dicter": "Tieni premuto Ctrl + Maiusc + Spazio per dettare",
   "Préécoute": "Anteprima",
-  "Voix": "Voce"
+  "Voix": "Voce",
+  "Indisponible": "Non disponibile",
+  "Installez un modèle Whisper ou TinyASR dans les paramètres.": "Installa un modello Whisper o TinyASR nelle impostazioni."
 }

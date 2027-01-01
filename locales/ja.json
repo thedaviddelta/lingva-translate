@@ -403,5 +403,7 @@
   "Sous-titres de la transcription originale": "元の文字起こしの字幕",
   "Maintenir Ctrl + Maj + Espace pour dicter": "Ctrl + Shift + スペースを押しながら話す",
   "Préécoute": "試聴",
-  "Voix": "音声"
+  "Voix": "音声",
+  "Indisponible": "利用不可",
+  "Installez un modèle Whisper ou TinyASR dans les paramètres.": "設定で Whisper または TinyASR のモデルをインストールしてください。"
 }

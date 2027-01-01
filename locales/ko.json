@@ -403,5 +403,7 @@
   "Sous-titres de la transcription originale": "원본 음성 자막",
   "Maintenir Ctrl + Maj + Espace pour dicter": "Ctrl + Shift + 스페이스를 누른 채 말하기",
   "Préécoute": "미리 듣기",
-  "Voix": "음성"
+  "Voix": "음성",
+  "Indisponible": "사용 불가",
+  "Installez un modèle Whisper ou TinyASR dans les paramètres.": "설정에서 Whisper 또는 TinyASR 모델을 설치하세요."
 }
