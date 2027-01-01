@@ -1,3 +1,4 @@
+import BookTranslation from "./BookTranslation";
 import FilePicker from "./FilePicker";
 import { useUI } from "../locales";
 import CharacterCount from "./CharacterCount";
@@ -11,7 +12,7 @@ type Props = { revision?: number, engine: string, source: string, target: string
 type Result = {
     pair: string, preview: string, data: Blob,
 };
-const documents = [".txt", ".srt", ".vtt", ".docx"];
+const documents = [".txt", ".srt", ".vtt", ".docx", ".epub"];
 
 export default function LocalDocument({ revision = 0, engine, source, target }: Props) {
     const { t, locale, error: translateError } = useUI();
@@ -36,8 +37,8 @@ export default function LocalDocument({ revision = 0, engine, source, target }: 
         setWord(undefined);
         setBom(false);
         if (!input) return;
+        if (/\.epub$/i.test(input.name) && input.size && input.size <= DOCUMENT_MIB * 1048576) { setFile(input); return; }
         const ext = "." + input.name.split(".").pop()?.toLowerCase();
-        if (ext === ".epub") throw new Error(t("Ouvrez cet EPUB dans « Traduire un livre »."));
         if (!formats.includes(ext) || !input.size || input.size > DOCUMENT_MIB * 1024 * 1024)
             throw new Error(t("Format invalide, fichier vide ou trop volumineux."));
         {
@@ -78,6 +79,8 @@ export default function LocalDocument({ revision = 0, engine, source, target }: 
     }
 
 
+    if (file && format === "epub") return <BookTranslation input={file} engine={engine} source={source} target={target}
+        close={() => void run("Fermer", signal => select(undefined, signal), false)} />;
     return <VStack w="full" align="stretch" spacing={4}>
         <Text fontSize="sm">{
             [DOCUMENT_MIB + " " + t("Mio maximum"), passageLimit(engine).toLocaleString(locale) + " " +

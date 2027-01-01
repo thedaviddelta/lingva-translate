@@ -204,21 +204,15 @@ it("shows alert correctly on error", async () => {
     expect(alert).toHaveTextContent(errorMsg);
 });
 
-it("isolates EPUB import and book settings from ordinary files", async () => {
+it("offers a single picker for documents and EPUB", async () => {
     const user = userEvent.setup();
     render(<Page type={ResponseType.HOME} local />);
     const files = screen.getByRole("button", { name: "Translate files" });
-    const books = screen.getByRole("button", { name: "Translate a book" });
     await user.click(files);
-    expect(screen.getByLabelText("Text file")).toHaveAttribute("accept", ".txt,.srt,.vtt,.docx");
-    await user.click(books);
-    expect(screen.getByLabelText("EPUB book")).toHaveAttribute("accept", ".epub");
-    const size = screen.getByLabelText("Maximum passage length");
-    await user.selectOptions(size, "600");
-    await user.click(files);
-    expect(size).not.toBeVisible();
-    await user.click(books);
-    expect(size).toHaveValue("600");
+    expect(screen.queryByRole("button", { name: "Translate a book" })).toBeNull();
+    const picker = screen.getByLabelText("Text file");
+    expect(picker).toHaveAttribute("accept", ".txt,.srt,.vtt,.docx,.epub");
+    expect(picker).not.toHaveAttribute("multiple");
 });
 
 it("allows more than 20000 characters by default", async () => {
