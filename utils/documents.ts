@@ -5,6 +5,7 @@ export type DocumentPlan = {
     original: string;
     segments: string[];
     occurrences?: number[];
+    spans?: Map<number, string[]>;
     render: (values: string[]) => { preview: string; data: Blob };
 };
 
@@ -25,7 +26,7 @@ function* linesWithSeparators(text: string) {
 
 // Keep one entry per distinct line. Re-read separators from the original on
 // export instead of retaining several tokens for every line of a large TXT.
-function plainPlan(text: string, bom: boolean): DocumentPlan {
+function plainPlan(text: string, bom: boolean, contextual: boolean): DocumentPlan {
     const index = new Map<string, number>();
     const segments: string[] = [];
     const occurrences: number[] = [];
@@ -35,7 +36,7 @@ function plainPlan(text: string, bom: boolean): DocumentPlan {
         if (!letters.test(line)) continue;
         const key = line.trim();
         const id = index.get(key);
-        if (id !== undefined) {
+        if (!contextual && id !== undefined) {
             occurrences[id]++;
             continue;
         }
@@ -48,11 +49,12 @@ function plainPlan(text: string, bom: boolean): DocumentPlan {
     return { original: text, segments, occurrences, render(values) {
         const chunks: string[] = [];
         let chunk = "";
+        let position = 0;
         const source = linesWithSeparators(text);
         for (let item = source.next(); !item.done; item = source.next()) {
             const line = item.value;
             const key = line.trim();
-            const id = index.get(key);
+            const id = contextual && letters.test(key) ? position++ : index.get(key);
             chunk += id === undefined ? line : line.replace(key, () => values[id]);
             if (chunk.length >= 65536) {
                 chunks.push(chunk);
@@ -64,11 +66,11 @@ function plainPlan(text: string, bom: boolean): DocumentPlan {
     }};
 }
 
-export function textPlan(text: string, format = "txt", bom = false): DocumentPlan {
+export function textPlan(text: string, format = "txt", bom = false, contextual = false): DocumentPlan {
     if (!["txt", "srt", "vtt"].includes(format)) throw invalid();
     if (!text.trim() || text.includes("\0") || new Blob([text]).size > DOCUMENT_MIB * 1024 * 1024)
         throw new Error(`Texte vide, binaire ou supérieur à ${DOCUMENT_MIB} Mio.`);
-    if (format === "txt") return plainPlan(text, bom);
+    if (format === "txt") return plainPlan(text, bom, contextual);
     const segments: string[] = [];
     const tokens: (number | string)[] = [];
     const subtitle = format === "srt" || format === "vtt";
@@ -136,100 +138,129 @@ export function wordPlan(data: Uint8Array): DocumentPlan {
     }});
     if (!files["word/document.xml"] || !files["[Content_Types].xml"]) throw invalid();
     const ns = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
-    const nodes: Element[] = [];
+    const groups: Element[][] = [];
     const docs = Object.keys(files).filter(name => /^word\/(document|header\d+|footer\d+|footnotes|endnotes)\.xml$/.test(name))
         .map(name => {
             const xml = new TextDecoder("utf-8", { fatal: true }).decode(files[name]);
             if (/<!DOCTYPE/i.test(xml)) throw invalid();
             const doc = new DOMParser().parseFromString(xml, "application/xml");
             if (doc.querySelector("parsererror")) throw invalid();
-            for (const node of Array.from(doc.getElementsByTagNameNS(ns, "t")))
-                if (letters.test(node.textContent || "")) nodes.push(node);
+            let previous: Element | undefined;
+            for (const node of Array.from(doc.getElementsByTagNameNS(ns, "t"))) {
+                const run = node.parentElement;
+                if (!letters.test(node.textContent || "")) { previous = undefined; continue; }
+                // Never cross paragraph, hyperlink, field, tab or line-break boundaries.
+                const simple = run?.localName === "r" && Array.from(run.children).every(c =>
+                    c === node || c.localName === "rPr");
+                if (simple && previous && run.previousElementSibling === previous) groups[groups.length - 1].push(node);
+                else groups.push([node]);
+                previous = simple ? run : undefined;
+            }
+            // The DOM is the authoritative copy until export.
+            files[name] = new Uint8Array();
             return { name, doc };
         });
-    if (!nodes.length) throw invalid();
-    const originals = nodes.map(node => node.textContent!);
-    const segments = originals.map(v => v.trim());
-    return { original: originals.join("\n"), segments, render(values) {
-        nodes.forEach((node, i) => {
-            node.textContent = originals[i].replace(segments[i], () => values[i]);
+    if (!groups.length) throw invalid();
+    const originals = groups.map(group => group.map(node => node.textContent!));
+    const spans = new Map<number, string[]>();
+    const segments = originals.map((parts, i) => {
+        if (parts.length === 1) return parts[0].trim();
+        spans.set(i, parts);
+        return parts.map((part, j) => "[[T" + (j + 1) + "]]" + part).join("");
+    });
+    return { original: originals.map(parts => parts.join("")).join("\n"), segments, spans, render(values) {
+        const preview = groups.map((group, i) => {
+            const parts = spans.has(i) ? JSON.parse(values[i]).parts as string[] : [values[i]];
+            group.forEach((node, j) => {
+                const original = originals[i][j];
+                if (spans.has(i)) {
+                    const leading = j === 0 ? original.match(/^\s*/)?.[0] || "" : "";
+                    const trailing = j === group.length - 1 ? original.match(/\s*$/)?.[0] || "" : "";
+                    node.textContent = leading + parts[j] + trailing;
+                    if (/^\s|\s$/.test(node.textContent)) node.setAttributeNS("http://www.w3.org/XML/1998/namespace", "xml:space", "preserve");
+                } else node.textContent = original.replace(original.trim(), () => parts[j].trim());
+            });
+            return group.map(node => node.textContent).join("");
         });
         docs.forEach(({ name, doc }) => {
             files[name] = new TextEncoder().encode(new XMLSerializer().serializeToString(doc));
         });
         const output = zipSync(files, { level: 2 });
         checkZipDirectory(output, Object.keys(files).length);
-        return { preview: values.join("\n"), data: new Blob([output],
+        return { preview: preview.join("\n"), data: new Blob([output],
             { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" }) };
     }};
 }
 
+// When styles cannot be aligned exactly, keep every translated character in order.
+export function distributeWords(text: string, source: string[]) {
+    const words = text.match(/\S+\s*/gu) || [];
+    const units = words.length >= source.length ? Array.from(words) : Array.from(text);
+    const weights = source.map(s => Math.max(1, s.trim().split(/\s+/).length));
+    const total = weights.reduce((sum, n) => sum + n, 0);
+    let used = 0, pos = 0;
+    return weights.map((weight, i) => {
+        used += weight;
+        const remaining = source.length - i - 1;
+        const min = pos + (units.length >= source.length ? 1 : 0);
+        const max = units.length - (units.length >= source.length ? remaining : 0);
+        const next = Math.min(max, Math.max(min, Math.round(units.length * used / total)));
+        const part = units.slice(pos, next).join("");
+        pos = next;
+        return part;
+    });
+}
+
 // Keep only completed passages when resuming the same open document.
-// Batch plain lines only when the engine guarantees a one-to-one response.
-export async function translatePlan(plan: DocumentPlan, send: (text: string) => Promise<string>,
+export async function translatePlan(plan: DocumentPlan, send: (text: string, context?: string) => Promise<string>,
     progress: (done: number, total: number) => void, limit = DOCUMENT_PASSAGE_LIMIT,
-    options: { cache?: Map<string, string>, batch?: boolean, signal?: AbortSignal } = {}) {
+    options: { cache?: Map<string, string>, contextual?: boolean, signal?: AbortSignal } = {}) {
     const cache = options.cache || new Map<string, string>();
     const total = plan.occurrences?.reduce((sum, n) => sum + n, 0) ?? plan.segments.length;
-    const pending = new Map<string, number>();
-    let done = 0;
-    for (let i = 0; i < plan.segments.length; i++) {
-        const key = plan.segments[i];
-        const count = plan.occurrences?.[i] ?? 1;
-        if (cache.has(key)) done += count;
-        else pending.set(key, (pending.get(key) || 0) + count);
+    const values: string[] = [];
+    let done = 0, context = "", review = 0;
+    progress(0, total);
+    async function translate(text: string) {
+        let output = "";
+        for (const piece of splitPassages(text, limit)) {
+            options.signal?.throwIfAborted();
+            if (!letters.test(piece)) { output += piece; continue; }
+            const result = options.contextual ? await send(piece.trim(), (context + output).slice(-800)) : await send(piece.trim());
+            if (!result?.trim()) throw invalid();
+            output += piece.replace(piece.trim(), () => result);
+        }
+        return output;
     }
-    progress(done, total);
-    const entries = pending.keys();
-    let next = entries.next();
-    let stopped = false;
-    function remember(key: string, value: string) {
-        cache.set(key, value);
-        done += pending.get(key)!;
-        progress(done, total);
-    }
-    async function worker() {
-        try {
-            while (!next.done && !stopped) {
-                options.signal?.throwIfAborted();
-                const key = next.value;
-                next = entries.next();
-                const group = [key];
-                if (options.batch && !/[\r\n]/.test(key) && letters.test(key)) {
-                    let length = key.length;
-                    while (!next.done && group.length < 8 && length + next.value.length + 1 <= Math.min(limit, 4096)
-                        && !/[\r\n]/.test(next.value) && letters.test(next.value)) {
-                        length += next.value.length + 1;
-                        group.push(next.value);
-                        next = entries.next();
-                    }
+    for (const [i, text] of Array.from(plan.segments.entries())) {
+        options.signal?.throwIfAborted();
+        const spans = plan.spans?.get(i);
+        const key = JSON.stringify([!!spans, context, text]);
+        let value = cache.get(key);
+        if (value === undefined) {
+            if (!spans) value = await translate(text);
+            else {
+                let marked = "";
+                if (options.contextual && text.length <= limit && !spans.some(v => /\[\[T\d+\]\]/.test(v))) {
+                    try { marked = await translate(text); }
+                    catch (e) { if (!(e instanceof Error && e.message === "EPUB_MARKERS")) throw e; }
                 }
-                if (group.length > 1) {
-                    const lines = (await send(group.join("\n"))).split("\n");
-                    if (lines.length !== group.length || lines.some(line => !line.trim())) throw invalid();
-                    group.forEach((item, index) => remember(item, lines[index]));
+                const pieces = marked.split(/\[\[T\d+\]\]/).slice(1);
+                const markers = (s: string) => s.match(/\[\[T\d+\]\]/g)?.join();
+                if (marked.startsWith("[[T1]]") && markers(marked) === markers(text) && pieces.every(v => v.trim())) {
+                    value = JSON.stringify({ parts: pieces, review: false });
                 } else {
-                    const translated: string[] = [];
-                    for (const piece of splitPassages(key, limit)) {
-                        options.signal?.throwIfAborted();
-                        if (stopped) return;
-                        if (!letters.test(piece)) translated.push(piece);
-                        else {
-                            const value = await send(piece.trim());
-                            if (!value?.trim()) throw invalid();
-                            translated.push(piece.replace(piece.trim(), () => value));
-                        }
-                    }
-                    remember(key, translated.join(""));
+                    const whole = await translate(spans.join("").trim());
+                    value = JSON.stringify({ parts: distributeWords(whole, spans), review: true });
                 }
             }
-        } catch (error) {
-            stopped = true;
-            throw error;
+            cache.set(key, value);
         }
+        if (spans && JSON.parse(value).review) review++;
+        values.push(value);
+        if (options.contextual) context = (context + "\n" + (spans ? JSON.parse(value).parts.join(" ") : value)).slice(-800);
+        done += plan.occurrences?.[i] ?? 1;
+        progress(done, total);
     }
-    const jobs = await Promise.allSettled(options.batch ? [worker(), worker()] : [worker()]);
-    for (const job of jobs) if (job.status === "rejected") throw job.reason;
     options.signal?.throwIfAborted();
-    return plan.render(plan.segments.map(key => cache.get(key)!));
+    return { ...plan.render(values), review };
 }

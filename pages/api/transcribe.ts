@@ -12,7 +12,7 @@ export default async function transcribe(req: NextApiRequest, res: NextApiRespon
     if (req.headers["content-type"] !== "application/octet-stream") return res.status(415).end();
     const id = req.query?.model ?? "tiny";
     const language = req.query?.language ?? "auto";
-    if (typeof id !== "string" || !["tiny", "base", "small", "turbo"].includes(id)
+    if (typeof id !== "string" || !["tiny", "base", "small", "turbo", "tinyasr"].includes(id)
         || typeof language !== "string" || !["auto", "fr", "en", "it", "es", "de", "pt", "ja", "ko", "zh"].includes(language))
         return res.status(400).json({ error: "Modèle ou langue invalide." });
     const model = installedModels()[id];

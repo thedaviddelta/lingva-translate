@@ -1,8 +1,7 @@
 import { useUI } from "../locales";
 import { textLimit, requestTooLarge, requestSizeError, REQUEST_BYTES } from "@utils/limits";
-import BookTranslation from "@components/BookTranslation";
 import { Button, Wrap, Text } from "@chakra-ui/react";
-import { FaRegFileAlt, FaMicrophone, FaBookOpen } from "react-icons/fa";
+import { FaRegFileAlt, FaMicrophone } from "react-icons/fa";
 import LocalDocument from "@components/LocalDocument";
 import { useRef, useState, useCallback, useEffect, useReducer } from "react";
 import { GetStaticPaths, GetStaticProps, NextPage } from "next";
@@ -74,18 +73,15 @@ const Page: NextPage<Props> = (props) => {
 
     const engine: string = "libretranslate";
     const [mode, setMode] = useState(0);
-    const [bookEngine, setBookEngine] = useState<string>();
-    const [bookLanguages, bookDispatch] = useReducer(langReducer, initialState);
     const [documentEngine, setDocumentEngine] = useState<string>();
     const [documentLanguages, documentDispatch] = useReducer(langReducer, initialState);
-    const reading = mode === 3;
-    const fileMode = reading || mode === 1;
-    const fileLanguages = reading ? bookLanguages : documentLanguages;
-    const fileDispatch = reading ? bookDispatch : documentDispatch;
+    const fileMode = mode === 1;
+    const fileLanguages = documentLanguages;
+    const fileDispatch = documentDispatch;
     function openMode(index: number) {
-        if ((index === 3 && bookEngine === undefined) || (index === 1 && documentEngine === undefined)) {
-            const setInitialEngine = index === 3 ? setBookEngine : setDocumentEngine;
-            const init = index === 3 ? bookDispatch : documentDispatch;
+        if ((index === 1 && documentEngine === undefined)) {
+            const setInitialEngine = setDocumentEngine;
+            const init = documentDispatch;
             setInitialEngine(engine);
             init({ type: Actions.SET_ALL, payload: { state: { ...initialState, source, target, isLoading: false } } });
         }
@@ -266,10 +262,10 @@ const Page: NextPage<Props> = (props) => {
 
             <VStack px={[8, null, 24, 40]} w="full">
                 {props.type === ResponseType.HOME && props.local && <Wrap justify="center" spacing={3}>
-                    {["Traduire le texte", "Traduire des fichiers", "Transcrire l’audio", "Traduire un livre"].map((label, index) =>
+                    {["Traduire le texte", "Traduire des fichiers", "Transcrire l’audio"].map((label, index) =>
                         <Button key={label} aria-pressed={mode === index} variant="outline"
                             colorScheme={mode === index ? "lingva" : "gray"}
-                            leftIcon={[<HiTranslate key="text" />, <FaRegFileAlt key="file" />, <FaMicrophone key="audio" />, <FaBookOpen key="book" />][index]}
+                            leftIcon={[<HiTranslate key="text" />, <FaRegFileAlt key="file" />, <FaMicrophone key="audio" />][index]}
                             onClick={() => openMode(index)}>{t(label)}</Button>)}
                 </Wrap>}
                 <HStack px={[1, null, 3, 4]} w="full">
@@ -356,10 +352,6 @@ const Page: NextPage<Props> = (props) => {
                         source={index === 1 ? documentLanguages.source : source}
                         target={index === 1 ? documentLanguages.target : target} />
                 </div>)}
-                {bookEngine !== undefined && <div hidden={!reading} style={{ width: "100%" }}>
-                    <BookTranslation engine={bookEngine}
-                        source={bookLanguages.source} target={bookLanguages.target} />
-                </div>}
                 {mode === 0 && message && <Text role="alert">{translateError(message)}</Text>}
                 {mode === 0 && details && <DictionaryDetails info={details} />}
             </VStack>

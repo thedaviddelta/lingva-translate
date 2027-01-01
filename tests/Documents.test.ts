@@ -141,14 +141,36 @@ it("checks actual UTF-8 bytes including JSON overhead", async () => {
     expect(requestTooLarge(JSON.stringify({ query: payload }))).toBe(true);
 });
 
-it("batches lines in order, resumes completed passages and rejects missing output", async () => {
+it("translates individual segments in order, resumes completed passages and rejects missing output", async () => {
     const cache = new Map<string, string>();
     const plan = textPlan("One\r\nTwo\nOne");
     const send = jest.fn(async (value: string) => value.toUpperCase());
-    const options = { batch: true, cache };
+    const options = { cache };
     const first = await translatePlan(plan, send, jest.fn(), 500, options);
     expect(first.preview).toBe("ONE\r\nTWO\nONE");
     await translatePlan(plan, send, jest.fn(), 500, options);
-    expect(send).toHaveBeenCalledTimes(1);
-    await expect(translatePlan(plan, async () => "One", jest.fn(), 500, { batch: true })).rejects.toThrow();
+    expect(send.mock.calls).toEqual([["One"], ["Two"]]);
+    await expect(translatePlan(plan, async () => "", jest.fn(), 500)).rejects.toThrow();
+});
+
+it("translates a complete styled Word sentence without losing its spaces", async () => {
+    const xml = '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:p>' +
+        '<w:r><w:t>Please turn </w:t></w:r><w:r><w:rPr><w:b/></w:rPr><w:t>off</w:t></w:r>' +
+        '<w:r><w:t> the light.</w:t></w:r></w:p></w:document>';
+    const plan = wordPlan(zipSync({ "[Content_Types].xml": strToU8("<Types/>"), "word/document.xml": strToU8(xml) }));
+    const send = jest.fn(async () => "Veuillez éteindre la lumière.");
+    const result = await translatePlan(plan, send, jest.fn());
+    expect(send.mock.calls).toEqual([["Please turn off the light."]]);
+    expect(result.preview).toBe("Veuillez éteindre la lumière.");
+    expect(result.review).toBe(1);
+});
+
+it("uses the preceding translation for repeated lines and isolates resume contexts", async () => {
+    const plan = textPlan("One\nTwo\nOne", "txt", false, true);
+    const send = jest.fn(async (value: string) => value.toUpperCase());
+    const options = { contextual: true, cache: new Map<string, string>() };
+    await translatePlan(plan, send, jest.fn(), 500, options);
+    expect(send.mock.calls).toEqual([["One", ""], ["Two", "\nONE"], ["One", "\nONE\nTWO"]]);
+    await translatePlan(plan, send, jest.fn(), 500, options);
+    expect(send).toHaveBeenCalledTimes(3);
 });

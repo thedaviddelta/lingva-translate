@@ -5,6 +5,12 @@ COPY vendor ./vendor
 ENV CYPRESS_INSTALL_BINARY=0
 RUN yarn install --frozen-lockfile --non-interactive
 
+FROM rust:1.96-bookworm AS tinyasr
+WORKDIR /build
+RUN apt-get update && apt-get install -y --no-install-recommends python3
+COPY scripts/build-tinyasr.py scripts/tinyasr-source.json ./
+RUN python3 build-tinyasr.py && cargo build --offline --release --features c-api
+
 FROM libretranslate/libretranslate:v1.11.0
 USER root
 ARG WITH_WHISPER=0
@@ -13,6 +19,8 @@ ENV LINGVA_WHISPER_PYTHON=/opt/whisper/bin/python
 RUN apt-get update && apt-get install -y --no-install-recommends curl tini gosu libstdc++6 libatomic1 ca-certificates espeak-ng lame && rm -rf /var/lib/apt/lists/*
 COPY --from=deps /usr/local/bin/node /usr/local/bin/node
 WORKDIR /opt/lingva
+COPY --from=tinyasr /build/target/release/libtinyasr.so /usr/local/lib/
+COPY --from=tinyasr /build/LICENSE /usr/local/share/doc/tinyasr/LICENSE
 COPY --chown=1032:1032 . .
 COPY --from=deps --chown=1032:1032 /opt/lingva/node_modules ./node_modules
 # Long books cross the upstream 250-request worker recycle boundary repeatedly.

@@ -19,7 +19,7 @@ export function punctuate(text: string, enabled: boolean) {
 
 
 export function preferredModel(models: string[]) {
-    return ["turbo", "small", "base", "tiny"].find(id => models.includes(id)) || "tiny";
+    return ["turbo", "small", "base", "tiny", "tinyasr"].find(id => models.includes(id)) || "tiny";
 }
 
 // Keep the complete text across the pronunciation API's 200-character requests.

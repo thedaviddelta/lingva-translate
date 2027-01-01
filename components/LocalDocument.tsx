@@ -1,3 +1,4 @@
+import BookTranslation from "./BookTranslation";
 import VoiceClip from "./VoiceClip";
 import LangSelect from "./LangSelect";
 import FilePicker from "./FilePicker";
@@ -16,7 +17,7 @@ type Result = {
     pair: string, preview: string, data: Blob,
 };
 const audioTypes = [".wav", ".mp3", ".flac", ".m4a", ".ogg"];
-const documents = [".txt", ".srt", ".vtt", ".docx"];
+const documents = [".txt", ".srt", ".vtt", ".docx", ".epub"];
 
 export default function LocalDocument({ automatic = true, speechEnabled = true, engineControl, revision = 0, engine, kind, visible, source, target: originalTarget, targets }: Props) {
     const { t, locale, language, error: translateError } = useUI();
@@ -31,8 +32,6 @@ export default function LocalDocument({ automatic = true, speechEnabled = true, 
     const [recording, setRecording] = useState(false);
     const [dictated, setDictated] = useState(false);
     const [raw, setRaw] = useState("");
-    const [queue, setQueue] = useState<File[]>([]);
-    const [finished, setFinished] = useState<{ file: File, data: Blob, pair: string }[]>([]);
     const [file, setFile] = useState<File>();
     const [bom, setBom] = useState(false);
     const [word, setWord] = useState<DocumentPlan>();
@@ -50,8 +49,6 @@ export default function LocalDocument({ automatic = true, speechEnabled = true, 
     async function select(input: File | undefined, signal: AbortSignal) {
         setText("");
         recorded.current = [];
-        setQueue([]);
-        setFinished([]);
         resume.current.cache.clear();
         setDictated(false);
         setRaw("");
@@ -61,8 +58,8 @@ export default function LocalDocument({ automatic = true, speechEnabled = true, 
         setWord(undefined);
         setBom(false);
         if (!input) return;
+        if (!audio && /\.epub$/i.test(input.name) && input.size && input.size <= DOCUMENT_MIB * 1048576) { setFile(input); return; }
         const ext = "." + input.name.split(".").pop()?.toLowerCase();
-        if (!audio && ext === ".epub") throw new Error(t("Ouvrez cet EPUB dans « Traduire un livre »."));
         if (!formats.includes(ext) || !input.size || input.size > MEDIA_BYTES)
             throw new Error(t("Format invalide, fichier vide ou trop volumineux."));
         if (!audio) {
@@ -114,39 +111,11 @@ export default function LocalDocument({ automatic = true, speechEnabled = true, 
             if (percent !== previous) setProgress(percent);
             previous = percent;
         }, passageLimit(engine), {
-            cache: resume.current.cache, signal, batch: !audio && engine === "libretranslate"
+            cache: resume.current.cache, signal
         });
         resume.current.cache.clear();
         signal.throwIfAborted();
         setResult({ pair, ...output });
-    }
-
-    async function translateQueue(signal: AbortSignal) {
-        const googleConfirmed = engine === "google-scraper";
-        const done = finished.filter(item => item.pair === pair);
-        setFinished([...done]);
-        if (resume.current.pair !== pair) resume.current = { pair, cache: new Map() };
-        for (const input of queue.slice(done.length)) {
-            await checkpoint(signal);
-            if (googleConfirmed && !window.confirm(input.name + "\n" +
-                t("Envoyer les passages de ce document à Google ? Le fichier lui-même reste local."))) return;
-            const bytes = new Uint8Array(await input.arrayBuffer());
-            signal.throwIfAborted();
-            const ext = input.name.split(".").pop()!.toLowerCase();
-            const plan = ext === "docx" ? wordPlan(bytes) :
-                textPlan(new TextDecoder("utf-8", { fatal: true }).decode(bytes), ext,
-                    bytes[0] === 239 && bytes[1] === 187 && bytes[2] === 191);
-            const output = await translatePlan(plan, async part => {
-                await checkpoint(signal);
-                const send = async () => (await post("/api/local", JSON.stringify({ feature: audio ? "audio" : "files", text: part, engine, source, target,
-                    googleConfirmed }), "application/json", signal)).translation;
-                return send();
-            }, (count, total) => setProgress(Math.floor(100 * (done.length + count / (total || 1)) / queue.length)),
-            passageLimit(engine), { cache: resume.current.cache, signal, batch: engine === "libretranslate" });
-            done.push({ file: input, data: output.data, pair });
-            setFinished([...done]);
-            resume.current.cache.clear();
-        }
     }
 
     const recorded = useRef<RecordedPart[]>([]);
@@ -207,39 +176,18 @@ export default function LocalDocument({ automatic = true, speechEnabled = true, 
                 t("caractères par requête maximum"), t("TXT, SRT, VTT en UTF-8 ou DOCX (40 Mo décompressés, 1 500 entrées)")].join(" · ")}</Text>
         {dictated && <Text fontSize="sm">{t("Source actuelle · Dernière dictée")}</Text>}
         <FilePicker filename={file?.name} ref={fileInput} key={dictated ? "micro" : "file"} aria-label={audio ? t("Fichier audio") : t("Fichier texte")} type="file" p={1}
-            multiple={!audio} accept={formats.join(",")} isDisabled={!!busy || recording}
+            accept={formats.join(",")} isDisabled={!!busy || recording}
             onChange={event => {
-                const inputs = Array.from(event.target.files || []);
-                if (!audio && inputs.length > 1) {
-                    void run("Lecture", async signal => {
-                        await select(undefined, signal);
-                        if (inputs.some(f => !documents.includes("." + f.name.split(".").pop()?.toLowerCase()) ||
-                            !f.size || f.size > DOCUMENT_MIB * 1048576) ||
-                            inputs.reduce((n, f) => n + f.size, 0) > Math.max(64, DOCUMENT_MIB) * 1048576)
-                            throw new Error(t("Format invalide, fichier vide ou trop volumineux.") + " (Σ " + Math.max(64, DOCUMENT_MIB) + " " + t("Mio") + ")");
-                        setQueue(inputs);
-                    }, false);
-                    return;
-                }
-                const input = inputs[0];
-                if (audio && input && formats.includes("." + input.name.split(".").pop()?.toLowerCase()) &&
-                    input.size && input.size <= MEDIA_BYTES) {
-                    setDictated(false);
-                    void transcribe(input);
-                } else void run("Lecture", signal => select(input, signal), false);
+                const input = event.target.files?.[0];
+                void run("Lecture", signal => select(input, signal), false);
             }} />
     </>;
 
+    if (file && format === "epub") return <BookTranslation input={file} engine={engine} source={source} target={target}
+        close={() => void run("Fermer", signal => select(undefined, signal), false)} />;
     return <VStack w="full" align="stretch" spacing={4}>
         {!audio && picker}
-        {queue.map((item, index) => {
-            const output = finished.find(entry => entry.file === item && entry.pair === pair);
-            return <Stack key={index} direction="row" align="center">
-                <Text>{index + 1}. {item.name}</Text>
-                {output && <Button size="sm" onClick={() => download(item.name, output.data)}>{t("Exporter la traduction")}</Button>}
-            </Stack>;
-        })}
-        {!audio && (file || text || queue.length > 0) && <Button isDisabled={!!busy} onClick={() => {
+        {!audio && (file || text) && <Button isDisabled={!!busy} onClick={() => {
             if (fileInput.current) fileInput.current.value = "";
             void run("Fermer", signal => select(undefined, signal), false);
         }}>{t("Fermer le document et effacer la traduction")}</Button>}
@@ -286,10 +234,7 @@ export default function LocalDocument({ automatic = true, speechEnabled = true, 
             </Stack>
         </>}
         <Stack direction={["column", null, "row"]}>
-            {queue.length > 0 && <Button colorScheme="lingva"
-                isDisabled={!engine || !!busy || finished.filter(f => f.pair === pair).length === queue.length}
-                onClick={() => run("Traduction", translateQueue)}>{t(finished.some(f => f.pair === pair) ? "Reprendre" : "Traduire")}</Button>}
-            {!queue.length && (!automatic || !audio || engine === "google-scraper" || !!error) && <Button colorScheme="lingva" isDisabled={!engine || !!busy || recording || !text.trim() || tooLarge}
+            {(!automatic || !audio || engine === "google-scraper" || !!error) && <Button colorScheme="lingva" isDisabled={!engine || !!busy || recording || !text.trim() || tooLarge}
                 onClick={() => run("Traduction", signal => translate(text, signal))}>{!audio && resume.current.pair === pair && resume.current.cache.size ? t("Reprendre") : t("Traduire")}</Button>}
             {!audio && busy === "Traduction" && <Button onClick={togglePause}>{t(paused ? "Reprendre" : "Pause")}</Button>}
             {busy && <Button onClick={() => active.current?.abort()}>{t("Annuler")}</Button>}
