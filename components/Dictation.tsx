@@ -8,7 +8,7 @@ import { FaMicrophone, FaStop } from "react-icons/fa";
 import { dictationClock, preferredModel, VoiceOptions } from "@utils/voice";
 
 const names: Record<string, string> = {
-    tinyasr: "TinyASR", tiny: "Whisper Tiny", base: "Whisper Base", small: "Whisper Small", turbo: "Whisper Large v3 Turbo"
+    tinyasr: "TinyASR", turbo: "Whisper Large v3 Turbo"
 };
 const storageKey = "lingva.voice.v1";
 export type RecordedPart = {

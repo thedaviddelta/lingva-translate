@@ -28,11 +28,11 @@ def inventory():
         "argos": [share / "argos-translate"],
         "dict": [Path(os.environ["LINGVA_DICTIONARY_DIR"])],
         "nllb": [Path("/models/nllb")],
-        "whisper": [share / "lingva-whisper", Path(os.getenv("LINGVA_WHISPER_MODEL") or "/models/whisper"),
+        "whisper": [share / "lingva-whisper",
                     Path(os.getenv("LINGVA_WHISPER_MODELS") or "/models/extra"),
                     *(parent / ("openvino-" + name) for parent in (share, Path("/models"))
-                      for name in ("tiny", "base", "small", "turbo"))],
-        "piper": [share / "qwen-tts", share / "lingva-voices", Path("/models/piper")],
+                      for name in ("turbo",))],
+        "piper": [share / "lingva-voices", Path("/models/piper")],
     }
     seen = set()
     sizes = {key: usage(paths, seen) for key, paths in groups.items()}

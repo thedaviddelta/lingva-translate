@@ -5,7 +5,7 @@ import { Button, Stack, Text, Wrap } from "@chakra-ui/react";
 import { useUI } from "../locales";
 
 type Model = { name: string, size: number, installed: boolean, online: boolean, bundled: boolean };
-const names: Record<string, string> = { ...asrPackNames, tiny: "Whisper Tiny", base: "Whisper Base", small: "Whisper Small", turbo: "Whisper Large v3 Turbo" };
+const names: Record<string, string> = { ...asrPackNames, turbo: "Whisper Large v3 Turbo" };
 export default function WhisperSettings({ password }: { password: string }) {
     const { t, locale } = useUI();
     const [items, setItems] = useState<Model[]>([]);

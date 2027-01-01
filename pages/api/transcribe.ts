@@ -12,9 +12,9 @@ export default async function transcribe(req: NextApiRequest, res: NextApiRespon
     if (!switches().audio) return res.status(403).json({ error: "Fonction désactivée." });
     if (req.method !== "POST") return res.status(405).end();
     if (req.headers["content-type"] !== "application/octet-stream") return res.status(415).end();
-    const id = req.query?.model ?? "tiny";
+    const id = req.query?.model ?? "turbo";
     const language = req.query?.language ?? "auto";
-    if (typeof id !== "string" || !["tiny", "base", "small", "turbo", "tinyasr"].includes(id)
+    if (typeof id !== "string" || !["turbo", "tinyasr"].includes(id)
         || typeof language !== "string" || !["auto", "fr", "en", "it", "es", "de", "pt", "ja", "ko", "zh"].includes(language))
         return res.status(400).json({ error: "Modèle ou langue invalide." });
     const model = installedModels()[id];

@@ -1,5 +1,4 @@
 import { fullSpeech } from "@utils/voice";
-import { speakers, speakerFor } from "@utils/speakers";
 import { TransferPanel } from "./ResourceStats";
 import { useEffect, useState } from "react";
 import { Button, Select, Stack, Text, Wrap } from "@chakra-ui/react";
@@ -8,9 +7,6 @@ import { useUI } from "../locales";
 type Voice = { name: string, lang: string, male: boolean, bundled: boolean, size: number, selected: boolean, installed: boolean, online: boolean };
 export default function PiperSettings({ password }: { password: string }) {
     const { t, locale, language } = useUI();
-    const [speaker, setSpeaker] = useState(() => speakerFor("fr") || "");
-    const [installable, setInstallable] = useState(false);
-    const [available, setAvailable] = useState(false);
     const phrases: Record<string, string> = {
         fr: "Bonjour et bienvenue dans Lingva.", en: "Hello and welcome to Lingva.",
         de: "Hallo und willkommen bei Lingva.", es: "Hola, te damos la bienvenida a Lingva.",
@@ -19,36 +15,19 @@ export default function PiperSettings({ password }: { password: string }) {
     };
     const [previewLang, setPreviewLang] = useState("fr");
     const [sample, setSample] = useState("");
-    useEffect(() => {
-        fetch("/api/speech").then(r => r.json()).then(data => { setAvailable(!!data.qwen); setInstallable(!!data.installable); }).catch(() => {});
-    }, []);
     useEffect(() => () => { if (sample) URL.revokeObjectURL(sample); }, [sample]);
     const [items, setItems] = useState<Voice[]>([]);
     const [busy, setBusy] = useState(false);
     const [failed, setFailed] = useState(false);
-    async function manageQwen() {
-        if (available && !confirm(t("Supprimer") + " Qwen3-TTS ?")) return;
-        setBusy(true);
-        setFailed(false);
-        try {
-            const response = await fetch("/api/whisper", { method: "POST", headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ password, action: available ? "remove" : "install", name: "qwen-tts" }) });
-            if (!response.ok) throw Error();
-            const [item] = await response.json();
-            setAvailable(item.installed);
-            if (!item.installed && speaker) choose("");
-        } catch { setFailed(true); }
-        finally { setBusy(false); }
-    }
-    function choose(name: string) {
-        localStorage.setItem("lingva.speaker", name);
-        setSpeaker(name);
-        setSample("");
-        window.dispatchEvent(new CustomEvent("lingva-voice", { detail: "*" }));
-    }
+    const shared = (name: string) => items.some(v => v.name !== name && v.name.split(":")[0] === name.split(":")[0]);
+    const label = ({ name, male }: Voice) => {
+        const gender = male ? t("Homme") : t("Femme");
+        if (shared(name)) return gender;
+        return gender + " · " + (name === "fr_FR-upmc-medium:1" ? "Pierre" : name.split("-")[1]);
+    };
     async function change(action: string, name = "") {
-        if (action === "remove" && !window.confirm(t("Supprimer") + " " + name.split(":")[0] +
-            (name.includes(":") ? " · " + t("Voix partagées") + " (♀ + ♂)" : "") + " ?")) return;
+        if (action === "remove" && !window.confirm(t("Supprimer") + " " +
+            (shared(name) ? language(name.slice(0, 2)) + " · " + t("Femme") + " + " + t("Homme") : name.split(":")[0]) + " ?")) return;
         setBusy(true);
         setFailed(false);
         try {
@@ -56,25 +35,13 @@ export default function PiperSettings({ password }: { password: string }) {
                 headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password, action, name }) });
             if (!response.ok) throw Error();
             setItems(await response.json());
+            if (action !== "list") { setSample(""); setPreviewLang(name.slice(0, 2)); }
             if (action !== "list") window.dispatchEvent(new CustomEvent("lingva-voice", { detail: name.slice(0, 2) }));
         } catch { setFailed(true); }
         finally { setBusy(false); }
     }
     useEffect(() => { void change("list"); }, [password]);
     return <Stack spacing={3}>
-        {installable && password && <>
-            <Button isDisabled={busy} onClick={manageQwen}>{t(available ? "Supprimer" : "Télécharger")} · Qwen3-TTS 0.6B · 2,33 Gio</Button>
-            <TransferPanel password={password} endpoint="whisper" active={busy} />
-        </>}
-        <Select isDisabled={busy} aria-label={t("Moteur")} value={speaker ? "qwen" : "piper"} onChange={event => {
-            choose(event.target.value === "qwen" ? speakers[0] : "");
-        }}>
-            <option value="piper">Piper</option>
-            <option value="qwen" disabled={!available}>Qwen3-TTS{available ? "" : " · " + t("Indisponible")}</option>
-        </Select>
-        {speaker && <Select isDisabled={busy} aria-label={t("Voix")} value={speaker} onChange={event => choose(event.target.value)}>
-            {speakers.map(name => <option key={name}>{name}</option>)}
-        </Select>}
         <Select value={previewLang} aria-label={t("Préécoute")} isDisabled={busy}
             onChange={event => { setPreviewLang(event.target.value); setSample(""); }}>
             {Object.keys(phrases).map(lang => <option key={lang} value={lang}>{language(lang)}</option>)}
@@ -95,19 +62,17 @@ export default function PiperSettings({ password }: { password: string }) {
         {Array.from(new Set(items.map(item => item.lang))).sort((a, b) =>
             language(a).localeCompare(language(b), locale)).map(lang =>
             <Stack key={lang} borderTopWidth="1px" pt={2}>
-                <Text fontWeight="bold">{language(lang)}
-                    {items.some(v => v.lang === lang && v.name.includes(":")) && " · " + t("Voix partagées")}
-                </Text>
+                <Text fontWeight="bold">{language(lang)}</Text>
                 {password && <Select data-tip="help.voice" size="sm" aria-label={"Piper · " + language(lang)} isDisabled={busy || !items.some(v => v.lang === lang && v.installed)}
                     value={items.find(v => v.lang === lang && v.selected)?.name || ""}
                     onChange={event => change("select", event.target.value)}>
                     {!items.some(v => v.lang === lang && v.installed) && <option value="">{t("Aucune voix installée")}</option>}
                     {items.filter(v => v.lang === lang && v.installed).map(v =>
-                        <option key={v.name} value={v.name}>{v.name.split("-")[1]} · {v.male ? t("Homme") : t("Femme")}</option>)}
+                        <option key={v.name} value={v.name}>{label(v)}</option>)}
                 </Select>}
                 {items.filter(item => item.lang === lang).map(item =>
                     <Wrap key={item.name} align="center" justify="space-between">
-                        <Text fontSize="sm">{item.male ? t("Homme") : t("Femme")} · {item.name.split("-")[1]} · {(
+                        <Text fontSize="sm">{label(item)} · {(
                             item.size / 1048576).toLocaleString(locale, { maximumFractionDigits: 1 })} {t("Mio")}</Text>
                         <Wrap align="center">
                             {item.selected && <Text fontSize="sm">✓ {t("Par défaut")}</Text>}
@@ -116,7 +81,7 @@ export default function PiperSettings({ password }: { password: string }) {
                                 onClick={() => change(item.installed ? "select" : "install", item.name)}>
                                 {item.installed ? t("Utiliser") : t("Télécharger")}
                             </Button>}
-                            {password && item.installed && !item.bundled && (!item.name.includes(":") || item === items.find(v => v.lang === lang)) &&
+                            {password && item.installed && !item.bundled && (!shared(item.name) || item === items.find(v => v.lang === lang)) &&
                                 <Button size="sm" variant="outline" colorScheme="red" isDisabled={busy}
                                     onClick={() => change("remove", item.name)}>{t("Supprimer")}</Button>}
                         </Wrap>

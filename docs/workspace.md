@@ -13,4 +13,4 @@ On Linux, `bash scripts/compose-auto.sh` selects a deployment profile. On the In
 
 ## Intel Whisper
 
-Keep the matching CTranslate2 model for fallback. Provision the optional OpenVINO INT8 files separately. For tiny, base and small, use `OpenVINO/whisper-<name>-int8-ov` in `share/openvino-<name>` under the data volume. For Turbo use `OpenVINO/whisper-large-v3-turbo-int8-ov` in `share/openvino-turbo`. Selection is local with no automatic download. Initial GPU loading can be slower.
+Keep the matching CTranslate2 model for fallback. Provision the optional OpenVINO INT8 files separately. For Turbo use `OpenVINO/whisper-large-v3-turbo-int8-ov` in `share/openvino-turbo`. Selection is local with no automatic download. Initial GPU loading can be slower.

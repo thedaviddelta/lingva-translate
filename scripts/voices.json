@@ -1,30 +1,4 @@
 {
-  "fr_FR-tom-medium": {
-    "url": "https://huggingface.co/rhasspy/piper-voices/resolve/b35e8d70c72a6e090b48d2886a80bce91d8a9593/fr/fr_FR/tom/medium/fr_FR-tom-medium.onnx",
-    "files": [
-      [
-        63511038,
-        "bf65074ccdeeeeaa832e75edb1c0a513c01c9a972bdf085ff8a6e71ea234fd41"
-      ],
-      [
-        4959,
-        "2f7f885ad5a0aad802e3cc24e4f57239febdcb142b4876de5d238094674361cc"
-      ]
-    ]
-  },
-  "en_US-ryan-medium": {
-    "url": "https://huggingface.co/rhasspy/piper-voices/resolve/b35e8d70c72a6e090b48d2886a80bce91d8a9593/en/en_US/ryan/medium/en_US-ryan-medium.onnx",
-    "files": [
-      [
-        63221984,
-        "33b53106e049f68a51f014e4fa10bf5a04e0f7d6668692dc05228cc4554c1d71"
-      ],
-      [
-        6382,
-        "d29061675e660113d51f81650e922134d94cab750271f9ce2bcb05121f925a60"
-      ]
-    ]
-  },
   "de_DE-kerstin-medium": {
     "url": "https://huggingface.co/rhasspy/piper-voices/resolve/b35e8d70c72a6e090b48d2886a80bce91d8a9593/de/de_DE/kerstin/medium/de_DE-kerstin-medium.onnx",
     "files": [
@@ -35,32 +9,6 @@
       [
         6390,
         "cf620f4fa16400f7e49d16b08fda3979d50f12d245870c0657e3b2e7ebf05081"
-      ]
-    ]
-  },
-  "de_DE-thorsten-medium": {
-    "url": "https://huggingface.co/rhasspy/piper-voices/resolve/b35e8d70c72a6e090b48d2886a80bce91d8a9593/de/de_DE/thorsten/medium/de_DE-thorsten-medium.onnx",
-    "files": [
-      [
-        63221984,
-        "fd270eb3d1ebf91d763f8a0f949b1b1bebdfefaea18c3aaf8577dd34536e064f"
-      ],
-      [
-        6455,
-        "e5bb7410dcbbcc0be6f4544f6bc66612b315ab5cb3099ec44bb46d860bc7cca9"
-      ]
-    ]
-  },
-  "it_IT-paola-medium": {
-    "url": "https://huggingface.co/rhasspy/piper-voices/resolve/b35e8d70c72a6e090b48d2886a80bce91d8a9593/it/it_IT/paola/medium/it_IT-paola-medium.onnx",
-    "files": [
-      [
-        63221984,
-        "f9b8658aa8c01f8280aa88488f6e7643a639b6225a81514c40440a01f6364a20"
-      ],
-      [
-        6114,
-        "10e46e8534dd2d4051f1534ba6542f189f854454acea44a6d45ff464a83260fa"
       ]
     ]
   },
@@ -194,16 +142,68 @@
       ]
     ]
   },
-  "en_US-ljspeech-high": {
-    "url": "https://huggingface.co/rhasspy/piper-voices/resolve/b35e8d70c72a6e090b48d2886a80bce91d8a9593/en/en_US/ljspeech/high/en_US-ljspeech-high.onnx",
+  "fr_FR-upmc-medium": {
+    "url": "https://huggingface.co/rhasspy/piper-voices/resolve/8d2c956a41f53fda9e69322732b123196795ab29/fr/fr_FR/upmc/medium/fr_FR-upmc-medium.onnx",
     "files": [
       [
-        114199011,
-        "5d4f08ba6a2a48c44592eed3ce56bf85e9de3dd4e20df90541ae68a8310c029a"
+        76753841,
+        "5fb1f33170653efe62f5d209d7c89743c5402e24e6010cb0b66cd39ec836e315"
       ],
       [
-        4970,
-        "7e1f4634af596d83cca997fb7a931ba80b70f8a316a2655ee69c55365e0ace14"
+        6307,
+        "ee6df9a4ee72b042c0f8dc666bf3045c8a0c126c71b7bc5e45d2c61bcbdf8954"
+      ]
+    ]
+  },
+  "en_US-lessac-high": {
+    "url": "https://huggingface.co/rhasspy/piper-voices/resolve/8d2c956a41f53fda9e69322732b123196795ab29/en/en_US/lessac/high/en_US-lessac-high.onnx",
+    "files": [
+      [
+        113895201,
+        "4cabf7c3a638017137f34a1516522032d4fe3f38228a843cc9b764ddcbcd9e09"
+      ],
+      [
+        4883,
+        "db42b97d9859f257bc1561b8ed980e7fb2398402050a74ddd6cbec931a92412f"
+      ]
+    ]
+  },
+  "en_US-ryan-high": {
+    "url": "https://huggingface.co/rhasspy/piper-voices/resolve/8d2c956a41f53fda9e69322732b123196795ab29/en/en_US/ryan/high/en_US-ryan-high.onnx",
+    "files": [
+      [
+        120786792,
+        "b3990d7606e183ec8dbfba70a4607074f162de1a0c412e0180d1ff60bb154eca"
+      ],
+      [
+        4166,
+        "c6d3b98f08315cb4bebf0d49d50fc4ff491b503c64b940cd3d5ca28543b48011"
+      ]
+    ]
+  },
+  "it_IT-serena-high": {
+    "url": "https://huggingface.co/rhasspy/piper-voices/resolve/8d2c956a41f53fda9e69322732b123196795ab29/it/it_IT/serena/high/it_IT-serena-high.onnx",
+    "files": [
+      [
+        114204024,
+        "7462fbdf03727fb4c0c161286ad538fe6436b7e4b1c3059ef52930032475955f"
+      ],
+      [
+        5252,
+        "60597bac737a20766591fe24d1315df9a3811dc3509e69bc394cdee19eccbae7"
+      ]
+    ]
+  },
+  "de_DE-thorsten-high": {
+    "url": "https://huggingface.co/rhasspy/piper-voices/resolve/8d2c956a41f53fda9e69322732b123196795ab29/de/de_DE/thorsten/high/de_DE-thorsten-high.onnx",
+    "files": [
+      [
+        113895201,
+        "9df1c43c61149ef9b39e618e2b861fbe41e1fcea9390b2dac62e8761573ea4f1"
+      ],
+      [
+        4875,
+        "6de734444e4c3f9e33b7ebe2746dbc19b71e85f613e79c65acf623200b99a76a"
       ]
     ]
   }

@@ -304,15 +304,15 @@ it("keeps local tools out of the default upstream home page", () => {
 it("offers NLLB pairs independently of LibreTranslate and Google", async () => {
     const user = userEvent.setup();
     const previous = global.fetch;
-    global.fetch = jest.fn(async () => ({ json: async () => ({ nllb: "NLLB-200", "google-scraper": "externe" }) })) as unknown as typeof fetch;
+    global.fetch = jest.fn(async () => ({ json: async () => ({ "nllb-3.3b": "NLLB-200", "google-scraper": "externe" }) })) as unknown as typeof fetch;
     try {
         render(<Page type={ResponseType.HOME} local availableLanguages={{
             source: { auto: "Detect", en: "English", fr: "French" },
             target: { en: "English", fr: "French" }
         } as any} />);
-        await screen.findByText("NLLB-200 · 600M · local");
+        await screen.findByText("NLLB-200 · 3,3B · local");
         const select = screen.getByRole("combobox", { name: "Engine" });
-        await user.selectOptions(select, "nllb");
+        await user.selectOptions(select, "nllb-3.3b");
         const from = document.querySelector<HTMLSelectElement>("#source")!;
         const to = document.querySelector<HTMLSelectElement>("#target")!;
         expect(to.options.length).toBe(123);

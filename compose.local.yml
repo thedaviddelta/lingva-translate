@@ -4,8 +4,6 @@ services:
     image: lingva-dev:local
     build:
       context: .
-      args:
-        WITH_QWEN_TTS: "1"
       dockerfile: Dockerfile.local
     restart: unless-stopped
     environment:

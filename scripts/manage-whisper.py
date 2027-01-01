@@ -60,8 +60,6 @@ def directory(name):
         return ROOT / "tinyasr"
     if (ROOT / name).is_dir():
         return ROOT / name
-    if name == "tiny":
-        return Path(os.getenv("LINGVA_WHISPER_MODEL", "/models/whisper"))
     return Path(os.getenv("LINGVA_WHISPER_MODELS", "/models/extra")) / name
 
 
@@ -75,9 +73,6 @@ def inventory():
 
 if __name__ == "__main__":
     action, name = sys.argv[1:]
-    if name == "qwen-tts":
-        ROOT = ROOT.parent
-        CATALOG = json.loads(Path(__file__).with_name("qwen-model.json").read_text())
     ROOT.mkdir(exist_ok=True, parents=True)
     if action != "list":
         if name not in CATALOG:

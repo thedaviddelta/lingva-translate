@@ -9,10 +9,8 @@ def whisper_openvino(directory, share=Path("/home/libretranslate/.local/share"),
     if os.getenv("LINGVA_OPENVINO") != "1":
         return None
     name = Path(directory).name
-    if name not in ("tiny", "base", "small", "turbo"):
-        if Path(directory) != Path(os.getenv("LINGVA_WHISPER_MODEL") or "/models/whisper"):
-            return None
-        name = "tiny"
+    if name != "turbo":
+        return None
     for parent in (share, models):
         folder = parent / ("openvino-" + name)
         if all((folder / ("openvino_" + part + "_model." + ext)).is_file()
