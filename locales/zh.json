@@ -405,5 +405,7 @@
   "Préécoute": "试听",
   "Voix": "语音",
   "Indisponible": "不可用",
-  "Installez un modèle Whisper ou TinyASR dans les paramètres.": "请在设置中安装 Whisper 或 TinyASR 模型。"
+  "Installez un modèle Whisper ou TinyASR dans les paramètres.": "请在设置中安装 Whisper 或 TinyASR 模型。",
+  "help.audioSize": "设置单个音频文件的大小上限，范围为 1 至 200 MiB。",
+  "help.audioMinutes": "设置单次录音的时长上限，范围为 1 至 120 分钟。"
 }

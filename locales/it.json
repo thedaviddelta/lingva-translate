@@ -405,5 +405,7 @@
   "Préécoute": "Anteprima",
   "Voix": "Voce",
   "Indisponible": "Non disponibile",
-  "Installez un modèle Whisper ou TinyASR dans les paramètres.": "Installa un modello Whisper o TinyASR nelle impostazioni."
+  "Installez un modèle Whisper ou TinyASR dans les paramètres.": "Installa un modello Whisper o TinyASR nelle impostazioni.",
+  "help.audioSize": "Dimensione massima di ogni file audio, da 1 a 200 MiB.",
+  "help.audioMinutes": "Durata massima di ogni registrazione, da 1 a 120 minuti."
 }

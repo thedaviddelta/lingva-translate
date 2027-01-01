@@ -405,5 +405,7 @@
   "Préécoute": "미리 듣기",
   "Voix": "음성",
   "Indisponible": "사용 불가",
-  "Installez un modèle Whisper ou TinyASR dans les paramètres.": "설정에서 Whisper 또는 TinyASR 모델을 설치하세요."
+  "Installez un modèle Whisper ou TinyASR dans les paramètres.": "설정에서 Whisper 또는 TinyASR 모델을 설치하세요.",
+  "help.audioSize": "오디오 파일당 최대 크기를 1~200 MiB 범위에서 설정합니다.",
+  "help.audioMinutes": "한 번에 녹음할 수 있는 최대 시간을 1~120분 범위에서 설정합니다."
 }

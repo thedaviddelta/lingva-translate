@@ -405,5 +405,7 @@
   "Préécoute": "試聴",
   "Voix": "音声",
   "Indisponible": "利用不可",
-  "Installez un modèle Whisper ou TinyASR dans les paramètres.": "設定で Whisper または TinyASR のモデルをインストールしてください。"
+  "Installez un modèle Whisper ou TinyASR dans les paramètres.": "設定で Whisper または TinyASR のモデルをインストールしてください。",
+  "help.audioSize": "音声ファイルごとの最大サイズを 1～200 MiB の範囲で設定します。",
+  "help.audioMinutes": "1 回の録音の上限を 1～120 分の範囲で設定します。"
 }
