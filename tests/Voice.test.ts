@@ -1,6 +1,14 @@
 import { dictationClock, punctuate, defaults, preferredModel, speechChunks } from "../utils/voice";
 import handler from "../pages/api/transcribe";
 
+it("uses the detected dictation language and preserves full-width punctuation", () => {
+    expect(punctuate("明日です。", true, "ja")).toBe("明日です。");
+    expect(punctuate("明日です", true, "ja")).toBe("明日です。");
+    expect(punctuate("明天出发\n几点？\n好！", true, "zh")).toBe("明天出发。\n几点？\n好！");
+    expect(punctuate("好，明天见。", false, "zh")).toBe("好明天见");
+    expect(punctuate("안녕하세요", true, "ko")).toBe("안녕하세요.");
+});
+
 it("keeps numbers and sentence boundaries during punctuation", () => {
     expect(punctuate("prix : 2.50 euros\nça va ?", true)).toBe("Prix : 2.50 euros.\nÇa va ?");
     expect(punctuate("Prix : 2.50 euros.\nÇa va ?", false)).toBe("Prix 2.50 euros\nÇa va");

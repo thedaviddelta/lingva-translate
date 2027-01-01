@@ -150,7 +150,7 @@ export default function LocalDocument({ automatic = true, speechEnabled = true, 
             const data = { language: lang, text: words.join(" ") };
             setDetected(data.language);
             setRaw(data.text);
-            const value = punctuate(data.text, options.punctuation);
+            const value = punctuate(data.text, options.punctuation, data.language);
             setText(value);
         });
     }
