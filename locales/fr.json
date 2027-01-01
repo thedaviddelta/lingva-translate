@@ -346,11 +346,11 @@
   "help.Moteur": "Choisissez le service qui traduira le texte. Les langues dépendent du moteur.",
   "help.Source language": "Choisissez la langue du texte original ou laissez Lingva la détecter.",
   "help.Target language": "Choisissez la langue dans laquelle obtenir la traduction.",
-  "help.Traduction": "Activez les moteurs proposés aux utilisateurs et configurez leurs API.",
+  "help.Traduction": "Activez les moteurs de traduction, configurez leurs API et gérez le modèle NLLB.",
   "help.Modèles Argos": "Installez un modèle pour chaque sens de traduction de LibreTranslate.",
-  "help.Dictionnaires": "Ajoutez des définitions et des exemples pour les mots traduits.",
+  "help.Dictionnaires": "Installez les dictionnaires pour consulter les traductions d’un mot en cliquant dessus.",
   "help.NLLB": "Gérez les modèles multilingues locaux. Un seul est chargé en mémoire à la fois.",
-  "help.Whisper": "Gérez les modèles de transcription et les ressources du processeur.",
+  "help.Whisper": "Gérez les modèles de transcription Whisper et TinyASR et l’utilisation du processeur.",
   "help.Piper": "Téléchargez des voix et choisissez celle à utiliser pour chaque langue.",
   "help.Serveur": "Choisissez les fonctions visibles et les limites du serveur.",
   "help.engine": "Rend ce moteur disponible sans effacer sa configuration si vous le décochez.",
@@ -382,7 +382,7 @@
   "Aucun texte détecté dans l’image.": "Aucun texte détecté dans l’image.",
   "Images PNG, JPEG ou WebP · traduction en TXT avec Index Translate Omni": "Images PNG, JPEG ou WebP · traduction en TXT avec Index Translate Omni",
   "Performances du serveur": "Performances du serveur",
-  "help.readAloud": "Piper lit le texte à voix haute. Le service démarre ou s’arrête avec cette option. Choisissez les voix dans l’onglet Piper.",
+  "help.readAloud": "Piper lit le texte à voix haute. Le service démarre ou s’arrête avec cette option. Choisissez les voix dans l’onglet TTS.",
   "help.autoText": "L’éclair active la traduction après une pause de saisie ou après la transcription et ses corrections. Pour les fichiers et les livres, cliquez sur « Traduire ».",
   "help.ltLimit": "Limite le nombre de caractères envoyés à LibreTranslate par requête. Saisissez −1 pour supprimer la limite. La taille des fichiers reste limitée.",
   "storage.title": "Stockage des ressources",
@@ -407,5 +407,7 @@
   "Sous-titres de la transcription originale": "Sous-titres de la transcription originale",
   "Maintenir Ctrl + Maj + Espace pour dicter": "Maintenir Ctrl + Maj + Espace pour dicter",
   "Préécoute": "Préécoute",
-  "Voix": "Voix"
+  "Voix": "Voix",
+  "Indisponible": "Indisponible",
+  "Installez un modèle Whisper ou TinyASR dans les paramètres.": "Installez un modèle Whisper ou TinyASR dans les paramètres."
 }

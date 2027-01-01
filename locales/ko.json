@@ -346,11 +346,11 @@
   "help.Moteur": "번역 서비스를 선택하세요. 지원 언어는 엔진마다 다릅니다.",
   "help.Source language": "원문 언어를 선택하거나 Lingva가 자동 감지하도록 하세요.",
   "help.Target language": "번역 결과의 언어를 선택하세요.",
-  "help.Traduction": "사용자에게 제공할 엔진을 활성화하고 API를 설정합니다.",
+  "help.Traduction": "번역 엔진을 활성화하고 API를 설정하며 NLLB 모델을 관리합니다.",
   "help.Modèles Argos": "LibreTranslate의 각 번역 방향에 맞는 모델을 설치합니다.",
-  "help.Dictionnaires": "번역한 단어에 정의와 예문을 추가합니다.",
+  "help.Dictionnaires": "사전을 설치하면 단어를 클릭해 번역을 확인할 수 있습니다.",
   "help.NLLB": "로컬 다국어 모델을 관리합니다. 한 번에 하나만 불러옵니다.",
-  "help.Whisper": "전사 모델과 CPU 사용량을 관리합니다.",
+  "help.Whisper": "Whisper 및 TinyASR 음성 인식 모델과 CPU 사용량을 관리합니다.",
   "help.Piper": "음성을 다운로드하고 언어별로 선택합니다.",
   "help.Serveur": "표시할 기능과 서버 제한을 설정합니다.",
   "help.engine": "엔진을 활성화합니다. 선택을 해제해도 설정은 유지됩니다.",
@@ -382,7 +382,7 @@
   "Aucun texte détecté dans l’image.": "이미지에서 텍스트를 찾을 수 없습니다.",
   "Images PNG, JPEG ou WebP · traduction en TXT avec Index Translate Omni": "PNG, JPEG 또는 WebP 이미지 · Index Translate Omni를 사용하여 TXT로 번역",
   "Performances du serveur": "서버 성능",
-  "help.readAloud": "Piper 읽기 서비스를 시작하거나 중지합니다. Piper 탭에서 음성을 선택하세요.",
+  "help.readAloud": "Piper 읽기 서비스를 시작하거나 중지합니다. TTS 탭에서 음성을 선택하세요.",
   "help.autoText": "번개 버튼으로 입력을 멈추거나 받아쓰기 및 수정이 끝난 후 자동으로 번역할 수 있습니다. 파일과 책은 번역 버튼을 누르세요.",
   "help.ltLimit": "LibreTranslate 요청당 문자 수입니다. −1은 무제한이며 파일 크기 제한은 유지됩니다.",
   "storage.title": "리소스 저장 공간",
@@ -407,5 +407,7 @@
   "Sous-titres de la transcription originale": "원본 음성 자막",
   "Maintenir Ctrl + Maj + Espace pour dicter": "Ctrl + Shift + 스페이스를 누른 채 말하기",
   "Préécoute": "미리 듣기",
-  "Voix": "음성"
+  "Voix": "음성",
+  "Indisponible": "사용 불가",
+  "Installez un modèle Whisper ou TinyASR dans les paramètres.": "설정에서 Whisper 또는 TinyASR 모델을 설치하세요."
 }

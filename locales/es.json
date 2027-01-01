@@ -346,11 +346,11 @@
   "help.Moteur": "Elige el servicio de traducción. Los idiomas dependen del motor.",
   "help.Source language": "Elige el idioma original o deja que Lingva lo detecte.",
   "help.Target language": "Elige el idioma de la traducción.",
-  "help.Traduction": "Activa los motores disponibles para los usuarios y configura sus API.",
+  "help.Traduction": "Activa los motores de traducción, configura sus API y gestiona el modelo NLLB.",
   "help.Modèles Argos": "Instala un modelo por cada sentido de traducción de LibreTranslate.",
-  "help.Dictionnaires": "Añade definiciones y ejemplos para las palabras traducidas.",
+  "help.Dictionnaires": "Instala diccionarios para consultar las traducciones de una palabra al hacer clic en ella.",
   "help.NLLB": "Gestiona los modelos multilingües locales. Solo se carga uno a la vez.",
-  "help.Whisper": "Gestiona los modelos de transcripción y el uso de CPU.",
+  "help.Whisper": "Gestiona los modelos de transcripción de Whisper y TinyASR y el uso de la CPU.",
   "help.Piper": "Descarga voces y elige una para cada idioma.",
   "help.Serveur": "Elige las funciones visibles y los límites del servidor.",
   "help.engine": "Habilita el motor. Al desmarcarlo se conserva la configuración.",
@@ -382,7 +382,7 @@
   "Aucun texte détecté dans l’image.": "No se detectó texto en la imagen.",
   "Images PNG, JPEG ou WebP · traduction en TXT avec Index Translate Omni": "Imágenes PNG, JPEG o WebP · traducción a TXT con Index Translate Omni",
   "Performances du serveur": "Rendimiento del servidor",
-  "help.readAloud": "Piper lee el texto en voz alta. Esta opción inicia o detiene el servicio. Elige las voces en Piper.",
+  "help.readAloud": "Piper lee el texto en voz alta. Esta opción inicia o detiene el servicio. Elige las voces en TTS.",
   "help.autoText": "El rayo activa la traducción tras una pausa al escribir, transcribir o corregir la transcripción. Para archivos y libros, pulsa Traducir.",
   "help.ltLimit": "Máximo de caracteres por solicitud a LibreTranslate. −1 elimina este límite. Se mantiene el límite de archivo.",
   "storage.title": "Almacenamiento de recursos",
@@ -407,5 +407,7 @@
   "Sous-titres de la transcription originale": "Subtítulos de la transcripción original",
   "Maintenir Ctrl + Maj + Espace pour dicter": "Mantén Ctrl + Mayús + Espacio para dictar",
   "Préécoute": "Escuchar muestra",
-  "Voix": "Voz"
+  "Voix": "Voz",
+  "Indisponible": "No disponible",
+  "Installez un modèle Whisper ou TinyASR dans les paramètres.": "Instala un modelo de Whisper o TinyASR en la configuración."
 }

@@ -346,11 +346,11 @@
   "help.Moteur": "选择翻译服务。可用语言取决于引擎。",
   "help.Source language": "选择源语言或让 Lingva 自动检测。",
   "help.Target language": "选择译文语言。",
-  "help.Traduction": "启用用户可选的引擎并配置其 API。",
+  "help.Traduction": "启用翻译引擎、配置 API 并管理 NLLB 模型。",
   "help.Modèles Argos": "为 LibreTranslate 的每个翻译方向安装模型。",
-  "help.Dictionnaires": "为翻译的单词添加释义和示例。",
+  "help.Dictionnaires": "安装词典后，点击单词即可查看译文。",
   "help.NLLB": "管理本地多语言模型。每次只加载一个。",
-  "help.Whisper": "管理转写模型和 CPU 使用量。",
+  "help.Whisper": "管理 Whisper 和 TinyASR 语音转写模型及 CPU 使用率。",
   "help.Piper": "下载语音并为每种语言选择一个。",
   "help.Serveur": "选择用户可见的功能并设置服务器限制。",
   "help.engine": "启用此引擎。取消勾选会保留配置。",
@@ -382,7 +382,7 @@
   "Aucun texte détecté dans l’image.": "未检测到图片中的文字。",
   "Images PNG, JPEG ou WebP · traduction en TXT avec Index Translate Omni": "PNG、JPEG 或 WebP 图片 · 用 Index Translate Omni 翻译为 TXT",
   "Performances du serveur": "服务器性能",
-  "help.readAloud": "启动或停止 Piper 朗读服务。在 Piper 选项卡中选择语音。",
+  "help.readAloud": "启动或停止 Piper 朗读服务。在 TTS 选项卡中选择语音。",
   "help.autoText": "闪电按钮可在暂停输入、转录完成或修改转录文本后自动翻译。文件和图书需点击翻译。",
   "help.ltLimit": "每次向 LibreTranslate 发送的字符数上限。−1 表示不限。文件大小限制仍然有效。",
   "storage.title": "资源存储",
@@ -407,5 +407,7 @@
   "Sous-titres de la transcription originale": "原始转录字幕",
   "Maintenir Ctrl + Maj + Espace pour dicter": "按住 Ctrl + Shift + 空格进行听写",
   "Préécoute": "试听",
-  "Voix": "语音"
+  "Voix": "语音",
+  "Indisponible": "不可用",
+  "Installez un modèle Whisper ou TinyASR dans les paramètres.": "请在设置中安装 Whisper 或 TinyASR 模型。"
 }

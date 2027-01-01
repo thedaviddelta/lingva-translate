@@ -139,10 +139,17 @@ function Settings({ onClose }: { onClose: () => void }) {
                 <ModalHeader>{t("Paramètres de Lingva")}</ModalHeader>
                 <Tooltip hasArrow label={t("Fermer")}><ModalCloseButton aria-label={t("Fermer")} /></Tooltip>
                 {profiles && <HStack flexWrap="wrap" spacing={0} gap={2} pb={3} mx={[3, 6]} flexShrink={0}>
-                    {["engines", "model", "dict", "whisper", "piper", "server"].map((id, i) => <Button key={id} size="sm" flex="1 0 auto"
+                    {[
+                        ["engines", t("Moteurs"), "help.Traduction"],
+                        ["model", "LibreTranslate", "help.Modèles Argos"],
+                        ["dict", t("Dictionnaires"), "help.Dictionnaires"],
+                        ["whisper", "STT", "help.Whisper"],
+                        ["piper", "TTS", "help.Piper"],
+                        ["server", t("Configuration"), "help.Serveur"]
+                    ].map(([id, label, hint]) => <Button key={id} data-tip={hint} size="sm" flex="1 0 auto"
                         colorScheme={kind === id ? "lingva" : "gray"} aria-pressed={kind === id}
                         onClick={() => { setKind(id); setFilter(""); setError(""); }}>
-                        {[t("Moteurs"), "LibreTranslate", t("Dictionnaires"), "STT", "TTS", t("Configuration")][i]}</Button>)}
+                        {label}</Button>)}
                 </HStack>}
                 <ModalBody pb={6}>
                     <Stack spacing={3}>

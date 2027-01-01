@@ -346,11 +346,11 @@
   "help.Moteur": "Choose the translation service. Available languages depend on the engine.",
   "help.Source language": "Select the original language or let Lingva detect it.",
   "help.Target language": "Choose the language for the translated text.",
-  "help.Traduction": "Enable engines for users and configure their APIs.",
+  "help.Traduction": "Enable translation engines, configure their APIs and manage the NLLB model.",
   "help.Modèles Argos": "Install a model for each LibreTranslate translation direction.",
-  "help.Dictionnaires": "Add definitions and examples for translated words.",
+  "help.Dictionnaires": "Install dictionaries to look up translations by clicking a word.",
   "help.NLLB": "Manage local multilingual models. Only one is loaded at a time.",
-  "help.Whisper": "Manage transcription models and CPU usage.",
+  "help.Whisper": "Manage Whisper and TinyASR transcription models and CPU usage.",
   "help.Piper": "Download voices and choose one for each language.",
   "help.Serveur": "Choose which features users see and set server limits.",
   "help.engine": "Make this engine available. Unchecking preserves its settings.",
@@ -382,7 +382,7 @@
   "Aucun texte détecté dans l’image.": "No text detected in the image.",
   "Images PNG, JPEG ou WebP · traduction en TXT avec Index Translate Omni": "PNG, JPEG or WebP images · translate to TXT with Index Translate Omni",
   "Performances du serveur": "Server performance",
-  "help.readAloud": "Piper reads text aloud. This switch starts or stops the service. Choose voices in the Piper tab.",
+  "help.readAloud": "Piper reads text aloud. This switch starts or stops the service. Choose voices in the TTS tab.",
   "help.autoText": "The lightning button enables translation after a typing pause, transcription or transcript edit. For files and books, click Translate.",
   "help.ltLimit": "Maximum characters per LibreTranslate request. Use −1 for no limit. File limits still apply.",
   "storage.title": "Resource storage",
@@ -407,5 +407,7 @@
   "Sous-titres de la transcription originale": "Original transcript subtitles",
   "Maintenir Ctrl + Maj + Espace pour dicter": "Hold Ctrl + Shift + Space to dictate",
   "Préécoute": "Preview",
-  "Voix": "Voice"
+  "Voix": "Voice",
+  "Indisponible": "Unavailable",
+  "Installez un modèle Whisper ou TinyASR dans les paramètres.": "Install a Whisper or TinyASR model in settings."
 }

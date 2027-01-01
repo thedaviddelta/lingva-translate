@@ -346,11 +346,11 @@
   "help.Moteur": "翻訳サービスを選びます。対応言語はエンジンによって異なります。",
   "help.Source language": "原文の言語を選ぶか、Lingva に自動検出させます。",
   "help.Target language": "翻訳先の言語を選びます。",
-  "help.Traduction": "利用者向けのエンジンを有効にし、API を設定します。",
+  "help.Traduction": "翻訳エンジンの有効化、API の設定、NLLB モデルの管理を行います。",
   "help.Modèles Argos": "LibreTranslate の翻訳方向ごとにモデルをインストールします。",
-  "help.Dictionnaires": "翻訳した単語の定義や例文を追加します。",
+  "help.Dictionnaires": "辞書をインストールすると、単語をクリックして訳語を調べられます。",
   "help.NLLB": "ローカルの多言語モデルを管理します。同時に読み込むのは 1 つです。",
-  "help.Whisper": "文字起こしモデルと CPU 使用量を管理します。",
+  "help.Whisper": "Whisper と TinyASR の文字起こしモデルと CPU 使用率を管理します。",
   "help.Piper": "音声をダウンロードし、言語ごとに選択します。",
   "help.Serveur": "表示する機能とサーバーの上限を設定します。",
   "help.engine": "このエンジンを有効にします。チェックを外しても設定は残ります。",
@@ -382,7 +382,7 @@
   "Aucun texte détecté dans l’image.": "画像内にテキストが検出されませんでした。",
   "Images PNG, JPEG ou WebP · traduction en TXT avec Index Translate Omni": "PNG、JPEG、WebP 画像 · Index Translate Omni で TXT に翻訳",
   "Performances du serveur": "サーバー性能",
-  "help.readAloud": "Piperの読み上げサービスを起動または停止します。音声はPiperタブで選択します。",
+  "help.readAloud": "Piperの読み上げサービスを起動または停止します。音声はTTSタブで選択します。",
   "help.autoText": "稲妻ボタンで、入力の一時停止、文字起こし、修正の後に自動翻訳できます。ファイルや書籍は翻訳ボタンを押してください。",
   "help.ltLimit": "LibreTranslate に一度に送る文字数です。−1 で無制限。ファイルサイズ制限は変わりません。",
   "storage.title": "リソースの保存容量",
@@ -407,5 +407,7 @@
   "Sous-titres de la transcription originale": "元の文字起こしの字幕",
   "Maintenir Ctrl + Maj + Espace pour dicter": "Ctrl + Shift + スペースを押しながら話す",
   "Préécoute": "試聴",
-  "Voix": "音声"
+  "Voix": "音声",
+  "Indisponible": "利用不可",
+  "Installez un modèle Whisper ou TinyASR dans les paramètres.": "設定で Whisper または TinyASR のモデルをインストールしてください。"
 }

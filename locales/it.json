@@ -346,11 +346,11 @@
   "help.Moteur": "Scegli il servizio di traduzione. Le lingue dipendono dal motore.",
   "help.Source language": "Scegli la lingua originale o lascia che Lingva la rilevi.",
   "help.Target language": "Scegli la lingua della traduzione.",
-  "help.Traduction": "Attiva i motori per gli utenti e configura le API.",
+  "help.Traduction": "Attiva i motori di traduzione, configura le API e gestisci il modello NLLB.",
   "help.Modèles Argos": "Installa un modello per ogni direzione di traduzione di LibreTranslate.",
-  "help.Dictionnaires": "Aggiungi definizioni ed esempi alle parole tradotte.",
+  "help.Dictionnaires": "Installa i dizionari per consultare le traduzioni di una parola con un clic.",
   "help.NLLB": "Gestisci i modelli multilingue locali. Ne viene caricato uno alla volta.",
-  "help.Whisper": "Gestisci i modelli di trascrizione e l’uso della CPU.",
+  "help.Whisper": "Gestisci i modelli di trascrizione Whisper e TinyASR e l’utilizzo della CPU.",
   "help.Piper": "Scarica le voci e scegline una per ogni lingua.",
   "help.Serveur": "Scegli le funzioni visibili e i limiti del server.",
   "help.engine": "Abilita il motore. Deselezionandolo mantieni le impostazioni.",
@@ -382,7 +382,7 @@
   "Aucun texte détecté dans l’image.": "Nessun testo rilevato nell’immagine.",
   "Images PNG, JPEG ou WebP · traduction en TXT avec Index Translate Omni": "Immagini PNG, JPEG o WebP · traduzione in TXT con Index Translate Omni",
   "Performances du serveur": "Prestazioni del server",
-  "help.readAloud": "Piper legge il testo. Questa opzione avvia o arresta il servizio. Scegli le voci in Piper.",
+  "help.readAloud": "Piper legge il testo. Questa opzione avvia o arresta il servizio. Scegli le voci in TTS.",
   "help.autoText": "Il fulmine attiva la traduzione dopo una pausa nella digitazione, una trascrizione o una sua modifica. Per file e libri, premi Traduci.",
   "help.ltLimit": "Caratteri per richiesta a LibreTranslate. −1 elimina questo limite. Resta il limite dei file.",
   "storage.title": "Spazio delle risorse",
@@ -407,5 +407,7 @@
   "Sous-titres de la transcription originale": "Sottotitoli della trascrizione originale",
   "Maintenir Ctrl + Maj + Espace pour dicter": "Tieni premuto Ctrl + Maiusc + Spazio per dettare",
   "Préécoute": "Anteprima",
-  "Voix": "Voce"
+  "Voix": "Voce",
+  "Indisponible": "Non disponibile",
+  "Installez un modèle Whisper ou TinyASR dans les paramètres.": "Installa un modello Whisper o TinyASR nelle impostazioni."
 }
