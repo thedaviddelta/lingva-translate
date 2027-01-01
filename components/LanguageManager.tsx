@@ -135,7 +135,16 @@ function Settings({ onClose }: { onClose: () => void }) {
 
     return <Modal isOpen onClose={onClose} size="4xl" scrollBehavior="inside">
             <ModalOverlay />
-            <ModalContent mx={2} my={[2, 8, 16]} maxH={["calc(100dvh - 1rem)", "calc(100dvh - 4rem)", "calc(100dvh - 8rem)"]}>
+            <ModalContent sx={{
+                "@media (max-height: 500px)": {
+                    my: 1, maxH: "calc(100dvh - 0.5rem)",
+                    ".chakra-modal__header": { py: 2, fontSize: "md" },
+                    ".chakra-modal__body": { overscrollBehavior: "contain" }
+                },
+                "@media (pointer: coarse)": {
+                    "button[aria-pressed]": { minH: 10, userSelect: "none" }
+                }
+            }} mx={2} my={[2, 8, 16]} maxH={["calc(100dvh - 1rem)", "calc(100dvh - 4rem)", "calc(100dvh - 8rem)"]}>
                 <ModalHeader pr={12} py={[2, 4]} fontSize={["md", "xl"]}>{t("Paramètres de Lingva")}</ModalHeader>
                 <Tooltip hasArrow label={t("Fermer")}><ModalCloseButton aria-label={t("Fermer")} /></Tooltip>
                 {profiles && <HStack display="grid" gridTemplateColumns={["repeat(2, minmax(0, 1fr))", "repeat(3, minmax(0, 1fr))", null, "repeat(6, minmax(max-content, 1fr))"]} alignItems="stretch" spacing={0} gap={2} pb={3} mx={[3, 6]} flexShrink={0}>
@@ -151,7 +160,7 @@ function Settings({ onClose }: { onClose: () => void }) {
                         onClick={() => { setKind(id); setFilter(""); setError(""); }}>
                         {label}</Button>)}
                 </HStack>}
-                <ModalBody pb={6} px={[3, 6]} overflowWrap="anywhere">
+                <ModalBody key={kind} pb={6} px={[3, 6]} overflowWrap="anywhere">
                     <Stack spacing={3}>
                         {!profiles && (data?.enabled === false ? <Text>{t("Administration désactivée sur ce serveur.")}</Text> :
                             <Stack as="form" onSubmit={e => { e.preventDefault(); void unlock(); }}>
