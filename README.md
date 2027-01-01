@@ -239,3 +239,8 @@ This project follows the [all-contributors](https://github.com/all-contributors/
 
 Copyright © 2021 [thedaviddelta](https://github.com/thedaviddelta) & contributors.  
 This project is [GNU AGPLv3](./LICENSE) licensed.
+
+
+## Optional self-hosted workspace
+
+See [local deployment](docs/local-text.md) for the separate LibreTranslate image.

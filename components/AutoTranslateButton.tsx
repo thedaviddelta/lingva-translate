@@ -1,5 +1,6 @@
+import { useUI } from "../locales";
 import { useState, useEffect, FC } from "react";
-import { IconButton } from "@chakra-ui/react";
+import { Box, Tooltip, IconButton } from "@chakra-ui/react";
 import { FaBolt } from "react-icons/fa";
 import { localGetItem, localSetItem } from "@utils/storage";
 
@@ -13,7 +14,8 @@ const initLocalStorage = () => {
     return initial ? initial === "true" : false;
 };
 
-const AutoTranslateButton: FC<Props> = ({ onAuto, ...props }) => {
+const AutoTranslateButton: FC<Props> = ({ onAuto, googleDisabled, ...props }) => {
+    const { t } = useUI();
     const [isAuto, setIsAuto] = useState(initLocalStorage);
 
     useEffect(() => {
@@ -24,15 +26,21 @@ const AutoTranslateButton: FC<Props> = ({ onAuto, ...props }) => {
         isAuto && onAuto();
     }, [isAuto, onAuto]);
 
+    const hint = t(googleDisabled ? "Traduction automatique désactivée pour Google" :
+        isAuto ? "Désactiver la traduction automatique" : "Activer la traduction automatique");
     return (
+        <Tooltip hasArrow label={hint}>
+        <Box w={props.w}>
         <IconButton
-            aria-label="Switch auto"
+            aria-label={hint} aria-pressed={isAuto}
             icon={<FaBolt />}
             colorScheme="lingva"
             variant={isAuto ? "solid" : "outline"}
             onClick={() => setIsAuto(current => !current)}
             {...props}
         />
+        </Box>
+        </Tooltip>
     );
 };
 

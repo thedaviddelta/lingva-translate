@@ -1,3 +1,4 @@
+import { useUI } from "../locales";
 import { FC } from "react";
 import { Stack, HStack, Heading, Text, Icon, useColorModeValue } from "@chakra-ui/react";
 import { FaSadTear } from "react-icons/fa";
@@ -8,9 +9,11 @@ type Props = {
     statusText: string
 };
 
-const CustomError: FC<Props> = ({ statusCode, statusText }) => (
+const CustomError: FC<Props> = ({ statusCode, statusText }) => {
+    const { t } = useUI();
+    return (
     <>
-        <CustomHead customTitle={`${statusCode} - ${statusText}`} />
+        <CustomHead customTitle={`${statusCode} - ${t(statusText)}`} />
 
         <Stack
             color={useColorModeValue("lingva.900", "lingva.100")}
@@ -27,10 +30,11 @@ const CustomError: FC<Props> = ({ statusCode, statusText }) => (
                 <Icon as={FaSadTear} boxSize={10} />
             </HStack>
             <Text as="h2" fontSize="xl">
-                {statusText}
+                {t(statusText)}
             </Text>
         </Stack>
     </>
-);
+    );
+};
 
 export default CustomError;

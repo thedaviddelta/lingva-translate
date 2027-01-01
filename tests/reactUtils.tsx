@@ -1,3 +1,4 @@
+import { InterfaceLanguage } from "../locales";
 import { FC, ReactElement, PropsWithChildren } from "react";
 import { render, RenderOptions } from "@testing-library/react";
 import { ChakraProvider } from "@chakra-ui/react";
@@ -23,9 +24,9 @@ Object.defineProperty(window, 'matchMedia', {
 const Providers: FC<PropsWithChildren> = ({ children }) => (
     <RouterProviderMock>
         <ChakraProvider theme={theme}>
-            <Layout>
+            <InterfaceLanguage><Layout>
                 {children}
-            </Layout>
+            </Layout></InterfaceLanguage>
         </ChakraProvider>
     </RouterProviderMock>
 );
