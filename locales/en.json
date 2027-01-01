@@ -1,4 +1,7 @@
 {
+  "Expression": "phrase",
+  "Déterminant": "determiner",
+  "Aucune entrée trouvée": "No dictionary entry found",
   "Transcription en temps réel": "Live transcription",
   "Pause": "Pause",
   "Inactivité": "Idle timeout",

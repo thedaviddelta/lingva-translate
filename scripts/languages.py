@@ -12,7 +12,7 @@ import sys
 
 root = Path.home() / ".local/share/argos-translate"
 directory = Path(os.environ["LINGVA_DICTIONARY_DIR"])
-dictionary = runpy.run_path("node_modules/lingva-local/scripts/dictionary.py")
+dictionary = runpy.run_path(str(Path(__file__).with_name("lexicon.py")))
 
 
 def inventory():
@@ -67,7 +67,7 @@ def change(action, key):
         raise ValueError()
     if key.startswith("dict:"):
         if install:
-            # Scope the instrumented reader to the scraper loaded by runpy.
+            # Scope the instrumented reader to this dictionary installation.
             from functools import partial
             install_dict = dictionary["install"]
             namespace = install_dict.__globals__

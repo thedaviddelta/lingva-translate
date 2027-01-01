@@ -14,3 +14,8 @@ On Linux, `bash scripts/compose-auto.sh` selects a deployment profile. On the In
 ## Intel Whisper
 
 Keep the matching CTranslate2 model for fallback. Provision the optional OpenVINO INT8 files separately. For Turbo use `OpenVINO/whisper-large-v3-turbo-int8-ov` in `share/openvino-turbo`. Selection is local with no automatic download. Initial GPU loading can be slower.
+## Click a word to look it up
+
+In Translate text, click a word in either panel to open one dictionary card below both panels. The lookup direction follows the selected panel. This uses local Wiktionary data extracted by Kaikki without another translation request. Coverage varies by entry.
+
+For inflections and reverse translations on an existing installation, reinstall both languages in Settings → Dictionaries. Older indexes remain readable. Startup does not download dictionaries.
