@@ -117,11 +117,11 @@ function Settings({ onClose }: { onClose: () => void }) {
             <ModalContent mx={2}>
                 <ModalHeader>{t("Paramètres de Lingva")}</ModalHeader>
                 <Tooltip hasArrow label={t("Fermer")}><ModalCloseButton aria-label={t("Fermer")} /></Tooltip>
-                {profiles && <HStack overflowX="auto" spacing={2} pb={3} mx={6} flexShrink={0}>
+                {profiles && <HStack flexWrap="wrap" spacing={0} gap={2} pb={3} mx={[3, 6]} flexShrink={0}>
                     {["engines", "model", "dict", "nllb", "whisper", "piper", "server"].map((id, i) => <Button key={id} size="sm" flex="1 0 auto"
                         colorScheme={kind === id ? "lingva" : "gray"} aria-pressed={kind === id}
                         onClick={() => { setKind(id); setFilter(""); setError(""); }}>
-                        {[t("Traduction"), t("Modèles Argos"), t("Dictionnaires"), "NLLB", "Whisper / TinyASR", "Piper", t("Serveur")][i]}</Button>)}
+                        {[t("Moteurs"), "LibreTranslate (Argos)", t("Dictionnaires"), "NLLB", "STT · Whisper / TinyASR", "TTS · Piper", t("Serveur")][i]}</Button>)}
                 </HStack>}
                 <ModalBody pb={6}>
                     <Stack spacing={3}>
@@ -134,11 +134,11 @@ function Settings({ onClose }: { onClose: () => void }) {
                             </Stack>)}
                         {error && <Text role="alert">{translateError(error)}</Text>}
                         {profiles && (kind === "server" ? <ServerSettings password={password} /> : kind === "whisper" ? <>
-                            <Text fontWeight="bold">{t("Reconnaissance vocale")}</Text>
+                            <Text fontWeight="bold">STT · {t("Reconnaissance vocale")}</Text>
                             <WhisperSettings password={password} />
                             {profiles && <Performance password={password} />}
                         </> : kind === "piper" ? <>
-                            <Text fontWeight="bold">{t("Synthèse vocale")}</Text>
+                            <Text fontWeight="bold">TTS · {t("Synthèse vocale")}</Text>
                             <PiperSettings password={adminKey} />
                         </> : kind === "engines" ? <EngineForm password={password} profiles={profiles} update={setProfiles} /> : <>
                         {profiles && <Text fontSize="sm">{kind === "nllb" ?
