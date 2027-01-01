@@ -22,18 +22,18 @@ it("loads the layout correctly", async () => {
 
     expect(screen.getByRole("link", { name: /skip to content/i })).toBeEnabled();
     expect(await screen.findByRole("img", { name: /logo/i })).toBeVisible();
-    expect(screen.getByRole("button", { name: /toggle color mode/i })).toBeEnabled();
+    expect(screen.getByRole("button", { name: /switch to (dark|light) mode/i })).toBeEnabled();
     expect(screen.getByRole("link", { name: /github/i })).toBeEnabled();
-    expect(screen.getByText(/\xA9/)).toBeVisible();
+    expect(screen.getByText(/\xA9 2021 thedaviddelta and contributors/)).toBeVisible();
 });
 
 it("switches the page on translate button click", async () => {
     const user = userEvent.setup();
     render(<Page type={ResponseType.HOME} />);
 
-    const query = screen.getByRole("textbox", { name: /translation query/i });
+    const query = screen.getByRole("textbox", { name: /text to translate/i });
     await waitFor(() => user.type(query, "Random query"));
-    const translate = screen.getByRole("button", { name: /translate/i });
+    const translate = screen.getByRole("button", { name: /^translate$/i });
     await waitFor(() => user.click(translate));
 
     expect(routerMock.push).toHaveBeenCalledTimes(1);
@@ -44,7 +44,7 @@ it("doesn't switch the page if nothing has changed", async () => {
     const user = userEvent.setup();
     render(<Page type={ResponseType.SUCCESS} initial={initialMock} translation={translationMock} info={simpleInfoMock} audio={audioMock} />);
 
-    const translate = screen.getByRole("button", { name: /translate/i });
+    const translate = screen.getByRole("button", { name: /^translate$/i });
     await waitFor(() => user.click(translate));
 
     expect(routerMock.push).not.toHaveBeenCalled();
@@ -55,7 +55,7 @@ it("stores auto state in localStorage", async () => {
     const user = userEvent.setup();
     render(<Page type={ResponseType.HOME} />);
 
-    const switchAuto = screen.getByRole("button", { name: /switch auto/i });
+    const switchAuto = screen.getByRole("button", { name: /automatic translation/i });
 
     await waitFor(() => user.click(switchAuto));
     expect(localStorageSetMock).toHaveBeenLastCalledWith("isauto", "true");
@@ -69,9 +69,9 @@ it("switches the page on query change if auto is enabled", async () => {
     const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
     render(<Page type={ResponseType.HOME} />);
 
-    const switchAuto = screen.getByRole("button", { name: /switch auto/i });
+    const switchAuto = screen.getByRole("button", { name: /automatic translation/i });
     await waitFor(() => user.click(switchAuto));
-    const query = screen.getByRole("textbox", { name: /translation query/i });
+    const query = screen.getByRole("textbox", { name: /text to translate/i });
     await waitFor(() => user.type(query, "Random query"));
 
     await waitFor(() => expect(routerMock.push).not.toHaveBeenCalled());
@@ -91,7 +91,7 @@ it("switches the page on language change if auto is enabled", async () => {
     const user = userEvent.setup();
     render(<Page type={ResponseType.SUCCESS} translation={translationMock} initial={initialAutoMock} info={simpleInfoMock} audio={audioMock} />);
 
-    const switchAuto = screen.getByRole("button", { name: /switch auto/i });
+    const switchAuto = screen.getByRole("button", { name: /automatic translation/i });
     await waitFor(() => user.click(switchAuto));
 
     const source = screen.getByRole("combobox", { name: /source language/i });
@@ -108,7 +108,7 @@ it("doesn't switch the page on language change on the start page", async () => {
     const user = userEvent.setup();
     render(<Page type={ResponseType.HOME} />);
 
-    const switchAuto = screen.getByRole("button", { name: /switch auto/i });
+    const switchAuto = screen.getByRole("button", { name: /automatic translation/i });
     await waitFor(() => user.click(switchAuto));
 
     const source = screen.getByRole("combobox", { name: /source language/i });
@@ -124,7 +124,7 @@ it("switches languages & translations", async () => {
     const user = userEvent.setup();
     render(<Page type={ResponseType.SUCCESS} translation={translationMock} initial={initialMock} info={fullInfoMock} audio={audioMock} />);
 
-    const switchAuto = screen.getByRole("button", { name: /switch auto/i });
+    const switchAuto = screen.getByRole("button", { name: /automatic translation/i });
     await waitFor(() => user.click(switchAuto));
 
     const btnSwitch = screen.getByRole("button", { name: /switch languages/i });
@@ -132,7 +132,7 @@ it("switches languages & translations", async () => {
 
     expect(screen.getByRole("combobox", { name: /source language/i })).toHaveValue(initialMock.target);
     expect(screen.getByRole("combobox", { name: /target language/i })).toHaveValue(initialMock.source);
-    expect(screen.getByRole("textbox", { name: /translation query/i })).toHaveValue(translationMock);
+    expect(screen.getByRole("textbox", { name: /text to translate/i })).toHaveValue(translationMock);
     expect(screen.getByRole("textbox", { name: /translation result/i })).toHaveValue(initialMock.query);
 
     await waitFor(() => expect(routerMock.push).toHaveBeenCalledTimes(1));
@@ -148,7 +148,7 @@ it("switches auto with detected language", async () => {
 
     expect(screen.getByRole("combobox", { name: /source language/i })).toHaveValue(initialAutoMock.target);
     expect(screen.getByRole("combobox", { name: /target language/i })).toHaveValue(fullInfoMock.detectedSource);
-    expect(screen.getByRole("textbox", { name: /translation query/i })).toHaveValue(translationMock);
+    expect(screen.getByRole("textbox", { name: /text to translate/i })).toHaveValue(translationMock);
     expect(screen.getByRole("textbox", { name: /translation result/i })).toHaveValue(initialAutoMock.query);
 });
 
@@ -157,7 +157,7 @@ it("corrently shows query & translation pronunciations", async () => {
 
     expect(screen.getByRole("combobox", { name: /source language/i })).toHaveValue(initialMock.source);
     expect(screen.getByRole("combobox", { name: /target language/i })).toHaveValue(initialMock.target);
-    expect(screen.getByRole("textbox", { name: /translation query/i })).toHaveValue(initialMock.query);
+    expect(screen.getByRole("textbox", { name: /text to translate/i })).toHaveValue(initialMock.query);
     expect(screen.getByRole("textbox", { name: /translation result/i })).toHaveValue(translationMock);
 
     expect(screen.getByText(pronunciationInfoMock.pronunciation.query!)).toBeVisible();
@@ -171,10 +171,17 @@ it("translates & loads initials correctly", async () => {
     expect(source).toHaveValue(initialMock.source);
     const target = screen.getByRole("combobox", { name: /target language/i });
     expect(target).toHaveValue(initialMock.target);
-    const query = screen.getByRole("textbox", { name: /translation query/i });
+    const query = screen.getByRole("textbox", { name: /text to translate/i });
     expect(query).toHaveValue(initialMock.query);
     const translation = screen.getByRole("textbox", { name: /translation result/i });
     expect(translation).toHaveValue(translationMock);
+});
+
+it("displays dictionary entries returned by the translation provider", async () => {
+    render(<Page type={ResponseType.SUCCESS} translation={translationMock} initial={initialMock} info={fullInfoMock} audio={audioMock} />);
+    expect(await screen.findByRole("heading", { name: "Dictionary" })).toBeVisible();
+    expect(screen.getByText(fullInfoMock.definitions[0].list[0].definition)).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Definitions" })).toBeVisible();
 });
 
 it("loads audio & clipboard correctly", async () => {
@@ -195,4 +202,30 @@ it("shows alert correctly on error", async () => {
     await waitFor(() => expect(alert).toBeVisible());
     expect(alert).toHaveTextContent(/unexpected error/i);
     expect(alert).toHaveTextContent(errorMsg);
+});
+
+it("allows more than 20000 characters by default", async () => {
+    const { fireEvent } = await import("@testing-library/react");
+    const previous = global.fetch;
+    const fetchMock = jest.fn(async () => ({ json: async () => ({}) }));
+    global.fetch = fetchMock as unknown as typeof fetch;
+    try {
+        render(<Page type={ResponseType.HOME} local />);
+        const input = screen.getByLabelText("Text to translate");
+        const button = screen.getByLabelText("Translate");
+        fireEvent.change(input, { target: { value: "a".repeat(20000) } });
+        expect(button).toBeEnabled();
+        const value = "a".repeat(20001);
+        fireEvent.change(input, { target: { value } });
+        expect(input).toHaveValue(value);
+        expect(button).toBeEnabled();
+        expect(document.querySelector('[data-count="20001"]')).toBeVisible();
+        expect(fetchMock).not.toHaveBeenCalledWith("/api/text", expect.anything());
+    } finally { global.fetch = previous; }
+});
+
+it("keeps local tools out of the default upstream home page", () => {
+    render(<Page type={ResponseType.HOME} />);
+    expect(screen.queryByRole("button", { name: "Translate files" })).toBeNull();
+    expect(screen.queryByLabelText("Engine")).toBeNull();
 });
