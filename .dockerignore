@@ -58,3 +58,6 @@ Dockerfile
 
 # instance list
 instances.json
+
+.env
+.env.*

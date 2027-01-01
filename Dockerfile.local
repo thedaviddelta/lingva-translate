@@ -1,0 +1,22 @@
+FROM node:22-bookworm-slim AS deps
+WORKDIR /opt/lingva
+COPY package.json yarn.lock ./
+COPY vendor ./vendor
+ENV CYPRESS_INSTALL_BINARY=0
+RUN yarn install --frozen-lockfile --non-interactive
+
+FROM libretranslate/libretranslate:v1.11.0
+USER root
+RUN apt-get update && apt-get install -y --no-install-recommends curl tini gosu libstdc++6 libatomic1 ca-certificates espeak-ng lame && rm -rf /var/lib/apt/lists/*
+COPY --from=deps /usr/local/bin/node /usr/local/bin/node
+WORKDIR /opt/lingva
+COPY --chown=1032:1032 . .
+COPY --from=deps --chown=1032:1032 /opt/lingva/node_modules ./node_modules
+RUN chmod +x scripts/start-docker.sh && chown 1032:1032 /opt/lingva
+# Argos provisioning is explicit, including when just one direction is installed.
+RUN init=/app/venv/lib/python3.11/site-packages/libretranslate/init.py && grep -q 'if len(package.get_installed_packages()) < 2 or force or update:' "$init" && sed -i 's/if len(package.get_installed_packages()) < 2 or force or update:/if force or update:/' "$init"
+ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 LINGVA_TRANSLATION_PROVIDER=google-scraper LINGVA_DICTIONARY_MODE=local LINGVA_DICTIONARY_LANGUAGES=""
+EXPOSE 3000
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30m CMD curl -fsS "http://127.0.0.1:${PORT:-3000}/" >/dev/null || exit 1
+ENTRYPOINT ["/usr/bin/tini", "-g", "--", "/opt/lingva/scripts/start-docker.sh"]
+CMD []

@@ -8,6 +8,7 @@
       "@testing-library/user-event"
     ]
   },
+  "exclude": ["../node_modules"],
   "include": [
     "."
   ]
