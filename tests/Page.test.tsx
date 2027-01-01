@@ -32,7 +32,7 @@ it("switches the page on translate button click", async () => {
     const user = userEvent.setup();
     render(<Page type={ResponseType.HOME} />);
 
-    const query = screen.getByRole("textbox", { name: /translation query/i });
+    const query = screen.getByRole("textbox", { name: /text to translate/i });
     await waitFor(() => user.type(query, "Random query"));
     const translate = screen.getByRole("button", { name: /^translate$/i });
     await waitFor(() => user.click(translate));
@@ -72,7 +72,7 @@ it("switches the page on query change if auto is enabled", async () => {
 
     const switchAuto = screen.getByRole("button", { name: /automatic translation/i });
     await waitFor(() => user.click(switchAuto));
-    const query = screen.getByRole("textbox", { name: /translation query/i });
+    const query = screen.getByRole("textbox", { name: /text to translate/i });
     await waitFor(() => user.type(query, "Random query"));
 
     await waitFor(() => expect(routerMock.push).not.toHaveBeenCalled());
@@ -133,7 +133,7 @@ it("switches languages & translations", async () => {
 
     expect(screen.getByRole("combobox", { name: /source language/i })).toHaveValue(initialMock.target);
     expect(screen.getByRole("combobox", { name: /target language/i })).toHaveValue(initialMock.source);
-    expect(screen.getByRole("textbox", { name: /translation query/i })).toHaveValue(translationMock);
+    expect(screen.getByRole("textbox", { name: /text to translate/i })).toHaveValue(translationMock);
     expect(screen.getByRole("textbox", { name: /translation result/i })).toHaveValue(initialMock.query);
 
     await waitFor(() => expect(routerMock.push).toHaveBeenCalledTimes(1));
@@ -149,7 +149,7 @@ it("switches auto with detected language", async () => {
 
     expect(screen.getByRole("combobox", { name: /source language/i })).toHaveValue(initialAutoMock.target);
     expect(screen.getByRole("combobox", { name: /target language/i })).toHaveValue(fullInfoMock.detectedSource);
-    expect(screen.getByRole("textbox", { name: /translation query/i })).toHaveValue(translationMock);
+    expect(screen.getByRole("textbox", { name: /text to translate/i })).toHaveValue(translationMock);
     expect(screen.getByRole("textbox", { name: /translation result/i })).toHaveValue(initialAutoMock.query);
 });
 
@@ -158,7 +158,7 @@ it("corrently shows query & translation pronunciations", async () => {
 
     expect(screen.getByRole("combobox", { name: /source language/i })).toHaveValue(initialMock.source);
     expect(screen.getByRole("combobox", { name: /target language/i })).toHaveValue(initialMock.target);
-    expect(screen.getByRole("textbox", { name: /translation query/i })).toHaveValue(initialMock.query);
+    expect(screen.getByRole("textbox", { name: /text to translate/i })).toHaveValue(initialMock.query);
     expect(screen.getByRole("textbox", { name: /translation result/i })).toHaveValue(translationMock);
 
     expect(screen.getByText(pronunciationInfoMock.pronunciation.query!)).toBeVisible();
@@ -172,7 +172,7 @@ it("translates & loads initials correctly", async () => {
     expect(source).toHaveValue(initialMock.source);
     const target = screen.getByRole("combobox", { name: /target language/i });
     expect(target).toHaveValue(initialMock.target);
-    const query = screen.getByRole("textbox", { name: /translation query/i });
+    const query = screen.getByRole("textbox", { name: /text to translate/i });
     expect(query).toHaveValue(initialMock.query);
     const translation = screen.getByRole("textbox", { name: /translation result/i });
     expect(translation).toHaveValue(translationMock);
@@ -247,7 +247,7 @@ it("allows more than 20000 characters by default", async () => {
     global.fetch = fetchMock as unknown as typeof fetch;
     try {
         render(<Page type={ResponseType.HOME} local />);
-        const input = await screen.findByLabelText("Translation query");
+        const input = await screen.findByLabelText("Text to translate");
         const button = screen.getByRole("button", { name: "Translate" });
         fireEvent.change(input, { target: { value: "a".repeat(20000) } });
         expect(button).toBeEnabled();
@@ -335,7 +335,7 @@ it("offers the voice model, one translation engine and separate audio import wit
     try {
         render(<Page type={ResponseType.HOME} local />);
         await user.click(await screen.findByText("Transcribe audio"));
-        expect(screen.getByRole("combobox", { name: "Voice model" })).toBeVisible();
+        expect(screen.getByRole("combobox", { name: "Transcription model" })).toBeVisible();
         expect(screen.getByRole("combobox", { name: "Engine" })).toBeVisible();
         expect(screen.getByLabelText("Audio file")).toBeEnabled();
         expect(screen.queryByRole("button", { name: "Enregistrer ou ouvrir un audio" })).toBeNull();
@@ -373,7 +373,7 @@ it("filters all modes and requires explicit selection of Google without sending 
         act(() => { window.dispatchEvent(new Event("lingva-engines")); });
         await waitFor(() => expect(screen.queryByText("Translate files")).toBeNull());
         expect(screen.queryByText("Translate files")).toBeNull();
-        expect(screen.getByLabelText("Translation query")).toBeVisible();
+        expect(screen.getByLabelText("Text to translate")).toBeVisible();
         expect(fetchMock).not.toHaveBeenCalledWith("/api/text", expect.anything());
     } finally { global.fetch = previous; }
 });
