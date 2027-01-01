@@ -91,7 +91,7 @@ export default function LocalDocument({ revision = 0, engine, source, target }: 
                 const input = event.target.files?.[0];
                 run("Lecture", signal => select(input, signal), false);
             }} />
-        {(file || text) && <Button isDisabled={!!busy} onClick={() => {
+        {(file || text) && <Button whiteSpace="normal" h="auto" minH={10} py={2} overflowWrap="anywhere" isDisabled={!!busy} onClick={() => {
             if (fileInput.current) fileInput.current.value = "";
             void run("Fermer", signal => select(undefined, signal), false);
         }}>{t("Fermer le document et effacer la traduction")}</Button>}
