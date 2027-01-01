@@ -35,7 +35,7 @@ export default function ControlHints() {
         const bubble = document.createElement("div");
         bubble.id = "lingva-control-hint";
         bubble.setAttribute("role", "tooltip");
-        bubble.style.cssText = "position:fixed;z-index:2147483646;pointer-events:none;max-width:min(22rem,90vw);padding:8px 12px;border-radius:6px;background:#17202c;color:white;font:14px/1.45 system-ui;box-shadow:0 2px 12px #0005;border:1px solid #718096;overflow-wrap:anywhere";
+        bubble.style.cssText = "position:fixed;z-index:2147483646;pointer-events:none;width:max-content;max-width:min(22rem,90vw);padding:8px 12px;border-radius:6px;background:#17202c;color:white;font:14px/1.45 system-ui;box-shadow:0 2px 12px #0005;border:1px solid #718096;overflow-wrap:anywhere";
         let target: HTMLElement | null = null;
         let timer: ReturnType<typeof setTimeout>;
         function hide() {
@@ -80,12 +80,14 @@ export default function ControlHints() {
             if (target && (!(event.relatedTarget instanceof Node) || !target.contains(event.relatedTarget))) hide();
         }
         const events = ["focusout", "pointerdown", "keydown", "scroll"];
+        window.addEventListener("resize", hide);
         events.forEach(name => document.addEventListener(name, hide, true));
         document.addEventListener("pointerover", show);
         document.addEventListener("pointerout", leave);
         document.addEventListener("focusin", show);
         return () => {
             hide();
+            window.removeEventListener("resize", hide);
             events.forEach(name => document.removeEventListener(name, hide, true));
             document.removeEventListener("pointerover", show);
             document.removeEventListener("pointerout", leave);
