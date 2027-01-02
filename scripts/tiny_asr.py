@@ -1,4 +1,4 @@
-"""Single-worker binding for TinyASR C API v10, local packs only."""
+"""Single-worker binding for TinyASR C API v11, local packs only."""
 import ctypes as c
 import gzip
 import json
@@ -18,7 +18,7 @@ class TinyASR:
             fn.argtypes, fn.restype = args, result
 
         bind("tinyasr_version", I)
-        if lib.tinyasr_version() != 10:
+        if lib.tinyasr_version() != 11:
             raise ValueError("Incompatible TinyASR library")
         bind("tinylid_load", P, S, N)
         bind("tinylid_set_vad", c.c_int, P, S, N)
@@ -31,7 +31,8 @@ class TinyASR:
         bind("tinyasr_file_finish", None, P)
         bind("tinyasr_file_next", S, P)
         bind("tinyasr_file_free", None, P)
-        self.packs = {lang: path for path in sorted(self.root.glob("*.tzf.gz"))
+        # Load multilingual entries first so dedicated models take priority.
+        self.packs = {lang: path for path in sorted(self.root.glob("*.tzf.gz"), key=lambda p: -p.name.count("-"))
                       for lang in path.name.split(".")[0].split("-")}
         self.vad = gzip.decompress((self.root / "silero_vad.onnx.gz").read_bytes())
         lid = gzip.decompress((self.root / "tinylid.bin.gz").read_bytes())

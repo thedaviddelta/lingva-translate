@@ -89,6 +89,8 @@ it("keeps credentials on toggle and protects the last active engine", async () =
     expect((await toggle("books", false)).json.mock.calls[0][0].books).toBe(false);
     expect((await toggle("constructor", true)).status).toHaveBeenCalledWith(400);
     const flags = (await request({ action: "switches" })).json.mock.calls[0][0];
-    expect(flags).toMatchObject({ books: false, files: true, audio: true, custom: true });
+    expect(flags).toMatchObject({ books: false, files: false, audio: true, custom: true });
+    expect((await toggle("files", true)).json.mock.calls[0][0]).toMatchObject({ files: true, books: true });
+    expect((await toggle("files", false)).json.mock.calls[0][0]).toMatchObject({ files: false, books: false });
     expect(JSON.stringify(flags)).not.toContain(profile.key);
 });
