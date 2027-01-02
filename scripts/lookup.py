@@ -88,9 +88,18 @@ def rank(item, term, context, other, lang):
     if lang == "de" and key(term) in ("mein", "dein", "sein", "ihr", "unser", "euer"):
         if re.search(r"\b" + re.escape(term) + r"\s+[A-ZÄÖÜ]", context) and item["pos"] in ("pron", "det"):
             score += 12
+    # Prefer the usage illustrated by the words immediately around the selection.
+    def phrases(text):
+        tokens = re.findall(r"\w+", key(text))
+        return {(a, b) for a, b in zip(tokens, tokens[1:]) if key(term) in (a, b)}
+    adjacent = phrases(context)
+    def usage(sense):
+        return bool(adjacent and any(adjacent & phrases(ex) for ex in sense["examples"]))
     def relevance(sense):
         return len(nearby & words(" ".join(sense["glosses"] + sense["examples"] + sense["synonyms"])))
-    item["senses"].sort(key=relevance, reverse=True)
+    item["senses"].sort(key=lambda s: (usage(s), relevance(s)), reverse=True)
+    if usage(item["senses"][0]):
+        score += 9
     score += min(4, relevance(item["senses"][0]))
     other_text = key(other)
     def match(tr):
@@ -137,11 +146,20 @@ def lookup(root, request):
                 continue
             items.sort(key=lambda i: rank(i, term, request["context"], request["other"], lang)
                        if i["senses"] else 0, reverse=True)
-            item = items[0]
-            senses = [{"glosses": s["glosses"]} for s in item["senses"][:1]]
-            entry = {"word": item["word"], "pos": item["pos"], "senses": senses,
-                     "translations": [{"word": w} for w in dict.fromkeys(t["word"] for t in item["translations"])][:6]}
-            return dict(term=term, entries=[entry], edition=EDITIONS[lang])
+            # Keep source-language senses separate from reverse translations.
+            results = []
+            for item in items:
+                if item["word"] != items[0]["word"]:
+                    continue
+                results.append(dict(
+                    word=item["word"], pos=item["pos"], ipa=list(dict.fromkeys(item.get("ipa", [])))[:2],
+                    synonyms=item.get("synonyms", [])[:6],
+                    senses=[dict(glosses=s["glosses"], examples=s["examples"][:1],
+                                 synonyms=s["synonyms"][:6]) for s in item["senses"][:3]],
+                    translations=[{"word": w} for w in dict.fromkeys(t["word"] for t in item["translations"])][:6]))
+                if len(results) == 4:
+                    break
+            return dict(term=term, entries=results, edition=EDITIONS[lang])
     return None
 
 

@@ -58,6 +58,32 @@ class Dictionary(unittest.TestCase):
             hits = lookup.candidates(None, "친구입니다", "ko")
             self.assertEqual(hits[0]["word"], "친구")
 
+    def test_definitions_survive_reverse_translations(self):
+        with sqlite3.connect(self.root / "fr.sqlite3") as db:
+            lexicon.build(db, "fr", [json.dumps(dict(
+                lang_code="fr", word="ami", pos="noun", sounds=[dict(ipa="/ami/")],
+                senses=[dict(glosses=["Personne proche."], examples=[dict(text="Mon ami.")],
+                             synonyms=[dict(word="copain")]), dict(glosses=["Allié."])]))])
+        db.close()
+        hit = self.find("ami", "fr", "de")["entries"][0]
+        self.assertEqual(hit["translations"], [{"word": "Freund"}])
+        self.assertEqual(hit["ipa"], ["/ami/"])
+        self.assertEqual(hit["senses"][0]["examples"], ["Mon ami."])
+        self.assertEqual(hit["senses"][0]["synonyms"], ["copain"])
+        self.assertEqual(hit["senses"][1]["glosses"], ["Allié."])
+
+    def test_english_example_matches_adjacent_words(self):
+        with sqlite3.connect(self.root / "en.sqlite3") as db:
+            lexicon.build(db, "en", [json.dumps(dict(
+                lang_code="en", word="okay", pos=pos,
+                senses=[dict(glosses=[gloss], examples=[dict(text=example)])]))
+                for pos, gloss, example in [("noun", "Approval", "Get the okay."),
+                                            ("adj", "Fine", "Are you okay?")]])
+        db.close()
+        hit = lookup.lookup(self.root, dict(terms=["okay"], source="en", target="fr",
+                                            context="hey, you okay, cousin?", other=""))
+        self.assertEqual([e["pos"] for e in hit["entries"]], ["adj", "noun"])
+
     def test_missing(self):
         self.assertIsNone(self.find("inconnu"))
         self.assertIsNone(self.find("ami", "../../", "xx"))
