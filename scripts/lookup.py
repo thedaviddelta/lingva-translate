@@ -31,6 +31,28 @@ def entries(db, term):
         "SELECT payload FROM entries WHERE word=? LIMIT 20", (key(term),))]
 
 
+def chinese_entries(db, items):
+    """Follow one explicit Wiktionary spelling redirect, keeping the clicked spelling."""
+    result = []
+    for item in items:
+        gloss = item["senses"][0]["glosses"][0]
+        redirect = re.search(r"(?:請見|请见)「([^（」\n]{1,100})", gloss)
+        if redirect and item.get("word") and ("發音和釋義" in gloss or "发音和释义" in gloss):
+            variants = entries(db, redirect[1].strip())
+            if variants:
+                for variant in variants:
+                    variant["word"] = item["word"]
+                variants[0]["translations"].extend(item["translations"])
+                result.extend(variants)
+                continue
+        result.append(item)
+    for item in result:
+        for sense in item["senses"]:
+            for field in ("glosses", "examples"):
+                sense[field] = [re.sub(r"__[A-Z_]+__", "", text).strip() for text in sense[field]]
+    return result
+
+
 def candidates(db, term, lang):
     direct = entries(db, term)
     roots = [word for item in direct for word in item.get("lemmas", [])]
@@ -119,6 +141,8 @@ def lookup(root, request):
         inverse = connect(stack, root, target)
         for term in request["terms"]:
             items = candidates(db, term, lang)
+            if lang == "zh":
+                items = chinese_entries(db, items)
             for item in items:
                 item.setdefault("word", term)
                 item["translations"] = [t for t in item["translations"] if t["code"] == target]
@@ -144,6 +168,13 @@ def lookup(root, request):
                     group["translations"].append(dict(word=word, code=target, sense=""))
             if not items:
                 continue
+            # Correct the Korean edition's Italian typo for water, including inflected forms.
+            if lang == "ko" and target == "it":
+                for item in items:
+                    if item["word"] == "물" and item["pos"] == "noun":
+                        for translation in item["translations"]:
+                            if translation["word"] == "aqua":
+                                translation["word"] = "acqua"
             items.sort(key=lambda i: rank(i, term, request["context"], request["other"], lang)
                        if i["senses"] else 0, reverse=True)
             # Keep source-language senses separate from reverse translations.

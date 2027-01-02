@@ -72,7 +72,7 @@ export default function LexicalPanel({ source, target, query, translation, speec
         <Stack direction={["column", "column", "row"]} spacing={5}>
             <Stack lang={from} flex={2} minW={0} spacing={3}>
                 {definitions.length ? definitions.map((e, i) => <Box key={i}>
-                    <Text fontWeight="semibold" color={ink}>{parts[e.pos] ? local(parts[e.pos]) : e.pos}</Text>
+                    <Text fontWeight="semibold" color={ink}>{parts[e.pos] ? local(parts[e.pos]) : local("Definitions")}</Text>
                     {e.senses.map((sense, j) => <Box key={j} mt={1}>
                         <Text>{e.senses.length > 1 && (j + 1) + ". "}{sense.glosses.join(" · ")}</Text>
                         {sense.examples.map(example => <Text key={example} fontStyle="italic" fontSize="sm" opacity={0.85}>{example}</Text>)}

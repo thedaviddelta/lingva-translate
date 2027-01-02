@@ -84,6 +84,36 @@ class Dictionary(unittest.TestCase):
                                             context="hey, you okay, cousin?", other=""))
         self.assertEqual([e["pos"] for e in hit["entries"]], ["adj", "noun"])
 
+    def test_chinese_redirect_preserves_clicked_spelling_and_translations(self):
+        rows = [
+            dict(word="猫", senses=[dict(glosses=["__NOTITLECONVERT__ 關於「猫」的發音和釋義，請見「貓（家貓）」。"])],
+                 translations=[dict(lang_code="fr", word="chat")]),
+            dict(word="貓", senses=[dict(glosses=["貓科動物"])], sounds=[dict(ipa="/mɑʊ/")]),
+            dict(word="水", senses=[dict(glosses=["__NOTITLECONVERT__ 液體"])])]
+        db = sqlite3.connect(self.root / "zh.sqlite3")
+        try:
+            lexicon.build(db, "zh", [json.dumps(dict(**row, lang_code="zh", pos="unknown")) for row in rows])
+        finally:
+            db.close()
+        cat = self.find("猫", "zh")["entries"][0]
+        self.assertEqual(cat["word"], "猫")
+        self.assertEqual(cat["ipa"], ["/mɑʊ/"])
+        self.assertEqual(cat["senses"][0]["glosses"], ["貓科動物"])
+        self.assertEqual(cat["translations"], [{"word": "chat"}])
+        self.assertEqual(self.find("水", "zh")["entries"][0]["senses"][0]["glosses"], ["液體"])
+
+    def test_korean_water_italian_spelling_only(self):
+        db = sqlite3.connect(self.root / "ko.sqlite3")
+        try:
+            lexicon.build(db, "ko", [json.dumps(dict(word="물", lang_code="ko", pos="noun",
+                senses=[dict(glosses=["액체"])], translations=[dict(lang_code=lang, word="aqua")
+                                                          for lang in ("it", "la")]))])
+        finally:
+            db.close()
+        for lang, expected in [("it", "acqua"), ("la", "aqua")]:
+            hit = self.find("물", "ko", lang)["entries"][0]
+            self.assertEqual(hit["translations"], [{"word": expected}])
+
     def test_missing(self):
         self.assertIsNone(self.find("inconnu"))
         self.assertIsNone(self.find("ami", "../../", "xx"))
