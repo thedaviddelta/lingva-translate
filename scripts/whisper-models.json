@@ -1,0 +1,64 @@
+{
+  "turbo": {
+    "url": "https://huggingface.co/mobiuslabsgmbh/faster-whisper-large-v3-turbo/resolve/0a363e9161cbc7ed1431c9597a8ceaf0c4f78fcf/",
+    "files": {
+      "config.json": [
+        2263,
+        "b0253ea6c0d3bea6b1e19e91a02acfd3b53f4467362efcb5a3e6b16c9b3a9b7e"
+      ],
+      "model.bin": [
+        1617884929,
+        "e76620f83d5f5b69efd3d87e3dc180c1bd21df9fbebacfd4335e5e1efcc018da"
+      ],
+      "preprocessor_config.json": [
+        340,
+        "7ccc62c6f2765af1f3b46c00c9b5894426835a05021c8b9c01eecb6dfb542711"
+      ],
+      "tokenizer.json": [
+        2710337,
+        "297b13372ac43916285644fb9687add3cc62ee2a1adb60da3dc25cc94c1871fd"
+      ],
+      "vocabulary.json": [
+        1068114,
+        "c69260f2ab26d659b7c398f9a2b2b48ed0df16c3b47d7326782fd9cba71690c1"
+      ]
+    }
+  },
+  "tinyasr": {
+    "url": "https://raw.githubusercontent.com/dkaraush/tinyasr/1aeee83863b9fd795a8b994965d379735dfdab67/models/",
+    "files": {
+      "en.tzf.gz": [
+        35370459,
+        "90099a89382206519d84202a902d818cac6779187932e2b1f4571c48ba314574"
+      ],
+      "en-es-it-pt.tzf.gz": [
+        32201841,
+        "7f2dcfcf16abd076769291aff538afa48ae08697c1ec69b90c7b9896f28b2e20"
+      ],
+      "fr-de.tzf.gz": [
+        32274593,
+        "bad824503ae2250abab9004e36e863746e540209e01200a2294314e185a6b226"
+      ],
+      "ja.tzf.gz": [
+        38764152,
+        "a45ae9ceefd835f445129186d305162ee40a2c7603b2c8bd762e4a51cbb303d7"
+      ],
+      "ko.tzf.gz": [
+        37771646,
+        "90628502ceb88b0d06f7d47a0d01f2a2c5be7ff5df940050c8a58837396a24f0"
+      ],
+      "silero_vad.onnx.gz": [
+        1936861,
+        "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13"
+      ],
+      "tinylid.bin.gz": [
+        3878012,
+        "3c5a84e8ef21c8245f07a9fe1f3ea2c0bf1366b2a2db7ecc26668d491ecf8e79"
+      ],
+      "zh.tzf.gz": [
+        37248441,
+        "5c381dab6ed388ac485c957835e3fe0d67edaebf00c98163b0666dabab478eea"
+      ]
+    }
+  }
+}

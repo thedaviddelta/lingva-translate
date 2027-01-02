@@ -1,0 +1,23 @@
+services:
+  lingva:
+    container_name: lingva
+    image: lingva-dev:local
+    build:
+      context: .
+      dockerfile: Dockerfile.local
+    restart: unless-stopped
+    environment:
+      LINGVA_TRANSLATION_PROVIDER: "${LINGVA_TRANSLATION_PROVIDER:-google-scraper}"
+      LINGVA_ENABLE_GOOGLE_SCRAPER: "${LINGVA_ENABLE_GOOGLE_SCRAPER:-1}"
+      LINGVA_LIBRETRANSLATE_URL: "${LINGVA_LIBRETRANSLATE_URL:-}"
+      site_domain: ""
+      force_default_theme: ""
+      default_source_lang: auto
+      default_target_lang: fr
+      LINGVA_ADMIN_TOKEN: "${LINGVA_ADMIN_TOKEN:-}"
+    ports:
+      - "3000:3000"
+    volumes:
+      - data:/home/libretranslate/.local
+volumes:
+  data:

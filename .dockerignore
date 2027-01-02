@@ -58,3 +58,9 @@ Dockerfile
 
 # instance list
 instances.json
+
+.env
+.env.*
+
+*.tsbuildinfo
+__pycache__

@@ -1,0 +1,12 @@
+services:
+  lingva:
+    image: lingva-dev:amd
+    build:
+      context: .
+      dockerfile: Dockerfile.local
+      target: amd
+    volumes:
+      - /opt/rocm:/opt/rocm:ro
+    devices:
+      - /dev/kfd:/dev/kfd
+      - /dev/dri:/dev/dri

@@ -1,3 +1,6 @@
+import { useVoiceRevision } from "./useVoiceRevision";
+import { fullSpeech, asWav, progressiveSpeech } from "@utils/voice";
+import { download } from "@hooks/useFileJob";
 import { useState, useEffect, useRef } from "react";
 
 declare global {
@@ -6,55 +9,84 @@ declare global {
     }
 }
 
-const useAudioFromBuffer = (bufferArray?: number[]) => {
-    const audioCtxRef = useRef<AudioContext | null>(null);
-    const [audioSource, setAudioSource] = useState<AudioBufferSourceNode | null>(null);
-    const [audioBuffer, setAudioBuffer] = useState<AudioBuffer | null>(null);
-
+const useAudioFromBuffer = (bufferArray?: number[], lang?: string, value = "") => {
+    const revision = useVoiceRevision(lang);
+    const player = useRef<HTMLAudioElement>();
+    const clip = useRef<Blob>();
+    const request = useRef<AbortController>();
+    const [state, setState] = useState<"idle" | "loading" | "playing" | "failed">("idle");
+    const [rate, setRate] = useState(1);
     useEffect(() => {
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (!AudioCtx)
-            return;
-        audioCtxRef.current = new AudioCtx();
+        setState("idle");
         return () => {
-            audioCtxRef.current?.close();
-        }
-    }, []);
-
-    useEffect(() => {
-        if (!bufferArray)
-            return setAudioBuffer(null);
-
-        audioCtxRef.current?.decodeAudioData(
-            new Uint8Array(bufferArray).buffer
-        ).then(setAudioBuffer);
-    }, [bufferArray]);
-
-    const onAudioClick = () => {
-        if (!audioCtxRef.current)
-            return;
-
-        if (!audioSource) {
-            const source = audioCtxRef.current.createBufferSource();
-            source.buffer = audioBuffer;
-            source.connect(audioCtxRef.current.destination);
-            source.start();
-            source.onended = () => {
-                setAudioSource(null);
+            request.current?.abort();
+            if (player.current) {
+                player.current.onended = null;
+                player.current.pause();
+                URL.revokeObjectURL(player.current.src);
+                player.current = undefined;
             }
-            setAudioSource(source);
+            clip.current = undefined;
+        };
+    }, [bufferArray, lang, value, revision]);
+
+    async function playOrSave(format?: "mp3" | "wav") {
+        if (state === "loading" || state === "playing") {
+            request.current?.abort();
+            player.current?.pause();
+            if (player.current) URL.revokeObjectURL(player.current.src);
+            player.current = undefined;
+            setState("idle");
             return;
         }
-        audioSource.stop();
-        audioSource.disconnect(audioCtxRef.current.destination);
-        setAudioSource(null);
-    };
+        const controller = new AbortController();
+        request.current = controller;
+        const { signal } = controller;
+        setState("loading");
+        try {
+            if (!format && !bufferArray?.length && !clip.current) {
+                clip.current = await progressiveSpeech(value, lang!, signal, audio => {
+                    player.current = audio;
+                    audio.playbackRate = rate;
+                    setState("playing");
+                });
+                player.current = undefined;
+                if (!signal.aborted) setState("idle");
+                return;
+            }
+            const blob = clip.current || (bufferArray?.length ?
+                new Blob([new Uint8Array(bufferArray)], { type: "audio/mpeg" }) :
+                await fullSpeech(value, lang!, signal));
+            signal.throwIfAborted();
+            clip.current = blob;
+            if (format) {
+                const file = format === "wav" ? await asWav(blob) : blob;
+                signal.throwIfAborted();
+                download("lingva-" + (lang || "audio") + "." + format, file);
+                setState("idle");
+                return;
+            }
+            const audio = player.current ||= new Audio(URL.createObjectURL(blob));
+            audio.playbackRate = rate;
+            audio.currentTime = 0;
+            audio.onended = () => setState("idle");
+            await audio.play();
+            if (!signal.aborted) setState("playing");
+        } catch {
+            if (!signal.aborted) setState("failed");
+        }
+    }
 
     return {
-        audioExists: !!audioBuffer,
-        isAudioPlaying: !!audioSource,
-        onAudioClick
+        audioExists: !!bufferArray?.length || !!(lang && value.trim()),
+        isAudioPlaying: state === "playing" || state === "loading",
+        failed: state === "failed", rate,
+        setRate: (speed: number) => {
+            if (player.current) player.current.playbackRate = speed;
+            setRate(speed);
+        },
+        playOrSave
     };
-}
+};
 
 export default useAudioFromBuffer;

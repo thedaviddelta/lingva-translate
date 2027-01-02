@@ -1,0 +1,28 @@
+{
+  "url": "https://raw.githubusercontent.com/dkaraush/tinyasr/1aeee83863b9fd795a8b994965d379735dfdab67/",
+  "files": {
+    "Cargo.toml": "fa18b63fbaf5256ecf90731219f7173fb9e606d8be2378cf540dcbb2c816e10d",
+    "LICENSE": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+    "src/compat.rs": "614383a0ce7af31c866327faba418dab9911cd3c3124088af0a0e08b625fc3f0",
+    "src/context.rs": "f3258a71a6ff334e2a410e6c6a982a12852837f16f2566725172d50b50765f7f",
+    "src/fbank.rs": "d8f155e6cfaebef3346a7956c4c38285802f210c4845c120d598654358dd41c9",
+    "src/ffi.rs": "dfd9a87ddb5bc3ed4e5db9b9ef37ed841bf08f2de1808f063e5dea7fd7477067",
+    "src/file.rs": "422bdcab285b4738eb33a0952c908a4d5883f4566cd348d56382f60382bd8656",
+    "src/kernels.rs": "342123f85f363931bac22e608171282e3bcf1d4150defcd1ef20b48b2563737d",
+    "src/lib.rs": "3a78491e2521ce2d854dec021c1eafa34130ad6238beda9215c145071e8ebe9e",
+    "src/lid/ffi.rs": "7ce83a520a4550e2da4ac9d5fd77e745929702caa91ab0edf2b6092551459a97",
+    "src/lid/gemm.rs": "96caced11bfc060be46114b151ea1289dd1b60891a49ff1754cfcb9ff3d8ccfa",
+    "src/lid/mod.rs": "3456a92784d19fdcefabe0f9833978be8f48243565eb46190720ca6ac608360a",
+    "src/model.rs": "807032644d0a60f98c375a4ea65107f13bdaf9985a68b7b0145f5a13323105a2",
+    "src/no_std_runtime.rs": "33009222938f7172063f71c39ee6827112b08f41ca6ffc5d94676c7a70f597e7",
+    "src/onnx.rs": "0317d82b2f81170f25415414efe17d28d341ffe9150f78d665255a1a03ee0245",
+    "src/par.rs": "2023ee2d3a4afb4f3481b08b1a9081d57afd220254a9aa619304570c72892a0b",
+    "src/pool.rs": "9d4519d57b8d08dfcca6f54c05cb25c200ad59b3e8a228733bffa9c4e9926e24",
+    "src/session.rs": "12384b8ec7ce24e7c83dd7f6ce3b9843c75fd8d5d14d11096e2bf9bc0c2e5fb3",
+    "src/text.rs": "6917f5bb79fa938dc76a77340a9c42ab255b4257ccecf680416e90cf9b8f7282",
+    "src/tinypar.rs": "155d9fe9904364017e8a04ef6c64eabff1caef1072fb598a83f0ae6825f4d656",
+    "src/tpnc.rs": "2a49fb15b400f76ce7e905cbe054c7eb939c51244e7f64a82b59d4195142d386",
+    "src/vad.rs": "fee9862bb2122e0bfae74f2b34f507c435fcca58bce954a7d2365c048e89f5d2",
+    "src/zapformer.rs": "0da55bf38e6eaf877db31aff59a004d3d7e5c027b1db3f9e5b370f6f297b3119"
+  }
+}

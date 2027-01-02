@@ -239,3 +239,12 @@ This project follows the [all-contributors](https://github.com/all-contributors/
 
 Copyright © 2021 [thedaviddelta](https://github.com/thedaviddelta) & contributors.  
 This project is [GNU AGPLv3](./LICENSE) licensed.
+
+
+## Optional self-hosted workspace
+
+See [local deployment](docs/local-text.md) for the separate LibreTranslate image.
+
+## Local speech and files
+
+Choose one TXT, DOCX, SRT, VTT or EPUB file, then start translation. Audio files wait for transcription. Select Whisper Large v3 Turbo or TinyASR on the server and install the required language packs in settings. Piper supports progressive playback with a female and a male voice for each of the nine interface languages. Local NLLB translation uses the 3.3B model.
