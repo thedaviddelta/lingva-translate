@@ -1,19 +1,26 @@
-import { useCallback, useEffect, useReducer } from "react";
+import { useUI } from "../locales";
+import { textLimit, requestTooLarge, requestSizeError, REQUEST_BYTES } from "@utils/limits";
+import { Button, Wrap, Text } from "@chakra-ui/react";
+import { FaRegFileAlt, FaMicrophone } from "react-icons/fa";
+import LocalDocument from "@components/LocalDocument";
+import { useRef, useState, useCallback, useEffect, useReducer } from "react";
 import { GetStaticPaths, GetStaticProps, NextPage } from "next";
 import { useRouter } from "next/router";
 import dynamic from "next/dynamic";
 import {
-    getTranslationInfo,
-    getTranslationText,
-    getAudio,
+    getAvailableLanguages,
+    AvailableLanguages,
+    TranslationProviderError,
     languageList,
     LanguageType,
     replaceExceptedCode,
     isValidCode,
     TranslationInfo,
     LangCode
-} from "lingva-scraper";
-import { HStack, IconButton, Stack, VStack } from "@chakra-ui/react";
+} from "lingva-local";
+import { getEnrichedTranslation, getPronunciationAudio } from "@utils/translationServer";
+import DictionaryDetails from "@components/DictionaryDetails";
+import { Box, Tooltip, HStack, IconButton, Stack, VStack } from "@chakra-ui/react";
 import { FaExchangeAlt } from "react-icons/fa";
 import { HiTranslate } from "react-icons/hi";
 import { useHotkeys } from "react-hotkeys-hook";
@@ -31,7 +38,7 @@ export enum ResponseType {
     HOME
 }
 
-type Props = {
+type Props = ({
     type: ResponseType.SUCCESS,
     translation: string,
     info: TranslationInfo | null,
@@ -53,16 +60,39 @@ type Props = {
         query: string
     }
 } | {
-    type: ResponseType.HOME
-};
+    type: ResponseType.HOME,
+    local?: boolean
+}) & { availableLanguages?: AvailableLanguages };
 
 const Page: NextPage<Props> = (props) => {
+    const { t, error: translateError } = useUI();
     const [
         { source, target, query, delayedQuery, translation, isLoading, pronunciation, audio },
         dispatch
     ] = useReducer(langReducer, initialState);
 
+    const engine: string = "libretranslate";
+    const [mode, setMode] = useState(0);
+    const [documentEngine, setDocumentEngine] = useState<string>();
+    const [documentLanguages, documentDispatch] = useReducer(langReducer, initialState);
+    const fileMode = mode === 1;
+    const fileLanguages = documentLanguages;
+    const fileDispatch = documentDispatch;
+    function openMode(index: number) {
+        if ((index === 1 && documentEngine === undefined)) {
+            const setInitialEngine = setDocumentEngine;
+            const init = documentDispatch;
+            setInitialEngine(engine);
+            init({ type: Actions.SET_ALL, payload: { state: { ...initialState, source, target, isLoading: false } } });
+        }
+        setMode(index);
+    }
+    const google = false;
+    const lastRequest = useRef<{ query: string, pair: string }>();
+    const [localInfo, setLocalInfo] = useState<TranslationInfo | null>(null);
+    const [message, setMessage] = useState("");
     const router = useRouter();
+    const availableLanguages = props.availableLanguages ?? languageList;
 
     const setField = useCallback(<T extends keyof State,>(key: T, value: State[T]) => (
         dispatch({ type: Actions.SET_FIELD, payload: { key, value }})
@@ -85,21 +115,62 @@ const Page: NextPage<Props> = (props) => {
         dispatch({ type: Actions.SWITCH_LANGS, payload: { detectedSource } })
     ), []);
 
-    const changeRoute = useCallback((customQuery: string) => {
-        if (isLoading || router.isFallback)
+    const changeRoute = useCallback(async (customQuery: string, automatic = false) => {
+        if (mode !== 0 || isLoading || router.isFallback)
             return;
+        if (props.type === ResponseType.HOME && props.local && customQuery.length > textLimit(engine)) return;
         if (!customQuery || customQuery === initialState.query)
             return;
         if (props.type === ResponseType.SUCCESS && customQuery === props.initial.query
          && source === props.initial.source && target === props.initial.target)
             return;
 
-        localSetItem(LanguageType.SOURCE, source);
-        localSetItem(LanguageType.TARGET, target);
+        {
+            localSetItem(LanguageType.SOURCE, source);
+            localSetItem(LanguageType.TARGET, target);
+        }
 
+        if (props.type === ResponseType.HOME && props.local) {
+            const pair = JSON.stringify([engine, source, target]);
+            if (automatic && lastRequest.current?.query === customQuery && lastRequest.current.pair === pair) return;
+            lastRequest.current = { query: customQuery, pair };
+            const key = customQuery.length > REQUEST_BYTES ? "" :
+                JSON.stringify({ source, target, query: customQuery });
+            if (!key || requestTooLarge(key)) {
+                setMessage(requestSizeError);
+                setField("translation", "");
+                setLocalInfo(null);
+                setField("audio", {});
+                setField("pronunciation", {});
+                return;
+            }
+            setField("isLoading", true);
+            setMessage("");
+            setLocalInfo(null);
+            setField("translation", "");
+            setField("audio", {});
+            setField("pronunciation", {});
+            try {
+                const response = await fetch("/api/text", {
+                    method: "POST", cache: "no-store", headers: { "Content-Type": "application/json" }, body: key
+                });
+                if (response.status === 413) throw new Error(requestSizeError);
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.error);
+                setLocalInfo(data.info);
+                setField("translation", data.translation);
+                setField("audio", data.audio);
+                setField("pronunciation", data.info?.pronunciation || {});
+            } catch (error) {
+                setMessage(error instanceof Error ? error.message : t("Traduction impossible."));
+            } finally {
+                setField("isLoading", false);
+            }
+            return;
+        }
         setField("isLoading", true);
         router.push(`/${source}/${target}/${encodeURIComponent(customQuery)}`);
-    }, [isLoading, source, target, props, router, setField]);
+    }, [engine, mode, isLoading, source, target, props, router, setField, t]);
 
     useEffect(() => {
         if (router.isFallback)
@@ -111,12 +182,12 @@ const Page: NextPage<Props> = (props) => {
 
             return setAllFields({
                 ...initialState,
-                source: isValidCode(localSource, LanguageType.SOURCE)
+                source: isValidCode(localSource, LanguageType.SOURCE) && !!availableLanguages.source[localSource]
                     ? localSource
-                    : initialState.source,
-                target: isValidCode(localTarget, LanguageType.TARGET)
+                    : availableLanguages.source[initialState.source] ? initialState.source : "auto",
+                target: isValidCode(localTarget, LanguageType.TARGET) && !!availableLanguages.target[localTarget]
                     ? localTarget
-                    : initialState.target,
+                    : availableLanguages.target[initialState.target] ? initialState.target : Object.keys(availableLanguages.target)[0] as LangCode<"target">,
                 isLoading: false
             });
         }
@@ -140,7 +211,7 @@ const Page: NextPage<Props> = (props) => {
                 translation: props.audio.translation ?? undefined
             }
         });
-    }, [props, router, setAllFields]);
+    }, [props, router, setAllFields, availableLanguages]);
 
     useEffect(() => {
         const timeoutId = setTimeout(() => setField("delayedQuery", query), 1000);
@@ -164,18 +235,20 @@ const Page: NextPage<Props> = (props) => {
 
     useToastOnLoad({
         status: "error",
-        title: "Unexpected error",
-        description: props.type === ResponseType.ERROR ? props.errorMsg : undefined,
+        title: t("Unexpected error"),
+        description: props.type === ResponseType.ERROR ? translateError(props.errorMsg) : undefined,
         updateDeps: props.type === ResponseType.ERROR ? props.initial : undefined
     });
 
-    const detectedSource = props.type === ResponseType.SUCCESS ? props.info?.detectedSource : undefined;
+    const details = props.type === ResponseType.SUCCESS ? props.info : localInfo;
+    const detectedSource = details?.detectedSource;
 
     const canSwitch = !isLoading && (source !== "auto" || !!detectedSource);
 
     useHotkeys("ctrl+shift+s, command+shift+s, ctrl+shift+f, command+shift+f", () => (
-        canSwitch && switchLanguages(detectedSource)
-    ), [canSwitch, detectedSource, switchLanguages]);
+        fileMode ? fileLanguages.source !== "auto" && fileDispatch({ type: Actions.SWITCH_LANGS, payload: {} }) :
+            canSwitch && switchLanguages(detectedSource)
+    ), [fileMode, fileDispatch, fileLanguages.source, canSwitch, detectedSource, switchLanguages]);
 
     // parse existing code with opposite exceptions in order to flatten to the standards
     const queryLang = source === "auto" && !!detectedSource
@@ -188,36 +261,48 @@ const Page: NextPage<Props> = (props) => {
             <CustomHead home={props.type === ResponseType.HOME} />
 
             <VStack px={[8, null, 24, 40]} w="full">
-                <HStack px={[1, null, 3, 4]} w="full">
+                {props.type === ResponseType.HOME && props.local && <Wrap justify="center" spacing={3} w={["full", "auto"]}>
+                    {["Traduire le texte", "Traduire des fichiers", "Transcrire l’audio"].map((label, index) =>
+                        <Button key={label} aria-pressed={mode === index} variant="outline"
+                            colorScheme={mode === index ? "lingva" : "gray"}
+                            leftIcon={[<HiTranslate key="text" />, <FaRegFileAlt key="file" />, <FaMicrophone key="audio" />][index]}
+                            onClick={() => openMode(index)}>{t(label)}</Button>)}
+                </Wrap>}
+                <HStack px={[0, null, 3, 4]} spacing={[1, 2]} w="full">
                     <LangSelect
-                        id="source"
-                        aria-label="Source language"
-                        value={source}
-                        detectedSource={detectedSource}
-                        onChange={e => setLanguage(LanguageType.SOURCE, e.target.value)}
-                        langs={languageList.source}
+                        id="source" isDisabled={isLoading}
+                        aria-label={t("Source language")}
+                        value={fileMode ? fileLanguages.source : source}
+                        detectedSource={fileMode ? undefined : detectedSource}
+                        onChange={e => fileMode ? fileDispatch({ type: Actions.SET_SOURCE, payload: { code: e.target.value } }) :
+                            setLanguage(LanguageType.SOURCE, e.target.value)}
+                        langs={google ? languageList.source : availableLanguages.source}
                     />
+                    <Tooltip hasArrow shouldWrapChildren label={t("Switch languages")}>
                     <IconButton
-                        aria-label="Switch languages"
+                        aria-label={t("Switch languages")}
                         icon={<FaExchangeAlt />}
                         colorScheme="lingva"
                         variant="ghost"
-                        onClick={() => switchLanguages(detectedSource)}
-                        isDisabled={!canSwitch}
+                        onClick={() => fileMode ? fileDispatch({ type: Actions.SWITCH_LANGS, payload: {} }) : switchLanguages(detectedSource)}
+                        isDisabled={fileMode ? fileLanguages.source === "auto" : !canSwitch}
                     />
+                    </Tooltip>
                     <LangSelect
-                        id="target"
-                        aria-label="Target language"
-                        value={target}
-                        onChange={e => setLanguage(LanguageType.TARGET, e.target.value)}
-                        langs={languageList.target}
+                        id="target" isDisabled={isLoading}
+                        aria-label={t("Target language")}
+                        value={fileMode ? fileLanguages.target : target}
+                        onChange={e => fileMode ? fileDispatch({ type: Actions.SET_TARGET, payload: { code: e.target.value } }) :
+                            setLanguage(LanguageType.TARGET, e.target.value)}
+                        langs={google ? languageList.target : availableLanguages.target}
                     />
                 </HStack>
-                <Stack direction={["column", null, "row"]} w="full">
+                <Stack direction={["column", null, "row"]} w="full" display={mode === 0 ? "flex" : "none"}>
                     <TranslationArea
                         id="query"
-                        aria-label="Translation query"
-                        placeholder="Text"
+                        countLimit={props.type === ResponseType.HOME && props.local && Number.isFinite(textLimit(engine)) ? textLimit(engine) : undefined}
+                        aria-label={t("Translation query")}
+                        placeholder={t("Text")}
                         value={query}
                         onChange={e => isLoading || setField("query", e.target.value)}
                         onSubmit={() => changeRoute(query)}
@@ -225,27 +310,32 @@ const Page: NextPage<Props> = (props) => {
                         audio={audio.query}
                         pronunciation={pronunciation.query}
                     />
-                    <Stack direction={["row", null, "column"]} justify="center" spacing={3} px={[2, null, "initial"]}>
+                    <Stack direction={["row", null, "column"]} flexShrink={0} justify="center" spacing={3} px={[2, null, "initial"]}>
+                        <Tooltip hasArrow label={t("Traduire le texte saisi")}>
+                        <Box w={["full", null, "auto"]}>
                         <IconButton
-                            aria-label="Translate"
+                            aria-label={t("Translate")}
                             icon={<HiTranslate />}
                             colorScheme="lingva"
                             variant="outline"
                             onClick={() => changeRoute(query)}
-                            isDisabled={isLoading}
+                            isDisabled={isLoading || (props.type === ResponseType.HOME && props.local && query.length > textLimit(engine))}
                             w={["full", null, "auto"]}
                         />
+                        </Box>
+                        </Tooltip>
                         <AutoTranslateButton
+
                             isDisabled={isLoading}
                             // runs on effect update
-                            onAuto={useCallback(() => changeRoute(delayedQuery), [delayedQuery, changeRoute])}
+                            onAuto={useCallback(() => changeRoute(delayedQuery, true), [delayedQuery, changeRoute])}
                             w={["full", null, "auto"]}
                         />
                     </Stack>
                     <TranslationArea
                         id="translation"
-                        aria-label="Translation result"
-                        placeholder="Translation"
+                        aria-label={t("Translation result")}
+                        placeholder={t("Translation")}
                         value={translation ?? ""}
                         readOnly={true}
                         lang={transLang}
@@ -255,6 +345,15 @@ const Page: NextPage<Props> = (props) => {
                         pronunciation={pronunciation.translation}
                     />
                 </Stack>
+                {[1, 2].map(index => <div key={index} hidden={mode !== index} style={{ width: "100%" }}>
+                    <LocalDocument
+                        engine={index === 1 ? documentEngine ?? engine : engine}
+                        visible={mode === index} kind={index === 2 ? "audio" : "document"}
+                        source={index === 1 ? documentLanguages.source : source}
+                        target={index === 1 ? documentLanguages.target : target} />
+                </div>)}
+                {mode === 0 && message && <Text role="alert">{translateError(message)}</Text>}
+                {mode === 0 && details && <DictionaryDetails info={details} />}
             </VStack>
         </>
     );
@@ -272,11 +371,17 @@ export const getStaticPaths: GetStaticPaths = async () => ({
 });
 
 export const getStaticProps: GetStaticProps<Props> = async ({ params }) => {
+    const availableLanguages = await getAvailableLanguages().catch(() => languageList);
     if (!params?.slug || !Array.isArray(params.slug))
         return {
             props: {
-                type: ResponseType.HOME
-            }
+                type: ResponseType.HOME,
+                local: process.env.LINGVA_TRANSLATION_PROVIDER === "libretranslate" &&
+                    process.env.LINGVA_DICTIONARY_MODE !== "wiktionary" &&
+                    process.env.LINGVA_AUDIO_MODE !== "legacy" && process.env.LINGVA_ENABLE_LEGACY_AUDIO !== "true",
+                availableLanguages
+            },
+            revalidate: 60
         };
 
     const { source, target, query } = extractSlug(params.slug);
@@ -301,19 +406,19 @@ export const getStaticProps: GetStaticProps<Props> = async ({ params }) => {
 
     const initial = { source, target, query };
 
-    const translation = await getTranslationText(source, target, query);
-
-    if (!translation)
+    const result = await getEnrichedTranslation(source, target, query).catch(error => error instanceof TranslationProviderError ? error : new TranslationProviderError("An error occurred while retrieving the translation"));
+    if (result instanceof TranslationProviderError)
         return {
             props: {
                 type: ResponseType.ERROR,
-                errorMsg: "An error occurred while retrieving the translation",
-                initial
+                errorMsg: result.message,
+                initial,
+                availableLanguages
             },
             revalidate: 1
         };
 
-    const info = await getTranslationInfo(source, target, query);
+    const { translation, info } = result;
 
     const audioSource = source === "auto" && info?.detectedSource
         ? info.detectedSource
@@ -321,8 +426,8 @@ export const getStaticProps: GetStaticProps<Props> = async ({ params }) => {
     const parsedAudioSource = replaceExceptedCode(LanguageType.TARGET, audioSource);
 
     const [audioQuery, audioTranslation] = await Promise.all([
-        getAudio(parsedAudioSource, query),
-        getAudio(target, translation)
+        audioSource === "auto" ? Promise.resolve(null) : getPronunciationAudio(parsedAudioSource, query),
+        getPronunciationAudio(target, translation)
     ]);
 
     const audio = {
@@ -336,8 +441,9 @@ export const getStaticProps: GetStaticProps<Props> = async ({ params }) => {
             translation,
             info,
             audio,
-            initial
+            initial,
+            availableLanguages
         },
-        revalidate: 2 * 30 * 24 * 60 * 60 // 2 months
+        revalidate: !info?.dictionary && process.env.LINGVA_DICTIONARY_MODE !== "off" && query.length <= 64 && query.trim().split(/\s+/).length <= 3 ? 60 : 2 * 30 * 24 * 60 * 60
     };
 };

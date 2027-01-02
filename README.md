@@ -239,3 +239,12 @@ This project follows the [all-contributors](https://github.com/all-contributors/
 
 Copyright © 2021 [thedaviddelta](https://github.com/thedaviddelta) & contributors.  
 This project is [GNU AGPLv3](./LICENSE) licensed.
+
+
+## Optional self-hosted workspace
+
+See [local deployment](docs/local-text.md) for the separate LibreTranslate image.
+
+### Optional TinyASR transcription
+
+Build Dockerfile.local with WITH_WHISPER=1 to enable the transcription runtime for both engines. The local image builds the TinyASR library. Provision the shared VAD, language detector and required language packs from the TinyASR entry in scripts/whisper-models.json under /home/libretranslate/.local/share/lingva-whisper/tinyasr. Verify the SHA-256 digests in that file. Select TinyASR or Whisper before recording or transcribing an audio file.

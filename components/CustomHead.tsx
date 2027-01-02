@@ -1,3 +1,4 @@
+import { useUI } from "../locales";
 import { FC } from "react";
 import Head from "next/head";
 import { useColorModeValue } from "@chakra-ui/react";
@@ -9,12 +10,13 @@ type Props = {
 };
 
 const title = "Lingva Translate";
-const description = "Alternative front-end for Google Translate, serving as a Free and Open Source translator with over a hundred languages available";
 
 const siteDomain = process.env["NEXT_PUBLIC_SITE_DOMAIN"];
 const url = siteDomain && (siteDomain.includes("localhost") ? "http://" : "https://") + siteDomain;
 
 const CustomHead: FC<Props> = ({ customTitle, home }) => {
+    const { t, locale } = useUI();
+    const description = t("Traduction de textes, documents, transcriptions et livres EPUB.");
     const fullTitle = customTitle
         ? `${customTitle} | ${title}`
         : title;
@@ -39,7 +41,7 @@ const CustomHead: FC<Props> = ({ customTitle, home }) => {
             <meta property="og:title" content={fullTitle} />
             <meta property="og:description" content={description} />
             <meta property="og:url" content={url} />
-            <meta property="og:locale" content="en" />
+            <meta property="og:locale" content={locale} />
 
             <meta property="og:image" content={`${url}/favicon-512x512.png`} />
             <meta property="og:image:type" content="image/png" />
