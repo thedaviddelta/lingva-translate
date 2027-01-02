@@ -66,7 +66,10 @@ def directory(name):
 def inventory():
     for name, model in CATALOG.items():
         path = directory(name)
-        yield dict(name=name, size=sum(v[0] for v in model["files"].values()),
+        # Report model weights only. TinyLID and VAD are shared across packs.
+        size = sum(v[0] for f, v in model["files"].items()
+                   if not name.startswith("tinyasr-") or f.endswith(".tzf.gz"))
+        yield dict(name=name, size=size,
                    installed=all((path / f).is_file() for f in model["files"]),
                    bundled=path.parent != ROOT and path.is_dir(), online=True)
 

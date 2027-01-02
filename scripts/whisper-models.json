@@ -25,8 +25,12 @@
     }
   },
   "tinyasr": {
-    "url": "https://raw.githubusercontent.com/dkaraush/tinyasr/82df8aaa266baacd80f54f80459028dd24e55b31/models/",
+    "url": "https://raw.githubusercontent.com/dkaraush/tinyasr/1aeee83863b9fd795a8b994965d379735dfdab67/models/",
     "files": {
+      "en.tzf.gz": [
+        35370459,
+        "90099a89382206519d84202a902d818cac6779187932e2b1f4571c48ba314574"
+      ],
       "en-es-it-pt.tzf.gz": [
         32201841,
         "7f2dcfcf16abd076769291aff538afa48ae08697c1ec69b90c7b9896f28b2e20"

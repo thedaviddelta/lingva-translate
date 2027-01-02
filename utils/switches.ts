@@ -7,7 +7,7 @@ export const engineNames: Record<string, string> = {
     ollama: "Ollama", lmstudio: "LM Studio", custom: "API compatible OpenAI"
 };
 export const featureNames: Record<string, string> = {
-    files: "Traduire des fichiers", audio: "Transcrire l’audio", books: "Traduire un livre",
+    files: "Traduire des fichiers", audio: "Transcrire l’audio",
     speech: "Synthèse vocale", dictionary: "Dictionnaires",
     automatic: "Traduction automatique"
 };
