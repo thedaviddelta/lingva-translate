@@ -1,3 +1,5 @@
+import { useUI } from "../locales";
+import CharacterCount from "./CharacterCount";
 import { FC } from "react";
 import {
     VStack,
@@ -21,14 +23,16 @@ type Props =  {
     onSubmit?: () => void,
     readOnly?: true,
     audio?: number[],
+    speechLang?: string,
     canCopy?: boolean,
     isLoading?: boolean,
     [key: string]: any
 };
 
-const TranslationArea: FC<Props> = ({ value, onChange, onSubmit, readOnly, audio, canCopy, isLoading, pronunciation, ...props }) => {
+const TranslationArea: FC<Props> = ({ value, onChange, onSubmit, readOnly, audio, hideSpeech, speechLang, canCopy, isLoading, pronunciation, countLimit, ...props }) => {
+    const { t } = useUI();
     const { hasCopied, onCopy } = useClipboard(value);
-    const { audioExists, isAudioPlaying, onAudioClick } = useAudioFromBuffer(audio);
+    const { audioExists, isAudioPlaying, playOrSave, rate, setRate, failed } = useAudioFromBuffer(audio, speechLang, value);
     const spinnerProps = {
         size: useBreakpointValue(["lg", null, "xl"]) ?? "lg",
         color: useColorModeValue("lingva.500", "lingva.200"),
@@ -38,7 +42,9 @@ const TranslationArea: FC<Props> = ({ value, onChange, onSubmit, readOnly, audio
     return (
         <VStack
             w="full"
-            h={useBreakpointValue([44, null, 80]) ?? 44}
+            minW={0}
+            flex={[null, null, "1 1 0%"]}
+            minH={[44, null, 80]}
             align="stretch"
             spacing={0}
             position="relative"
@@ -59,6 +65,7 @@ const TranslationArea: FC<Props> = ({ value, onChange, onSubmit, readOnly, audio
                 readOnly={readOnly}
                 dir="auto"
                 resize="none"
+                minH={[32, null, 64]}
                 size="lg"
                 variant="ghost"
                 boxShadow={`inset 0 0 1px ${useColorModeValue("hsl(146 100% 17% / 25%)", "hsl(142 40% 82% / 25%)")}`}
@@ -71,43 +78,45 @@ const TranslationArea: FC<Props> = ({ value, onChange, onSubmit, readOnly, audio
                 }}
                 {...props}
             />
-            <HStack
-                position={!pronunciation ? "absolute" : undefined}
-                pointerEvents={!pronunciation ? "none" : undefined}
-                bottom={0}
-                left={0}
-                right={0}
-            >
-                <HStack justify="space-between" px={5} h={useBreakpointValue([12, null, 14]) ?? 12} w="0px" flex={1}>
-                    <Tooltip label={pronunciation}>
-                        <Text opacity={0.75} whiteSpace="nowrap" overflow="hidden" textOverflow="ellipsis">
-                            {pronunciation}
-                        </Text>
-                    </Tooltip>
-                    <HStack pointerEvents="auto">
-                        {canCopy && (
-                            <Tooltip label={hasCopied ? "Copied!" : "Copy to clipboard"}>
-                                <IconButton
-                                    aria-label="Copy to clipboard"
-                                    icon={hasCopied ? <FaCheck /> : <FaCopy />}
-                                    onClick={onCopy}
-                                    colorScheme="lingva"
-                                    variant="ghost"
-                                    disabled={!value}
-                                />
-                            </Tooltip>
-                        )}
-                        <Tooltip label={isAudioPlaying ? "Stop audio" : "Play audio"}>
+            <HStack flexWrap="wrap" spacing={0} gap={2} justify="end" px={[2, 5]} py={1} minH={[12, null, 14]}>
+                {pronunciation && <Text flex="1 1 8rem" minW={0} opacity={0.75} overflowWrap="anywhere">
+                    {pronunciation}
+                </Text>}
+                <CharacterCount count={value.length} limit={countLimit} />
+                <HStack spacing={0} gap={2} flexWrap="wrap" justify="end" maxW="full">
+                    {canCopy && (
+                        <Tooltip hasArrow shouldWrapChildren label={hasCopied ? t("Copied!") : t("Copy to clipboard")}>
                             <IconButton
-                                aria-label={isAudioPlaying ? "Stop audio" : "Play audio"}
-                                icon={isAudioPlaying ? <FaStop /> : <FaPlay />}
-                                onClick={onAudioClick}
+                                aria-label={t("Copy to clipboard")}
+                                icon={hasCopied ? <FaCheck /> : <FaCopy />}
+                                onClick={onCopy}
                                 colorScheme="lingva"
                                 variant="ghost"
-                                disabled={!audioExists}
+                                disabled={!value}
                             />
                         </Tooltip>
-                    </HStack>
+                    )}
+                    {audioExists && speechLang && <>
+                        <select data-tip="help.speed" aria-label={t("Play audio") + " ×"} style={{ background: "transparent", fontSize: "0.8rem" }}
+                            value={rate} onChange={event => setRate(Number(event.target.value))}>
+                            {[0.75, 1, 1.25, 1.5, 2].map(n => <option key={n} value={n}>{n}×</option>)}
+                        </select>
+                        {!isAudioPlaying && (["mp3", "wav"] as const).map(format =>
+                            <Tooltip key={format} label={t("Télécharger") + " " + format.toUpperCase()}>
+                                <button data-own-hint="" style={{ fontSize: "0.75rem" }} onClick={() => playOrSave(format)}>{format.toUpperCase()}</button>
+                            </Tooltip>)}
+                    </>}
+                    {failed && <Text role="alert">{t("An error occurred while retrieving the audio")}</Text>}
+                    {!hideSpeech && <Tooltip hasArrow shouldWrapChildren label={isAudioPlaying ? t("Stop audio") : t("Play audio")}>
+                        <IconButton
+                            aria-label={isAudioPlaying ? t("Stop audio") : t("Play audio")}
+                            icon={isAudioPlaying ? <FaStop /> : <FaPlay />}
+                            onClick={() => playOrSave()}
+                            colorScheme="lingva"
+                            variant="ghost"
+                            disabled={!audioExists}
+                        />
+                    </Tooltip>}
                 </HStack>
             </HStack>
             {isLoading && <Spinner
@@ -115,7 +124,7 @@ const TranslationArea: FC<Props> = ({ value, onChange, onSubmit, readOnly, audio
                 inset={0}
                 m="auto !important"
                 thickness="3px"
-                label="Loading translation"
+                label={t("Loading translation")}
                 {...spinnerProps}
             />}
         </VStack>

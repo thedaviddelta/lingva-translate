@@ -1,3 +1,4 @@
+import { useUI } from "../locales";
 import { FC, PropsWithChildren } from "react";
 import { Flex, VStack, Button, Link, useColorModeValue } from "@chakra-ui/react";
 import { Header, Footer } from ".";
@@ -6,7 +7,9 @@ type Props = {
     [key: string]: any
 };
 
-const Layout: FC<PropsWithChildren<Props>> = ({ children, ...props }) => (
+const Layout: FC<PropsWithChildren<Props>> = ({ children, ...props }) => {
+    const { t } = useUI();
+    return (
     <>
         <Button
             as={Link}
@@ -19,7 +22,7 @@ const Layout: FC<PropsWithChildren<Props>> = ({ children, ...props }) => (
                 top: "0"
             }}
         >
-            Skip to content
+            {t("Skip to content")}
         </Button>
 
         <VStack minH="100%" spacing={7}>
@@ -43,6 +46,7 @@ const Layout: FC<PropsWithChildren<Props>> = ({ children, ...props }) => (
             />
         </VStack>
     </>
-);
+    );
+};
 
 export default Layout;
